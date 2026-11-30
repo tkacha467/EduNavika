@@ -61,6 +61,8 @@ from backend.app.models.competitive_models import (
     Question,
     QuestionOption,
     QuestionVerificationLog,
+    CompetitiveAssessmentSession,
+    CompetitiveAssessmentResponse,
 )
 from backend.app.models.auth_models import AuthSession, PasswordResetToken, AuthRateLimit
 
@@ -110,6 +112,8 @@ __all__ = [
     "Question",
     "QuestionOption",
     "QuestionVerificationLog",
+    "CompetitiveAssessmentSession",
+    "CompetitiveAssessmentResponse",
     "AuthSession", "PasswordResetToken", "AuthRateLimit",
 ]
 

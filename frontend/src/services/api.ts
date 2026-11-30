@@ -14,23 +14,72 @@ export class ApiError extends Error {
 }
 
 const STORAGE_KEY_TOKEN = 'edunavika_token';
+const STORAGE_KEY_USER = 'edunavika_user';
 
-function csrfToken(): string | null {
+let refreshPromise: Promise<string | null> | null = null;
+
+export function getCsrfCookie(): string | null {
   if (typeof document === 'undefined') return null;
-  return document.cookie.split('; ').find((item) => item.startsWith('edunavika_csrf='))?.split('=', 2)[1] || null;
+  const raw = document.cookie
+    .split('; ')
+    .find(item => item.startsWith('edunavika_csrf='))
+    ?.split('=', 2)[1];
+  return raw ? decodeURIComponent(raw) : null;
+}
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  const csrf = getCsrfCookie();
+  if (!csrf || typeof fetch === 'undefined') return null;
+
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrf,
+        },
+      });
+      if (!resp.ok) {
+        if (resp.status === 401 && typeof localStorage !== 'undefined') {
+          localStorage.removeItem(STORAGE_KEY_TOKEN);
+          localStorage.removeItem(STORAGE_KEY_USER);
+        }
+        return null;
+      }
+      const data = await resp.json();
+      if (data && data.access_token && typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_KEY_TOKEN, data.access_token);
+        return data.access_token as string;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
 }
 
 export async function request<T>(
   endpoint: string,
-  options: RequestInit & { timeoutMs?: number } = {}
+  options: RequestInit & { timeoutMs?: number; _retried?: boolean } = {}
 ): Promise<T> {
-  const url = `${API_BASE}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
+  const path = endpoint.startsWith('/') ? endpoint : '/' + endpoint;
+  const url = `${API_BASE}${path}`;
   const token = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY_TOKEN) : null;
+  const csrf = getCsrfCookie();
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(endpoint.startsWith('/auth/') && csrfToken() ? { 'X-CSRF-Token': decodeURIComponent(csrfToken()!) } : {}),
-    ...(options.headers as Record<string, string> || {}),
+    ...(path.startsWith('/auth/') && csrf ? { 'X-CSRF-Token': csrf } : {}),
+    ...((options.headers as Record<string, string>) || {}),
   };
 
   const timeoutMs = options.timeoutMs ?? 25000;
@@ -46,18 +95,27 @@ export async function request<T>(
 
   try {
     const response = await fetch(url, config);
+
+    if (response.status === 401 && !options._retried && !path.startsWith('/auth/')) {
+      const newToken = await tryRefreshAccessToken();
+      if (newToken) {
+        return request<T>(endpoint, { ...options, _retried: true });
+      }
+    }
+
     if (!response.ok) {
-      let errorData;
+      let errorData: any;
       try {
         errorData = await response.json();
       } catch {
         errorData = { detail: response.statusText };
       }
-      throw new ApiError(
-        errorData.detail || errorData.message || `Request failed with status ${response.status}`,
-        response.status,
-        errorData
-      );
+      const message =
+        errorData?.error?.message ||
+        errorData?.detail ||
+        errorData?.message ||
+        `Request failed with status ${response.status}`;
+      throw new ApiError(message, response.status, errorData);
     }
     return (await response.json()) as T;
   } catch (err: any) {

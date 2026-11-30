@@ -3,9 +3,15 @@
 import {
   renderLogin,
   bindLoginEvents,
+  renderRegister,
+  bindRegisterEvents,
+  renderOnboarding,
+  bindOnboardingEvents,
   renderResetPasswordPage,
   bindResetPasswordEvents,
 } from '../features/auth/Login';
+import { renderLanding, bindLandingEvents } from '../features/auth/LandingView';
+import { renderReview1Showcase, bindReview1ShowcaseEvents } from '../features/showcase/Review1Showcase';
 import { renderAppShell } from '../layouts/AppShell';
 import { getCurrentUser, isAuthenticated, getRole, authService } from '../services/authService';
 import {
@@ -119,7 +125,28 @@ export function navigate(route: string): void {
     target = `${role}/dashboard`;
   }
 
-  // Handle Reset Password route
+  // Public routes: Landing, Showcase, Reset Password, Login, Register
+  if (target === 'landing') {
+    currentRoute = 'landing';
+    window.location.hash = '#/landing';
+    renderCurrentRoute();
+    return;
+  }
+
+  if (target === 'review1') {
+    currentRoute = 'review1';
+    window.location.hash = '#/review1';
+    renderCurrentRoute();
+    return;
+  }
+
+  if (target === 'register') {
+    currentRoute = 'register';
+    window.location.hash = '#/register';
+    renderCurrentRoute();
+    return;
+  }
+
   if (target.startsWith('reset-password')) {
     currentRoute = target;
     window.location.hash = `#/${target}`;
@@ -127,7 +154,6 @@ export function navigate(route: string): void {
     return;
   }
 
-  // Handle Login route
   if (target === 'login') {
     currentRoute = 'login';
     window.location.hash = '#/login';
@@ -137,8 +163,15 @@ export function navigate(route: string): void {
 
   // Check auth
   if (!isAuthenticated()) {
-    currentRoute = 'login';
-    window.location.hash = '#/login';
+    currentRoute = 'landing';
+    window.location.hash = '#/landing';
+    renderCurrentRoute();
+    return;
+  }
+
+  if (target === 'onboarding') {
+    currentRoute = 'onboarding';
+    window.location.hash = '#/onboarding';
     renderCurrentRoute();
     return;
   }
@@ -173,6 +206,31 @@ export function renderCurrentRoute(): void {
   const root = document.getElementById('appRoot');
   if (!root) return;
 
+  if (currentRoute === 'landing') {
+    root.innerHTML = renderLanding();
+    bindLandingEvents();
+    return;
+  }
+
+  if (currentRoute === 'register') {
+    root.innerHTML = renderRegister();
+    bindRegisterEvents();
+    return;
+  }
+
+  if (currentRoute === 'review1') {
+    const html = renderReview1Showcase();
+    if (isAuthenticated()) {
+      const user = getCurrentUser();
+      root.innerHTML = renderAppShell(user, 'review1', html);
+      bindShellInteractions();
+    } else {
+      root.innerHTML = html;
+    }
+    bindReview1ShowcaseEvents();
+    return;
+  }
+
   // Handle Reset Password View
   if (currentRoute.startsWith('reset-password')) {
     const queryString = window.location.hash.includes('?') ? window.location.hash.split('?')[1] : '';
@@ -188,6 +246,12 @@ export function renderCurrentRoute(): void {
   if (currentRoute === 'login' || !isAuthenticated()) {
     root.innerHTML = renderLogin(getRole());
     bindLoginEvents();
+    return;
+  }
+
+  if (currentRoute === 'onboarding') {
+    root.innerHTML = renderOnboarding();
+    bindOnboardingEvents();
     return;
   }
 

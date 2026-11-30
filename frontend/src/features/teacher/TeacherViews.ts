@@ -39,9 +39,9 @@ export function teacherDashboard(): string {
     <div class="welcome">
       <div class="welcome-c">
         <div class="welcome-l">
-          <div class="hi">Good morning, ${user.name || 'Prof. Tushar Kacha'} 👋</div>
-          <h1>${totalStudents === 0 ? "Welcome to your Teacher Workspace." : "Here's what your classes need today."}</h1>
-          <p>${totalStudents === 0 ? "All systems ready. No student intervention required. Generate fresh MCQ exams or manage your curriculum." : `${atRiskStudents.length} students need attention, ${forgetting.length} high-priority forgetting events detected.`}</p>
+          <div class="hi">Good morning, ${user.name || 'Faculty Reviewer'}</div>
+          <h1>${totalStudents === 0 ? "Faculty & Reviewer Workspace" : "Here's what your classes need today."}</h1>
+          <p>${totalStudents === 0 ? "Teacher cohort rosters and live class analytics are under development (0 assigned cohorts in current schema). Use Question Review to verify PYQ answers and diagrams." : `${atRiskStudents.length} students need attention, ${forgetting.length} high-priority forgetting events detected.`}</p>
         </div>
         <div class="welcome-r">
           <div class="wstat"><div class="l">Classes</div><div class="v">${classes.length}<small>· ${totalStudents} students</small></div><div class="d">Grade 10 · Science</div></div>

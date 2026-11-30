@@ -1,21 +1,23 @@
 // Authentication and User Session Service
 
-import { api } from './api';
+import { api, getCsrfCookie } from './api';
 import { User, Role } from '../types';
 
 const STORAGE_KEY_USER = 'edunavika_user';
 const STORAGE_KEY_ROLE = 'edunavika_role';
 const STORAGE_KEY_TOKEN = 'edunavika_token';
+const STORAGE_KEY_ONBOARDED = 'edunavika_onboarded';
 
 export const DEFAULT_STUDENT: User = {
   id: 'e09699dd-0c64-44cc-82ef-ab41a832e072',
   email: '',
-  full_name: 'Tushar Kacha',
-  name: 'Tushar Kacha',
+  full_name: 'Student',
+  name: 'Student',
   role: 'student',
   is_active: true,
-  initials: 'TK',
+  initials: 'ST',
   grade: 'Grade 10',
+  grade_number: 10,
   section: 'Science',
   school: 'GSEB Higher Secondary School',
   roll: 'STU-2026-0001',
@@ -28,15 +30,15 @@ export const DEFAULT_STUDENT: User = {
 export const DEFAULT_TEACHER: User = {
   id: 'd95f6bf6-bfa9-421e-85d7-eae488519348',
   email: '',
-  full_name: 'Prof. Tushar Kacha',
-  name: 'Prof. Tushar Kacha',
+  full_name: 'Faculty Reviewer',
+  name: 'Faculty Reviewer',
   role: 'teacher',
   is_active: true,
-  initials: 'TK',
+  initials: 'FR',
   grade: 'Grade 10',
   section: 'Science',
-  school: 'Marwadi University · GSEB Faculty',
-  subjects: 'Mathematics & Physics',
+  school: 'EduNavika Faculty Workspace',
+  subjects: 'Curriculum & Question Review',
 };
 
 export class AuthService {
@@ -92,6 +94,36 @@ export class AuthService {
     return this.currentUser !== null;
   }
 
+  public updateUserContext(patch: Partial<User>): void {
+    if (!this.currentUser) return;
+    this.currentUser = { ...this.currentUser, ...patch };
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(this.currentUser));
+    }
+  }
+
+  public isOnboardingPending(): boolean {
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(STORAGE_KEY_ONBOARDED) === 'pending';
+  }
+
+  public setOnboardingPending(pending: boolean): void {
+    if (typeof localStorage === 'undefined') return;
+    if (pending) {
+      localStorage.setItem(STORAGE_KEY_ONBOARDED, 'pending');
+    } else {
+      localStorage.setItem(STORAGE_KEY_ONBOARDED, 'done');
+    }
+  }
+
+  public async register(name: string, email: string, password: string): Promise<{ success: boolean; message: string }> {
+    return await api.post('/auth/register', {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+    });
+  }
+
   public async login(email: string, password?: string, role?: Role): Promise<User> {
     const targetRole = role || this.currentRole;
     this.currentRole = targetRole;
@@ -104,12 +136,15 @@ export class AuthService {
       });
 
       if (resp && resp.user) {
+        const backendRole = ((resp.user.role || targetRole) as string).toLowerCase();
+        const resolvedRole: Role = backendRole === 'teacher' || backendRole === 'admin' || backendRole === 'reviewer' ? 'teacher' : 'student';
+        this.currentRole = resolvedRole;
         this.currentUser = {
           ...resp.user,
-          role: targetRole,
+          role: resolvedRole,
         };
         if (typeof localStorage !== 'undefined') {
-          localStorage.setItem(STORAGE_KEY_ROLE, targetRole);
+          localStorage.setItem(STORAGE_KEY_ROLE, resolvedRole);
           localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(this.currentUser));
           if (resp.access_token) {
             localStorage.setItem(STORAGE_KEY_TOKEN, resp.access_token);
@@ -144,10 +179,15 @@ export class AuthService {
   }
 
   public logout() {
+    const csrf = getCsrfCookie();
+    if (csrf && typeof fetch !== 'undefined') {
+      api.post('/auth/logout', {}).catch(() => {});
+    }
     this.currentUser = null;
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY_USER);
       localStorage.removeItem(STORAGE_KEY_TOKEN);
+      localStorage.removeItem(STORAGE_KEY_ONBOARDED);
     }
   }
 }

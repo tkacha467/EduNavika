@@ -4,7 +4,7 @@ Core database models: Base mixin, User accounts, Student and Teacher profiles.
 
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, Enum as SQLEnum, ForeignKey, UniqueConstraint, DateTime
+from sqlalchemy import Column, String, Boolean, Integer, Enum as SQLEnum, ForeignKey, UniqueConstraint, DateTime
 from sqlalchemy.orm import relationship
 
 from backend.app.core.database import Base
@@ -40,6 +40,7 @@ class User(BaseModelMixin, Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(SQLEnum(UserRole), nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+    token_version = Column(Integer, default=1, server_default="1", nullable=False)
 
     # 1-to-1 Profile Relationships
     student_profile = relationship("StudentProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")

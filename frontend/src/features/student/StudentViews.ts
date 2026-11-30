@@ -1806,6 +1806,35 @@ export function studentAnalytics(): string {
       `}
     </div>
 
+    <!-- PLANNED RESEARCH ENHANCEMENTS -->
+    <div class="card pad mt-6" style="border-left:4px solid var(--teal);background:var(--surface-2)">
+      <div class="flex-b items-center mb-2 wrap gap-2">
+        <h3 style="font-size:15px;margin:0;color:var(--indigo)">Rule-Based Engine &amp; Planned Research Enhancements</h3>
+        <span class="badge teal">Research Transparency</span>
+      </div>
+      <p class="tiny" style="color:var(--text-2);line-height:1.6;margin-bottom:10px">
+        Current topic mastery tiers, post-delay decay detection (&ge; 7 days, baseline &ge; 70%, post-delay &le; 60%),
+        7-factor evidence strength scoring, and [1, 3, 7, 14, 30]-day spaced revision intervals are <b>deterministic rule-based heuristics</b>.
+      </p>
+      <div class="grid g-3">
+        <div class="landing-card" style="padding:12px">
+          <span class="badge grey mb-1">Planned</span>
+          <div style="font-weight:700;font-size:13px">Calibrated Forgetting Probability</div>
+          <div class="tiny" style="color:var(--text-3)">Supervised ML prediction using point-in-time features once longitudinal cohort labels are collected.</div>
+        </div>
+        <div class="landing-card" style="padding:12px">
+          <span class="badge grey mb-1">Planned</span>
+          <div style="font-weight:700;font-size:13px">Learning-Rate Estimation</div>
+          <div class="tiny" style="color:var(--text-3)">Duration-calibrated learning pace estimation (currently intentionally null in KnowledgeModelService).</div>
+        </div>
+        <div class="landing-card" style="padding:12px">
+          <span class="badge grey mb-1">Planned</span>
+          <div style="font-weight:700;font-size:13px">Five-Round Longitudinal Controller</div>
+          <div class="tiny" style="color:var(--text-3)">Structured 5-stage retention protocol (Diagnostic &rarr; Practice &rarr; Immediate &rarr; Delayed &rarr; Consolidation).</div>
+        </div>
+      </div>
+    </div>
+
   </div>`;
 }
 
@@ -4404,6 +4433,8 @@ export let activeExamSession: {
   userResponses: {},
 };
 
+const ACTIVE_COMPETITIVE_SESSION_KEY = 'edunavika.activeCompetitiveSession';
+
 export async function startCompetitiveTest(
   mode: string = 'CHAPTER_MOCK',
   chapterId?: string,
@@ -4425,14 +4456,33 @@ export async function startCompetitiveTest(
   `, { width: 'wide' });
 
   try {
-    const session = await competitiveService.startAssessment({
-      exam_code: examCode,
-      mode,
-      chapter_id: chapterId,
-      paper_id: paperId,
-      duration_minutes: durationMinutes,
-      total_questions: mode === 'FULL_MOCK' ? (examCode === 'NEET_UG' ? 200 : 54) : 20,
-    });
+    let session: AssessmentSession | undefined;
+    const savedSessionId = sessionStorage.getItem(ACTIVE_COMPETITIVE_SESSION_KEY);
+    if (savedSessionId) {
+      try {
+        const saved = await competitiveService.getAssessmentStatus(savedSessionId);
+        if (saved.status === 'IN_PROGRESS' && saved.remaining_seconds > 0) {
+          session = saved;
+        } else {
+          sessionStorage.removeItem(ACTIVE_COMPETITIVE_SESSION_KEY);
+        }
+      } catch {
+        // The user may have changed accounts or the server may have retired the session.
+        sessionStorage.removeItem(ACTIVE_COMPETITIVE_SESSION_KEY);
+      }
+    }
+
+    if (!session) {
+      session = await competitiveService.startAssessment({
+        exam_code: examCode,
+        mode,
+        chapter_id: chapterId,
+        paper_id: paperId,
+        duration_minutes: durationMinutes,
+        total_questions: mode === 'FULL_MOCK' ? (examCode === 'NEET_UG' ? 200 : 54) : 20,
+      });
+      sessionStorage.setItem(ACTIVE_COMPETITIVE_SESSION_KEY, session.session_id);
+    }
 
     if (activeExamSession.timerInterval) {
       clearInterval(activeExamSession.timerInterval);
@@ -4444,11 +4494,11 @@ export async function startCompetitiveTest(
 
     for (const q of session.questions) {
       activeExamSession.userResponses[q.question_id] = {
-        selected_option: undefined,
-        selected_options: [],
-        numerical_value: undefined,
-        status: 'UNANSWERED',
-        time_spent: 0,
+        selected_option: session.responses?.[q.question_id]?.selected_option,
+        selected_options: session.responses?.[q.question_id]?.selected_options || [],
+        numerical_value: session.responses?.[q.question_id]?.numerical_value,
+        status: session.responses?.[q.question_id]?.status || 'UNANSWERED',
+        time_spent: session.responses?.[q.question_id]?.time_spent_seconds || 0,
       };
     }
 
@@ -4850,6 +4900,7 @@ export async function submitActiveExam(autoExpired: boolean = false): Promise<vo
 
   try {
     const report: AssessmentSubmission = await competitiveService.submitAssessment(session.session_id);
+    sessionStorage.removeItem(ACTIVE_COMPETITIVE_SESSION_KEY);
     renderAssessmentReportModal(report);
   } catch (err: any) {
     console.debug('Submission error:', err);

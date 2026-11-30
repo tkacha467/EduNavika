@@ -7,6 +7,8 @@ from backend.app.models.core_models import BaseModelMixin, get_utc_now
 class AuthSession(BaseModelMixin, Base):
     __tablename__ = "auth_sessions"
     token_digest = Column(String(64), nullable=False, unique=True, index=True)
+    csrf_digest = Column(String(64), nullable=True, index=True)
+    csrf_expires_at = Column(DateTime(timezone=True), nullable=True)
     family_id = Column(String(36), nullable=False, index=True)
     parent_session_id = Column(String(36), ForeignKey("auth_sessions.id", ondelete="SET NULL"), nullable=True)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)

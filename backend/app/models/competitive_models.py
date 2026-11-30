@@ -14,6 +14,8 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     UniqueConstraint,
+    CheckConstraint,
+    JSON,
     text,
 )
 from sqlalchemy.orm import relationship
@@ -29,6 +31,8 @@ __all__ = [
     "Question",
     "QuestionOption",
     "QuestionVerificationLog",
+    "CompetitiveAssessmentSession",
+    "CompetitiveAssessmentResponse",
 ]
 
 
@@ -206,3 +210,63 @@ class QuestionVerificationLog(Base):
 
     # Relationships
     question = relationship("Question", back_populates="verification_logs")
+
+
+class CompetitiveAssessmentSession(BaseModelMixin, Base):
+    """Persistent, server-authoritative state for a timed competitive assessment."""
+    __tablename__ = "competitive_assessment_sessions"
+    __table_args__ = (
+        CheckConstraint("duration_seconds > 0", name="chk_competitive_session_duration_positive"),
+        CheckConstraint(
+            "status IN ('IN_PROGRESS', 'SUBMITTED', 'EXPIRED')",
+            name="chk_competitive_session_status",
+        ),
+    )
+
+    # Deliberately not a foreign key: historical sessions must remain auditable if a
+    # profile is later deleted, and imports use external student identifiers.
+    student_id = Column(String(36), nullable=False, index=True)
+    exam_code = Column(String(32), nullable=False, index=True)
+    mode = Column(String(32), nullable=False)
+    chapter_id = Column(String(36), nullable=True, index=True)
+    paper_id = Column(String(36), nullable=True, index=True)
+    started_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    duration_seconds = Column(Integer, nullable=False)
+    status = Column(String(16), nullable=False, default="IN_PROGRESS", index=True)
+    # Includes grading data. It is never returned by the active-session API.
+    question_snapshot = Column(JSON, nullable=False)
+    submission_payload = Column(JSON, nullable=True)
+
+    responses = relationship(
+        "CompetitiveAssessmentResponse",
+        back_populates="session",
+        cascade="all, delete-orphan",
+        order_by="CompetitiveAssessmentResponse.question_order",
+    )
+
+
+class CompetitiveAssessmentResponse(BaseModelMixin, Base):
+    """Latest saved answer for one question in a persistent assessment session."""
+    __tablename__ = "competitive_assessment_responses"
+    __table_args__ = (
+        UniqueConstraint("session_id", "question_id", name="uq_competitive_session_question"),
+        CheckConstraint("time_spent_seconds >= 0", name="chk_competitive_response_time_non_negative"),
+    )
+
+    session_id = Column(
+        String(36),
+        ForeignKey("competitive_assessment_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_id = Column(String(36), nullable=False, index=True)
+    question_order = Column(Integer, nullable=False)
+    selected_option = Column(String(16), nullable=True)
+    selected_options = Column(JSON, nullable=False, default=list)
+    numerical_value = Column(Float, nullable=True)
+    status = Column(String(32), nullable=False, default="UNANSWERED")
+    time_spent_seconds = Column(Integer, nullable=False, default=0)
+    saved_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+
+    session = relationship("CompetitiveAssessmentSession", back_populates="responses")

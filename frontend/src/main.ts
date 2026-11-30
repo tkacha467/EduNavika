@@ -1,5 +1,6 @@
 // Application Entry Point — EduNavika Production Frontend
 import './styles/main.css';
+import './styles/review1.css';
 import { navigate } from './routes/router';
 import { getRole, isAuthenticated } from './services/authService';
 
@@ -20,7 +21,7 @@ function initApp(): void {
   if (hash) {
     navigate(hash);
   } else if (!isAuthenticated()) {
-    navigate('login');
+    navigate('landing');
   } else {
     const role = getRole();
     navigate(`${role}/dashboard`);

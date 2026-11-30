@@ -1,0 +1,431 @@
+/* ============================================================
+   EduNavika Review 1 Design Additions:
+   Landing, Auth/Onboarding, Showcase, Accessibility & Responsive Polish
+   ============================================================ */
+
+/* Accessibility & Keyboard Focus */
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Password visibility toggle */
+.pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pw-wrap .input {
+  padding-right: 42px;
+  width: 100%;
+}
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--text-3);
+  background: transparent;
+  cursor: pointer;
+}
+.pw-toggle:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Landing Page */
+.landing {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+.landing-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.landing-nav-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.landing-brand .side-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--indigo);
+  color: #fff;
+  font-weight: 800;
+  font-size: 16px;
+}
+.landing-brand b {
+  font-size: 16px;
+  color: var(--indigo);
+  display: block;
+  line-height: 1.1;
+}
+.landing-brand span {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 600;
+}
+.landing-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.landing-hero {
+  background: linear-gradient(150deg, #1b2e56 0%, #243b6b 60%, #1d355e 100%);
+  color: #fff;
+  padding: 64px 24px;
+}
+.landing-hero-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 36px;
+  align-items: center;
+}
+.landing-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(24, 166, 166, 0.18);
+  border: 1px solid rgba(95, 207, 207, 0.35);
+  color: #7ee2e2;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.landing-hero h1 {
+  color: #fff;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.15;
+  margin-bottom: 16px;
+}
+.landing-hero p {
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 15.5px;
+  line-height: 1.65;
+  max-width: 580px;
+  margin-bottom: 24px;
+}
+.landing-cta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.landing-panel {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 22px;
+}
+.landing-panel h3 {
+  color: #fff;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.landing-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.landing-step:last-child {
+  border-bottom: 0;
+}
+.landing-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--teal);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.landing-sec {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  width: 100%;
+}
+.landing-sec-head {
+  margin-bottom: 24px;
+}
+.landing-sec-head h2 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+.landing-sec-head p {
+  color: var(--text-2);
+  font-size: 14.5px;
+  max-width: 680px;
+}
+.landing-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.landing-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.landing-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: var(--sh-xs);
+}
+.landing-card h3 {
+  font-size: 15.5px;
+  margin-bottom: 6px;
+}
+.landing-card p {
+  font-size: 13.5px;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+.landing-foot {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px 24px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.landing-foot-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Onboarding Cards */
+.onboard-wrap {
+  min-height: 100vh;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.onboard-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  max-width: 720px;
+  width: 100%;
+  padding: 32px;
+  box-shadow: var(--sh-md);
+}
+.onboard-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+.onboard-opt {
+  text-align: left;
+  padding: 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.onboard-opt:hover {
+  border-color: var(--indigo);
+}
+.onboard-opt.selected {
+  border-color: var(--indigo);
+  background: var(--indigo-25);
+}
+
+/* Review 1 Showcase */
+.r1-wrap {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+}
+.r1-banner {
+  background: linear-gradient(135deg, var(--indigo) 0%, #1b2e56 100%);
+  color: #fff;
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.r1-banner h1 {
+  color: #fff;
+  font-size: 26px;
+  margin-bottom: 8px;
+}
+.r1-banner p {
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 760px;
+}
+.r1-flow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 6px;
+}
+.r1-node {
+  background: var(--indigo-25);
+  border: 1px solid var(--indigo-50);
+  color: var(--indigo);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.r1-node.teal {
+  background: var(--teal-50);
+  border-color: #b7e5e5;
+  color: var(--teal-600);
+}
+.r1-arrow {
+  color: var(--text-3);
+  font-weight: 800;
+}
+.r1-sec {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: var(--sh-xs);
+}
+.r1-sec h2 {
+  font-size: 18px;
+  margin-bottom: 10px;
+  color: var(--indigo);
+}
+.r1-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Sidebar Review 1 pill */
+.side-r1-link {
+  margin: 8px 12px 4px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--teal-50);
+  color: var(--teal-600);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  border: 1px solid #bfe7e7;
+}
+.side-r1-link:hover {
+  background: #d5f0f0;
+}
+
+/* Responsive Breakpoints: 1024px, 768px, 390px */
+.landing,
+.r1-wrap {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.landing-hero-in > *,
+.landing-card,
+.r1-sec {
+  min-width: 0;
+  word-wrap: break-word;
+}
+
+@media (max-width: 1024px) {
+  .landing-hero-in {
+    grid-template-columns: 1fr;
+  }
+  .landing-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .landing-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .onboard-opts,
+  .landing-grid-4,
+  .landing-grid-3,
+  .grid.g-3,
+  .grid.g-2 {
+    grid-template-columns: 1fr !important;
+  }
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .tb-offline-pill {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .landing-hero {
+    padding: 36px 16px;
+  }
+  .landing-sec {
+    padding: 32px 16px;
+  }
+  .tb-search {
+    display: none;
+  }
+  .tb-profile .who {
+    display: none;
+  }
+}

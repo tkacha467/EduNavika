@@ -17,6 +17,8 @@ from backend.app.models.competitive_models import (
     ExamPaper,
     Examination,
     ExamSubject,
+    CompetitiveAssessmentSession,
+    CompetitiveAssessmentResponse,
 )
 from backend.app.models.curriculum_models import Chapter, Topic, Subject
 
@@ -248,42 +250,67 @@ class CompetitiveAssessmentService:
                 "_ncert_citation": q.ncert_citation,
             })
 
-        session_record = {
-            "session_id": session_id,
-            "student_id": student_id,
-            "exam_code": exam_code,
-            "mode": mode,
-            "chapter_id": chapter_id,
-            "started_at": now,
-            "expires_at": expires_at,
-            "duration_seconds": duration_seconds,
-            "status": "IN_PROGRESS",
-            "questions": session_questions,
-            "responses": {
-                sq["question_id"]: {
-                    "selected_option": None,
-                    "selected_options": [],
-                    "numerical_value": None,
-                    "status": "UNANSWERED",
-                    "time_spent_seconds": 0,
-                }
-                for sq in session_questions
-            },
-            "submission": None,
+        session = CompetitiveAssessmentSession(
+            id=session_id,
+            student_id=student_id,
+            exam_code=exam_code,
+            mode=mode,
+            chapter_id=chapter_id,
+            paper_id=paper_id,
+            started_at=now,
+            expires_at=expires_at,
+            duration_seconds=duration_seconds,
+            status="IN_PROGRESS",
+            question_snapshot=session_questions,
+        )
+        self.db.add(session)
+        for question in session_questions:
+            self.db.add(CompetitiveAssessmentResponse(
+                session_id=session_id,
+                question_id=question["question_id"],
+                question_order=question["order"],
+                selected_options=[],
+                status="UNANSWERED",
+                time_spent_seconds=0,
+            ))
+        self.db.commit()
+        self.db.refresh(session)
+
+        # Kept only as a compatibility cache for older in-process callers. The
+        # database is the source of truth and every read/write below reloads it.
+        ACTIVE_ASSESSMENT_SESSIONS[session_id] = {"student_id": student_id}
+        return self._format_client_session(session)
+
+    @staticmethod
+    def _as_utc(value: datetime) -> datetime:
+        """SQLite may return naive timestamps even for timezone-aware columns."""
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+    def get_session(self, session_id: str) -> CompetitiveAssessmentSession:
+        session = self.db.query(CompetitiveAssessmentSession).filter(
+            CompetitiveAssessmentSession.id == session_id
+        ).first()
+        if not session:
+            raise ValueError(f"Session '{session_id}' not found.")
+        return session
+
+    @staticmethod
+    def _response_payload(response: CompetitiveAssessmentResponse) -> Dict[str, Any]:
+        return {
+            "selected_option": response.selected_option,
+            "selected_options": response.selected_options or [],
+            "numerical_value": response.numerical_value,
+            "status": response.status,
+            "time_spent_seconds": response.time_spent_seconds,
         }
 
-        ACTIVE_ASSESSMENT_SESSIONS[session_id] = session_record
-
-        # Return client payload (without secret answers)
-        return self._format_client_session(session_record)
-
-    def _format_client_session(self, session: Dict[str, Any]) -> Dict[str, Any]:
+    def _format_client_session(self, session: CompetitiveAssessmentSession) -> Dict[str, Any]:
         """Strips secret answer fields from client-facing session."""
         now = datetime.now(timezone.utc)
-        remaining = max(0, int((session["expires_at"] - now).total_seconds()))
+        remaining = max(0, int((self._as_utc(session.expires_at) - now).total_seconds()))
 
         safe_questions = []
-        for q in session["questions"]:
+        for q in session.question_snapshot:
             safe_questions.append({
                 "question_id": q["question_id"],
                 "order": q["order"],
@@ -296,17 +323,17 @@ class CompetitiveAssessmentService:
             })
 
         return {
-            "session_id": session["session_id"],
-            "exam_code": session["exam_code"],
-            "mode": session["mode"],
-            "status": session["status"],
-            "started_at": session["started_at"].isoformat(),
-            "expires_at": session["expires_at"].isoformat(),
-            "duration_seconds": session["duration_seconds"],
+            "session_id": session.id,
+            "exam_code": session.exam_code,
+            "mode": session.mode,
+            "status": session.status,
+            "started_at": self._as_utc(session.started_at).isoformat(),
+            "expires_at": self._as_utc(session.expires_at).isoformat(),
+            "duration_seconds": session.duration_seconds,
             "remaining_seconds": remaining,
             "total_questions": len(safe_questions),
             "questions": safe_questions,
-            "responses": session["responses"],
+            "responses": {response.question_id: self._response_payload(response) for response in session.responses},
         }
 
     def save_response(
@@ -323,28 +350,33 @@ class CompetitiveAssessmentService:
         Saves student response during an active timed session (save-and-resume).
         Enforces server expiry check.
         """
-        session = ACTIVE_ASSESSMENT_SESSIONS.get(session_id)
-        if not session:
-            raise ValueError(f"Session '{session_id}' not found.")
+        session = self.get_session(session_id)
 
         now = datetime.now(timezone.utc)
-        if now > (session["expires_at"] + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS)):
+        if session.status != "IN_PROGRESS":
+            raise ValueError(f"Session '{session_id}' is already {session.status.lower()}.")
+        if now > (self._as_utc(session.expires_at) + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS)):
             # Auto-submit on expiry
             return self.submit_assessment(session_id, auto_expired=True)
 
-        if question_id in session["responses"]:
-            session["responses"][question_id] = {
-                "selected_option": selected_option,
-                "selected_options": selected_options or ([selected_option] if selected_option else []),
-                "numerical_value": numerical_value,
-                "status": status,
-                "time_spent_seconds": time_spent_seconds,
-            }
+        response = self.db.query(CompetitiveAssessmentResponse).filter(
+            CompetitiveAssessmentResponse.session_id == session_id,
+            CompetitiveAssessmentResponse.question_id == question_id,
+        ).first()
+        if not response:
+            raise ValueError(f"Question '{question_id}' is not part of this assessment session.")
+        response.selected_option = selected_option
+        response.selected_options = selected_options or ([selected_option] if selected_option else [])
+        response.numerical_value = numerical_value
+        response.status = status
+        response.time_spent_seconds = time_spent_seconds
+        response.saved_at = now
+        self.db.commit()
 
         return {
             "session_id": session_id,
             "saved": True,
-            "remaining_seconds": max(0, int((session["expires_at"] - now).total_seconds())),
+            "remaining_seconds": max(0, int((self._as_utc(session.expires_at) - now).total_seconds())),
         }
 
     def submit_assessment(
@@ -356,17 +388,14 @@ class CompetitiveAssessmentService:
         Submits assessment session, calculates final score with exam-specific marking rules,
         and unlocks answer solutions for student review.
         """
-        session = ACTIVE_ASSESSMENT_SESSIONS.get(session_id)
-        if not session:
-            raise ValueError(f"Session '{session_id}' not found.")
-
-        if session["status"] == "SUBMITTED" and session["submission"]:
-            return session["submission"]
+        session = self.get_session(session_id)
+        if session.status in ("SUBMITTED", "EXPIRED") and session.submission_payload:
+            return session.submission_payload
 
         now = datetime.now(timezone.utc)
-        exam_code = session["exam_code"]
-        questions = session["questions"]
-        responses = session["responses"]
+        exam_code = session.exam_code
+        questions = session.question_snapshot
+        responses = {response.question_id: self._response_payload(response) for response in session.responses}
 
         total_score = 0.0
         max_possible_score = 0.0
@@ -464,7 +493,7 @@ class CompetitiveAssessmentService:
             "status": "EXPIRED" if auto_expired else "SUBMITTED",
             "auto_expired": auto_expired,
             "exam_code": exam_code,
-            "mode": session["mode"],
+            "mode": session.mode,
             "total_score": round(total_score, 1),
             "max_possible_score": round(max_possible_score, 1),
             "percentage": percentage,
@@ -478,7 +507,8 @@ class CompetitiveAssessmentService:
             "submitted_at": now.isoformat(),
         }
 
-        session["status"] = "SUBMITTED"
-        session["submission"] = submission_result
+        session.status = "EXPIRED" if auto_expired else "SUBMITTED"
+        session.submission_payload = submission_result
+        self.db.commit()
 
         return submission_result
