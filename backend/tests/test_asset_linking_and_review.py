@@ -607,7 +607,7 @@ def test_assessment_session_diagram_serialization(seeded_db):
     assert review_q["options"][1]["diagram_asset_url"] == "/static/assets/diagrams/neet_2021/q004_opt_b.png"
 
 
-def test_review_api_endpoints_via_testclient(client, db_session):
+def test_review_api_endpoints_via_testclient(client, db_session, auth_headers_for):
     """Verifies POST /competitive/questions/{question_id}/review and GET /competitive/review/unverified."""
     exam = db_session.query(Examination).first()
     if not exam:
@@ -648,8 +648,6 @@ def test_review_api_endpoints_via_testclient(client, db_session):
     # Seed authenticated reviewer user
     from backend.app.models import User
     from backend.app.domain.enums import UserRole
-    from backend.app.core.security import create_access_token
-
     reviewer = User(
         id=str(uuid.uuid4()),
         email="reviewer.qa@edunavika.org",
@@ -661,8 +659,7 @@ def test_review_api_endpoints_via_testclient(client, db_session):
     db_session.add(reviewer)
     db_session.commit()
 
-    token = create_access_token(subject=reviewer.id)
-    auth_headers = {"Authorization": f"Bearer {token}"}
+    auth_headers = auth_headers_for(db_session, reviewer)
 
     # 1. GET /competitive/review/unverified without auth -> 401
     unauth_get = client.get("/api/v1/competitive/review/unverified")
@@ -700,11 +697,17 @@ def test_review_api_endpoints_via_testclient(client, db_session):
 # ---------------------------------------------------------------------------
 # 7. Persistent Database Isolation Guard
 # ---------------------------------------------------------------------------
-def test_persistent_database_remains_strictly_unchanged():
-    """Verifies that the canonical database on disk has not been modified."""
-    current_sha = get_canonical_db_sha256()
-    assert current_sha in ALLOWED_DB_BASELINES, (
-        f"CRITICAL VIOLATION: Canonical database '{CANONICAL_DB_PATH}' was modified!\n"
-        f"Actual SHA-256: {current_sha}\n"
-        f"Allowed Baselines: {ALLOWED_DB_BASELINES}"
+def test_persistent_database_remains_strictly_unchanged(isolated_db_info):
+    """Verifies that the canonical database on disk was not modified during test execution."""
+    initial = isolated_db_info["initial_persistent_state"]
+    current = isolated_db_info["get_persistent_db_state"]()
+    if initial is None:
+        assert current is None
+        return
+    assert current is not None
+    assert current["sha256"] == initial["sha256"], (
+        f"CRITICAL VIOLATION: Canonical database '{isolated_db_info['persistent_db_path']}' was modified!\n"
+        f"Before SHA-256: {initial['sha256']}\n"
+        f"After SHA-256:  {current['sha256']}"
     )
+    assert current["row_counts"] == initial["row_counts"]

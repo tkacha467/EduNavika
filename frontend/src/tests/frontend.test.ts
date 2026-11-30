@@ -206,4 +206,44 @@ describe('Global Search & Navigation', () => {
   });
 });
 
+describe('Review 1 Transformation — Landing, Auth, Showcase & Security', () => {
+  it('should render landing page with required hero headline and no fabricated stats', async () => {
+    const { renderLanding } = await import('../features/auth/LandingView');
+    const html = renderLanding();
+    expect(html).toContain('Learn Smarter. Remember Longer. Perform Better.');
+    expect(html).toContain('GSEB Standard 10');
+    expect(html).toContain('JEE Main');
+    expect(html).toContain('JEE Advanced');
+    expect(html).toContain('NEET UG');
+    expect(html).toContain('Review 1 Showcase');
+  });
+
+  it('should not embed hardcoded personal credentials in Login view', async () => {
+    const { renderLogin, renderRegister } = await import('../features/auth/Login');
+    const loginHtml = renderLogin('student');
+    expect(loginHtml).not.toContain('kachatushar108@gmail.com');
+    expect(loginHtml).not.toContain('Tushar@21');
+    expect(loginHtml).not.toContain('2120@8030');
+    expect(loginHtml).toContain('btnToggleLoginPw');
+    const regHtml = renderRegister();
+    expect(regHtml).toContain('Create Student Account');
+    expect(regHtml).toContain('min 12 characters');
+  });
+
+  it('should render read-only Review 1 Showcase without private student data', async () => {
+    const { renderReview1Showcase } = await import('../features/showcase/Review1Showcase');
+    const html = renderReview1Showcase();
+    expect(html).toContain('Review 1 Technical &amp; Research Showcase');
+    expect(html).toContain('Proposed Five-Round Assessment Protocol');
+    expect(html).toContain('github.com/tkacha467/EduNavika');
+    expect(html).not.toContain('D:\\EduNavika');
+  });
+
+  it('should escape HTML special characters safely via escapeHtml', async () => {
+    const { escapeHtml } = await import('../utils/sanitize');
+    expect(escapeHtml('<script>alert("xss")</script>')).toBe('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+  });
+});
+
+
 

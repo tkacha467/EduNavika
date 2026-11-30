@@ -525,16 +525,11 @@ def test_7_failures_rollback_pilot_transaction(disposable_pilot_db):
 
 def test_8_persistent_database_is_unchanged(isolated_db_info):
     """Verifies that running pilot tests never alters edunavika.db baseline."""
-    get_state = isolated_db_info["get_persistent_db_state"]
-    state = get_state()
-    # Accepts pre-migration baseline or post-Phase F migrated/seeded baseline
-    assert state["sha256"] in (
-        "84432e58eb4b67f12da53a914e806b448212948a307a799f7de35b4cf04a2174",
-        "4c1c2a274ddb09e13b6d698b9b05b4bd4c241b43df466e2321fc6a4d2e98059d",
-        "0ad988c5976267f984b6adcae1d5b9bf72d1bf3c0df0cef50e6595ca5e867cb3",
-        "97f760b8cfa3bc22d632700e15b494013dfca2fa2200cebd56f80ba9934ceb01",
-        "7cab54eb3452b757c13e4505e421028ab0abe2a7ab8dec76ad9c4edf44017cdf",
-    )
-    assert state["row_counts"]["questions"] == 0
-    assert state["row_counts"]["exam_papers"] == 0
-    assert state["row_counts"]["examinations"] in (0, 3)
+    initial = isolated_db_info["initial_persistent_state"]
+    state = isolated_db_info["get_persistent_db_state"]()
+    if initial is None:
+        assert state is None
+        return
+    assert state is not None
+    assert state["sha256"] == initial["sha256"]
+    assert state["row_counts"] == initial["row_counts"]

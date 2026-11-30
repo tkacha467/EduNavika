@@ -1,0 +1,22 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [
+    ".git",
+    ".venv",
+    "backups",
+    "data",
+    "frontend",
+    "GSEB-Dataset",
+    "models",
+    "notebooks",
+    "output",
+    "backend/alembic/versions",
+]
+
+[tool.ruff.lint]
+select = ["E9", "F", "B"]
+ignore = ["B008"]  # FastAPI Depends(...) in function defaults is idiomatic
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**" = ["F401", "F811", "F841", "B017"]

@@ -295,13 +295,19 @@ def test_explanation_generation_is_deterministic(explanation_fixture):
     assert res1.next_action == res2.next_action
 
 
-def test_explanation_api_endpoint(explanation_fixture):
+def test_explanation_api_endpoint(explanation_fixture, auth_headers_for):
     """
     Test 10: POST /api/v1/adaptive/explanation returns 200 with schema compliance.
     """
+    from backend.app.models import User, StudentProfile
+
     data = explanation_fixture
+    db = data["db"]
     stu_id = data["student_id"]
     top_id = data["topic_id"]
+    sp = db.query(StudentProfile).filter(StudentProfile.id == stu_id).first()
+    stu_user = db.query(User).filter(User.id == sp.user_id).first()
+    headers = auth_headers_for(db, stu_user)
 
     client = TestClient(app)
     payload = {
@@ -310,7 +316,7 @@ def test_explanation_api_endpoint(explanation_fixture):
         "query": "I don't understand how to balance equations",
         "top_k": 2,
     }
-    response = client.post("/api/v1/adaptive/explanation", json=payload)
+    response = client.post("/api/v1/adaptive/explanation", json=payload, headers=headers)
     assert response.status_code == 200
     res_data = response.json()
     assert res_data["student_id"] == stu_id

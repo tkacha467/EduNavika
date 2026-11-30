@@ -20,7 +20,7 @@ from backend.app.services.knowledge_model import KnowledgeModelService
 
 
 @pytest.fixture
-def progress_fixture(db_session):
+def progress_fixture(client, db_session, auth_headers_for):
     """Sets up a complete GSEB Standard 10 curriculum environment with student and topics."""
     user = User(
         name="Pranav Joshi",
@@ -54,6 +54,7 @@ def progress_fixture(db_session):
     student = StudentProfile(user_id=user.id, standard_id=std.id, enrollment_number="PR-1001")
     db_session.add(student)
     db_session.commit()
+    client.headers.update(auth_headers_for(db_session, user))
 
     return {
         "student": student,
@@ -356,12 +357,12 @@ def test_10_consistency_with_knowledge_model_and_recommendations(client, db_sess
     assert prog_t1["retention_risk"] == kp_t1["retention_risk"]
 
 
-def test_11_fresh_demo_student_graceful_handling(client, db_session):
+def test_11_fresh_demo_student_graceful_handling(client, db_session, student_auth_headers):
     """11. Auto-provisions or cleanly handles student ID without 500 error."""
-    # Unknown ID should return 404 or auto-provision if valid user exists
-    res = client.get("/api/v1/adaptive/progress/nonexistent-student-xyz")
-    # Clean 404 handled gracefully
-    assert res.status_code in (404, 200)
+    # Unknown ID should return 403/404 or auto-provision if valid user exists
+    res = client.get("/api/v1/adaptive/progress/nonexistent-student-xyz", headers=student_auth_headers)
+    # Clean 403/404 handled gracefully
+    assert res.status_code in (403, 404, 200)
 
 
 def test_12_overall_learning_trend_detection(client, db_session, progress_fixture):
@@ -472,23 +473,70 @@ def test_15_explicit_subject_query_param(client, db_session, progress_fixture):
 
 
 def test_16_fresh_demo_student_curriculum_scope(db_session):
-    """16. Real demo student 'stu-fresh-demo-001' scopes to 19 Science topics in edunavika.db, not 1314."""
+    """16. Synthetic demo student scopes to 19 Science & Technology topics, not cross-subject totals."""
     from backend.app.services.progress_service import student_progress_service
-    db = db_session
-    try:
-        demo_student = db.query(StudentProfile).filter(StudentProfile.id == "stu-fresh-demo-001").first()
-        if not demo_student:
-            pytest.skip("stu-fresh-demo-001 not present in test database")
 
-        progress = student_progress_service.get_student_progress(db=db, student_id="stu-fresh-demo-001")
-        overall = progress.overall
+    std = Standard(grade_number=10, name="Standard 10")
+    db_session.add(std)
+    db_session.flush()
 
-        # Must be GSEB Standard 10 Science (19 topics), NOT 1314
-        assert overall.subject_name == "Science & Technology"
-        assert overall.total_topics_available == 19
-        assert overall.topics_studied >= 1
-        assert overall.mastery_distribution.unassessed == 19 - overall.topics_studied
-        assert len(progress.topics) == 19
-    finally:
-        db.close()
+    sci = Subject(name="Science & Technology", code="SCI-10-SCOPE", standard_id=std.id)
+    math = Subject(name="Mathematics", code="MATH-10-SCOPE", standard_id=std.id)
+    db_session.add_all([sci, math])
+    db_session.flush()
+
+    sci_chap = Chapter(title="Chemical Reactions and Equations", chapter_number=1, subject_id=sci.id)
+    math_chap = Chapter(title="Real Numbers", chapter_number=1, subject_id=math.id)
+    db_session.add_all([sci_chap, math_chap])
+    db_session.flush()
+
+    sci_topics = [
+        Topic(title=f"Science Topic {i}", chapter_id=sci_chap.id, topic_order=i)
+        for i in range(1, 20)
+    ]
+    math_topics = [
+        Topic(title=f"Math Topic {i}", chapter_id=math_chap.id, topic_order=i)
+        for i in range(1, 6)
+    ]
+    db_session.add_all(sci_topics + math_topics)
+    db_session.flush()
+
+    user = User(
+        name="Fresh Demo Student",
+        email="fresh_demo_scope@edunavika.org",
+        hashed_password="pw",
+        role=UserRole.STUDENT,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.flush()
+
+    demo_student = StudentProfile(
+        id="stu-fresh-demo-001",
+        user_id=user.id,
+        standard_id=std.id,
+        enrollment_number="DEMO-SCOPE-001",
+    )
+    db_session.add(demo_student)
+    db_session.flush()
+
+    EventRecorderService.record_event(
+        db=db_session,
+        student_id=demo_student.id,
+        topic_id=sci_topics[0].id,
+        event_type=EventType.PRACTICE,
+        score=100.0,
+        correctness=True,
+        response_time_ms=3000,
+    )
+    db_session.commit()
+
+    progress = student_progress_service.get_student_progress(db=db_session, student_id="stu-fresh-demo-001")
+    overall = progress.overall
+
+    assert overall.subject_name == "Science & Technology"
+    assert overall.total_topics_available == 19
+    assert overall.topics_studied >= 1
+    assert overall.mastery_distribution.unassessed == 19 - overall.topics_studied
+    assert len(progress.topics) == 19
 

@@ -22,7 +22,7 @@ client = TestClient(app)
 
 
 @pytest.fixture(scope="module")
-def remediation_student():
+def remediation_student(auth_headers_for):
     db = SessionLocal()
     Base.metadata.create_all(bind=db.get_bind())
     sync_canonical_questions_to_db(db)
@@ -48,6 +48,7 @@ def remediation_student():
         )
         db.add(profile)
         db.commit()
+    client.headers.update(auth_headers_for(db, user))
     db.close()
     return "remediation-profile-001"
 

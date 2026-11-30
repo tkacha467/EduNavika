@@ -279,7 +279,7 @@ def test_mastered_topic_ranked_below_remedial_topics(setup_curriculum):
     assert resp.recommendations[0].topic_id == t1_id
 
 
-def test_recommendation_api_endpoint(setup_curriculum):
+def test_recommendation_api_endpoint(setup_curriculum, auth_headers_for):
     """
     Test 8: GET /api/v1/adaptive/recommendations/{student_id} returns 200 with schema compliance.
     """
@@ -303,8 +303,13 @@ def test_recommendation_api_endpoint(setup_curriculum):
 
     app.dependency_overrides[get_db] = override_get_db
     try:
+        from backend.app.models import User, StudentProfile
+
+        sp = db.query(StudentProfile).filter(StudentProfile.id == stu_id).first()
+        stu_user = db.query(User).filter(User.id == sp.user_id).first()
+        headers = auth_headers_for(db, stu_user)
         client = TestClient(app)
-        res = client.get(f"/api/v1/adaptive/recommendations/{stu_id}")
+        res = client.get(f"/api/v1/adaptive/recommendations/{stu_id}", headers=headers)
         assert res.status_code == 200
         data = res.json()
         assert data["student_id"] == stu_id
@@ -404,31 +409,45 @@ def test_legacy_general_content_filtered_out(setup_curriculum):
     assert resp.recommendations[0].priority == RevisionPriority.HIGH
 
 
-def test_live_student_chemical_reactions_top_priority(db_session):
+def test_live_student_chemical_reactions_top_priority(setup_curriculum):
     """
-    Test 11: Real student verification against SQLite DB:
-    Student e09699dd-0c64-44cc-82ef-ab41a832e072 must have Chemical Reactions as #1 recommendation.
+    Test 11: Deterministic synthetic verification:
+    Student with low accuracy on Chemical Reactions and Equations receives REVISION as high/urgent priority,
+    and General Content is excluded from recommendations.
     """
-    db = db_session
-    try:
-        live_student_id = "e09699dd-0c64-44cc-82ef-ab41a832e072"
-        student = db.query(StudentProfile).filter(StudentProfile.id == live_student_id).first()
-        if not student:
-            pytest.skip("Live student profile not present in DB")
+    data = setup_curriculum
+    db = data["db"]
+    student_id = data["student_id"]
+    chem_topic_id = data["t1"]
 
-        resp = RecommendationEngineService.generate_recommendations(db, live_student_id)
-        assert resp.total_recommendations >= 1
+    subj_id = db.query(Chapter).join(Topic).filter(Topic.id == chem_topic_id).first().subject_id
+    chap_gen = Chapter(title="General Content", chapter_number=99, subject_id=subj_id)
+    db.add(chap_gen)
+    db.flush()
+    t_gen = Topic(title="General Content", chapter_id=chap_gen.id, topic_order=1)
+    db.add(t_gen)
+    db.flush()
+    gen_topic_id = t_gen.id
 
-        # Verify Chemical Reactions and Equations is among high-priority recommendations
-        chem_rec = next((r for r in resp.recommendations if r.topic_id == "5a321a44-bc06-4db4-a50f-5e53f913b612"), None)
-        assert chem_rec is not None
-        assert chem_rec.topic_title == "Chemical Reactions and Equations"
-        assert chem_rec.action == RecommendationAction.REVISION
-        assert chem_rec.priority in (RevisionPriority.HIGH, RevisionPriority.URGENT)
+    EventRecorderService.record_event(
+        db=db,
+        student_id=student_id,
+        topic_id=chem_topic_id,
+        event_type=EventType.PRACTICE,
+        score=20.0,
+        correctness=False,
+    )
+    db.commit()
 
-        # General content must not appear in any recommendations
-        for r in resp.recommendations:
-            assert r.topic_id != "199dc81b-55c9-4678-ae50-7c575c64288f"
-            assert "general content" not in r.topic_title.lower()
-    finally:
-        db.close()
+    resp = RecommendationEngineService.generate_recommendations(db, student_id)
+    assert resp.total_recommendations >= 1
+
+    chem_rec = next((r for r in resp.recommendations if r.topic_id == chem_topic_id), None)
+    assert chem_rec is not None
+    assert "Chemical Reactions" in chem_rec.topic_title
+    assert chem_rec.action == RecommendationAction.REVISION
+    assert chem_rec.priority in (RevisionPriority.HIGH, RevisionPriority.URGENT)
+
+    for r in resp.recommendations:
+        assert r.topic_id != gen_topic_id
+        assert "general content" not in r.topic_title.lower()

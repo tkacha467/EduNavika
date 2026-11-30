@@ -176,21 +176,26 @@ def test_knowledge_profile_improving_trend(test_setup):
     assert profile.trend == PerformanceTrend.IMPROVING
 
 
-def test_knowledge_profile_api_endpoint(test_setup):
+def test_knowledge_profile_api_endpoint(test_setup, auth_headers_for):
     """Test 4: GET /api/v1/adaptive/knowledge-profile/{student_id} returns structured profile."""
+    from backend.app.models import User
+
     client = TestClient(app)
+    db = test_setup["db"]
     student = test_setup["student"]
     topic = test_setup["topic"]
+    stu_user = db.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db, stu_user)
 
     # 1. Unassessed student query
-    res = client.get(f"/api/v1/adaptive/knowledge-profile/{student.id}")
+    res = client.get(f"/api/v1/adaptive/knowledge-profile/{student.id}", headers=headers)
     assert res.status_code == 200
     data = res.json()
     assert data["student_id"] == student.id
     assert data["total_topics_tracked"] == 0
 
     # 2. Query with specific topic_id
-    res_topic = client.get(f"/api/v1/adaptive/knowledge-profile/{student.id}?topic_id={topic.id}")
+    res_topic = client.get(f"/api/v1/adaptive/knowledge-profile/{student.id}?topic_id={topic.id}", headers=headers)
     assert res_topic.status_code == 200
     data_topic = res_topic.json()
     assert data_topic["total_topics_tracked"] == 1

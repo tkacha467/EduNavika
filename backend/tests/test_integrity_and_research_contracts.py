@@ -10,7 +10,7 @@ from backend.app.models import ForgettingSignal, ForgettingSignalStatus
 from backend.app.domain.constants import EVIDENCE_STRENGTH_STRONG, VALID_EVIDENCE_STRENGTHS
 
 
-def test_learning_event_append_only_api_contracts(client, seed_data):
+def test_learning_event_append_only_api_contracts(client, seed_data, student_auth_headers):
     """
     Verifies that LearningEvent is strictly append-only:
     - Creation (POST) is permitted.
@@ -28,22 +28,22 @@ def test_learning_event_append_only_api_contracts(client, seed_data):
         "correctness": True,
         "response_time_ms": 12000,
         "attempt_number": 1,
-    })
+    }, headers=student_auth_headers)
     assert res.status_code == 201
     event_id = res.json()["id"]
 
     # 2. DELETE endpoint does NOT exist for LearningEvent
-    res_del_collection = client.delete("/api/v1/learning-events")
+    res_del_collection = client.delete("/api/v1/learning-events", headers=student_auth_headers)
     assert res_del_collection.status_code in [404, 405]
 
-    res_del_item = client.delete(f"/api/v1/learning-events/{event_id}")
+    res_del_item = client.delete(f"/api/v1/learning-events/{event_id}", headers=student_auth_headers)
     assert res_del_item.status_code in [404, 405]
 
     # 3. PUT / PATCH endpoints do NOT exist for LearningEvent
-    res_put = client.put(f"/api/v1/learning-events/{event_id}", json={"score": 5.0})
+    res_put = client.put(f"/api/v1/learning-events/{event_id}", json={"score": 5.0}, headers=student_auth_headers)
     assert res_put.status_code in [404, 405]
 
-    res_patch = client.patch(f"/api/v1/learning-events/{event_id}", json={"score": 5.0})
+    res_patch = client.patch(f"/api/v1/learning-events/{event_id}", json={"score": 5.0}, headers=student_auth_headers)
     assert res_patch.status_code in [404, 405]
 
 
@@ -124,7 +124,7 @@ def test_learning_event_integrity_constraints(db_session, seed_data):
     db_session.rollback()
 
 
-def test_forgetting_signal_research_semantics(client, seed_data):
+def test_forgetting_signal_research_semantics(client, seed_data, student_auth_headers):
     """
     Verifies ForgettingSignal represents empirical comparative evidence
     rather than an invented decay/forget probability.
@@ -140,7 +140,7 @@ def test_forgetting_signal_research_semantics(client, seed_data):
         "prior_performance_reference": {"accuracy": 100.0, "consecutive_success": 5},
         "later_performance_reference": {"accuracy": 0.0, "latency_ms": 24000},
         "evidence_metadata": {"days_elapsed": 21, "intervening_activities": 0},
-    })
+    }, headers=student_auth_headers)
     assert res.status_code == 201
     data = res.json()
 

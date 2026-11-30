@@ -101,10 +101,28 @@ def test_import_package_idempotent_installation(package_curriculum_fixture, db_s
     assert result["standard_grade"] == 10
 
 
-def test_api_export_and_import_endpoints(package_curriculum_fixture, client):
+def test_api_export_and_import_endpoints(package_curriculum_fixture, client, db_session):
     """Verifies FastAPI REST endpoints for package distribution over LAN."""
-    # 1. Export package
-    export_resp = client.get("/api/v1/curriculum/package/export?grade=10")
+    from backend.app.models import User, UserRole
+    from backend.app.core.security import get_password_hash, create_access_token
+    from backend.app.services.authentication_service import AuthenticationService
+
+    admin = User(
+        name="Pkg Admin",
+        email="pkg_admin@edunavika.test",
+        hashed_password=get_password_hash("AdminPass1234!"),
+        role=UserRole.ADMIN,
+        is_active=True,
+    )
+    db_session.add(admin)
+    db_session.flush()
+    sess, _, _ = AuthenticationService(db_session).create_session(admin.id)
+    db_session.commit()
+    admin_headers = {"Authorization": f"Bearer {create_access_token(admin.id, session_id=sess.id, token_version=admin.token_version)}"}
+
+    # 1. Unauthenticated export rejected, Admin export succeeds
+    assert client.get("/api/v1/curriculum/package/export?grade=10").status_code == 401
+    export_resp = client.get("/api/v1/curriculum/package/export?grade=10", headers=admin_headers)
     assert export_resp.status_code == 200
     pkg_data = export_resp.json()
 
@@ -112,8 +130,9 @@ def test_api_export_and_import_endpoints(package_curriculum_fixture, client):
     assert "payload" in pkg_data
     assert pkg_data["manifest"]["checksum"]
 
-    # 2. Import package
-    import_resp = client.post("/api/v1/curriculum/package/import", json=pkg_data)
+    # 2. Unauthenticated import rejected, Admin import succeeds
+    assert client.post("/api/v1/curriculum/package/import", json=pkg_data).status_code == 401
+    import_resp = client.post("/api/v1/curriculum/package/import", json=pkg_data, headers=admin_headers)
     assert import_resp.status_code == 200
     import_result = import_resp.json()
 

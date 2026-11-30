@@ -155,7 +155,7 @@ def test_ps06_offline_curriculum_and_question_availability(ps06_offline_fixture)
         assert q["correct_answer"] in q["options"]
 
 
-def test_ps06_complete_offline_closed_loop_personalization(client, db_session, ps06_offline_fixture):
+def test_ps06_complete_offline_closed_loop_personalization(client, db_session, ps06_offline_fixture, auth_headers_for):
     """
     Step 3 to 13: Full PS-06 Closed-Loop Learning Pipeline on 100% Offline Device.
     
@@ -182,11 +182,14 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
       ↓
     Gamification rewards XP, Level, Streak, and Badges
     """
+    from backend.app.models import User
     student = ps06_offline_fixture["student"]
     t1 = ps06_offline_fixture["t1"]
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
 
     # 1. Start Practice: Fresh student baseline
-    p_res = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={t1.id}&count=3")
+    p_res = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={t1.id}&count=3", headers=headers)
     assert p_res.status_code == 200
     p_data = p_res.json()
 
@@ -209,6 +212,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
             "selected_answer": "Arbitrary Incorrect Distractor",
             "response_time_ms": 7500,
         },
+        headers=headers,
     )
     assert wrong_sub.status_code == 200
     wrong_data = wrong_sub.json()
@@ -221,7 +225,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
     assert len(wrong_data["explanation"]) > 20
 
     # 3. Check Next Recommendation: Reflects remediation
-    rec_res = client.get(f"/api/v1/adaptive/next-practice/{student.id}?topic_id={t1.id}")
+    rec_res = client.get(f"/api/v1/adaptive/next-practice/{student.id}?topic_id={t1.id}", headers=headers)
     assert rec_res.status_code == 200
     rec_data = rec_res.json()
     assert rec_data["recommended_difficulty"] == "FOUNDATIONAL"
@@ -240,6 +244,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
             "selected_answer": ans_q2,
             "response_time_ms": 4200,
         },
+        headers=headers,
     )
     assert correct_sub_1.status_code == 200
     assert correct_sub_1.json()["correct"] is True
@@ -253,6 +258,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
             "selected_answer": ans_q3,
             "response_time_ms": 3800,
         },
+        headers=headers,
     )
     assert correct_sub_2.status_code == 200
     c2_data = correct_sub_2.json()
@@ -263,7 +269,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
     assert c2_data["updated_mastery"] in ("DEVELOPING", "PROFICIENT")
 
     # 5. Progress Tracking Verification
-    prog_res = client.get(f"/api/v1/adaptive/progress/{student.id}")
+    prog_res = client.get(f"/api/v1/adaptive/progress/{student.id}", headers=headers)
     assert prog_res.status_code == 200
     prog_data = prog_res.json()
 
@@ -273,7 +279,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
     assert len(prog_data["learning_journey"]) == 3
 
     # 6. Automated Revision Planning Verification
-    rev_res = client.get(f"/api/v1/adaptive/revision-plan/{student.id}")
+    rev_res = client.get(f"/api/v1/adaptive/revision-plan/{student.id}", headers=headers)
     assert rev_res.status_code == 200
     rev_data = rev_res.json()
 
@@ -284,7 +290,7 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
     assert rev_item["days_until_due"] >= 0
 
     # 7. Educational Gamification Verification
-    gam_res = client.get(f"/api/v1/adaptive/gamification/{student.id}")
+    gam_res = client.get(f"/api/v1/adaptive/gamification/{student.id}", headers=headers)
     assert gam_res.status_code == 200
     gam_data = gam_res.json()
 
@@ -302,16 +308,19 @@ def test_ps06_complete_offline_closed_loop_personalization(client, db_session, p
     assert "FIRST_STEP" in unlocked_badge_ids
 
 
-def test_ps06_multilingual_learning_loop_invariance(client, db_session, ps06_offline_fixture):
+def test_ps06_multilingual_learning_loop_invariance(client, db_session, ps06_offline_fixture, auth_headers_for):
     """
     Step 14: Language switching across English, Hindi, and Gujarati
     preserves 100% of the personalization metrics while translating presentation.
     """
+    from backend.app.models import User
     student = ps06_offline_fixture["student"]
     t1 = ps06_offline_fixture["t1"]
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
 
     # 1. Practice questions in Hindi
-    res_hi = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={t1.id}&language=hi&count=1")
+    res_hi = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={t1.id}&language=hi&count=1", headers=headers)
     assert res_hi.status_code == 200
     data_hi = res_hi.json()
     q_hi = data_hi["questions"][0]
@@ -319,7 +328,7 @@ def test_ps06_multilingual_learning_loop_invariance(client, db_session, ps06_off
     assert any("\u0900" <= c <= "\u097F" for c in q_hi["question"])
 
     # 2. Practice questions in Gujarati
-    res_gu = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={t1.id}&language=gu&count=1")
+    res_gu = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={t1.id}&language=gu&count=1", headers=headers)
     assert res_gu.status_code == 200
     data_gu = res_gu.json()
     q_gu = data_gu["questions"][0]

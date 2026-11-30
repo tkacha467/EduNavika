@@ -588,29 +588,14 @@ def test_7_duplicate_ingestion_and_rollback(disposable_gate_db):
     assert session.query(ExamPaper).filter(ExamPaper.paper_identifier == "NEET_BAD_ROLLBACK").count() == 0
 
 
-def test_8_persistent_database_counts_remain_zero():
-    """Case 8: Read-only verification that edunavika.db remains untouched with 0 competitive records."""
-    db_path = r"D:\EduSens\edunavika.db"
-    if not os.path.exists(db_path):
-        pytest.skip(f"Persistent database not found at {db_path}")
-
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
-    c = conn.cursor()
-
-    c.execute("SELECT COUNT(*) FROM questions")
-    assert c.fetchone()[0] == 0, "Persistent questions table must remain 0"
-
-    c.execute("SELECT COUNT(*) FROM exam_papers")
-    assert c.fetchone()[0] == 0, "Persistent exam_papers table must remain 0"
-
-    c.execute("SELECT COUNT(*) FROM question_options")
-    assert c.fetchone()[0] == 0, "Persistent question_options table must remain 0"
-
-    c.execute("SELECT COUNT(*) FROM question_verification_logs")
-    assert c.fetchone()[0] == 0, "Persistent question_verification_logs table must remain 0"
-
-    c.execute("SELECT COUNT(*) FROM mcq_questions")
-    legacy_count = c.fetchone()[0]
-    assert legacy_count == 80, f"Legacy mcq_questions must remain exactly 80, found {legacy_count}"
-
-    conn.close()
+def test_8_persistent_database_counts_remain_zero(isolated_db_info):
+    """Case 8: Read-only verification that edunavika.db remains untouched across test execution."""
+    initial = isolated_db_info["initial_persistent_state"]
+    current = isolated_db_info["get_persistent_db_state"]()
+    if initial is None:
+        pytest.skip("Persistent database not found")
+    assert current is not None
+    assert current["sha256"] == initial["sha256"]
+    assert current["row_counts"] == initial["row_counts"]
+    assert current["integrity"] == [("ok",)]
+    assert current["foreign_keys"] == []

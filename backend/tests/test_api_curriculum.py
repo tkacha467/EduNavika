@@ -43,24 +43,45 @@ def test_curriculum_endpoints(client, seed_data):
     assert res.json()["success"] is False
 
 
-def test_create_standard_and_subject(client):
-    # Create Standard 11
-    res = client.post("/api/v1/standards", json={
+def test_create_standard_and_subject(client, db_session):
+    from backend.app.models import User, UserRole
+    from backend.app.core.security import get_password_hash, create_access_token
+    from backend.app.services.authentication_service import AuthenticationService
+
+    admin = User(
+        name="Curr Admin",
+        email="curr_admin@edunavika.test",
+        hashed_password=get_password_hash("AdminPass1234!"),
+        role=UserRole.ADMIN,
+        is_active=True,
+    )
+    db_session.add(admin)
+    db_session.flush()
+    sess, _, _ = AuthenticationService(db_session).create_session(admin.id)
+    db_session.commit()
+    headers = {"Authorization": f"Bearer {create_access_token(admin.id, session_id=sess.id, token_version=admin.token_version)}"}
+
+    # Unauthenticated authoring must be rejected
+    std_payload = {
         "grade_number": 11,
         "name": "Standard 11",
         "description": "GSEB Higher Secondary Class 11",
-        "is_active": True
-    })
+        "is_active": True,
+    }
+    assert client.post("/api/v1/standards", json=std_payload).status_code == 401
+
+    # Create Standard 11 as Admin
+    res = client.post("/api/v1/standards", json=std_payload, headers=headers)
     assert res.status_code == 201
     std_id = res.json()["id"]
 
-    # Create Physics Subject
+    # Create Physics Subject as Admin
     res = client.post("/api/v1/subjects", json={
         "standard_id": std_id,
         "name": "Physics",
         "code": "PHY-11",
         "description": "GSEB Standard 11 Physics",
         "is_active": True
-    })
+    }, headers=headers)
     assert res.status_code == 201
     assert res.json()["code"] == "PHY-11"

@@ -18,7 +18,7 @@ from backend.app.services.event_recorder import EventRecorderService
 
 
 @pytest.fixture
-def revision_fixture(db_session):
+def revision_fixture(client, db_session, auth_headers_for):
     """Sets up a clean GSEB Standard 10 curriculum environment with student and curriculum topics."""
     user = User(
         name="Aarav Mehta",
@@ -54,6 +54,7 @@ def revision_fixture(db_session):
     student = StudentProfile(user_id=user.id, standard_id=std.id, enrollment_number="REV-1001")
     db_session.add(student)
     db_session.commit()
+    client.headers.update(auth_headers_for(db_session, user))
 
     return {
         "student": student,

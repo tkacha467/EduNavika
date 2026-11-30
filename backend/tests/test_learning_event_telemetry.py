@@ -8,11 +8,12 @@ from backend.app.domain.enums import OptionKey
 from backend.app.domain.prediction.audit import LearningEventAuditor
 
 
-def test_learn_event_telemetry_flow(client, db_session, seed_data):
+def test_learn_event_telemetry_flow(client, db_session, seed_data, student_auth_headers):
     """
     Test 1 (LEARN Telemetry Flow):
     Verifies that calling POST /topics/{id}/study records a valid LEARN LearningEvent.
     """
+    client.headers.update(student_auth_headers)
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
 
@@ -40,11 +41,12 @@ def test_learn_event_telemetry_flow(client, db_session, seed_data):
     assert events[0].event_metadata["dwell_time_seconds"] == 45
 
 
-def test_practice_event_telemetry_flow(client, db_session, seed_data):
+def test_practice_event_telemetry_flow(client, db_session, seed_data, student_auth_headers):
     """
     Test 2 (PRACTICE Telemetry Flow):
     Verifies that calling POST /mcqs/{id}/practice records a valid PRACTICE LearningEvent.
     """
+    client.headers.update(student_auth_headers)
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
 
@@ -89,11 +91,12 @@ def test_practice_event_telemetry_flow(client, db_session, seed_data):
     assert events[0].response_time_ms == 4200
 
 
-def test_mcq_attempt_telemetry_flow(client, db_session, seed_data):
+def test_mcq_attempt_telemetry_flow(client, db_session, seed_data, student_auth_headers):
     """
     Test 3 (MCQ_ATTEMPT Telemetry Flow):
     Verifies that answering during an assessment attempt records MCQ_ATTEMPT event.
     """
+    client.headers.update(student_auth_headers)
     teacher = seed_data["teacher_profile"]
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
@@ -153,11 +156,12 @@ def test_mcq_attempt_telemetry_flow(client, db_session, seed_data):
     assert events[0].score == 2.0
 
 
-def test_revision_event_telemetry_flow(client, db_session, seed_data):
+def test_revision_event_telemetry_flow(client, db_session, seed_data, student_auth_headers):
     """
     Test 4 (REVISION Telemetry Flow):
     Verifies that calling POST /adaptive/revision-outcome records a REVISION LearningEvent.
     """
+    client.headers.update(student_auth_headers)
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
 
@@ -184,11 +188,12 @@ def test_revision_event_telemetry_flow(client, db_session, seed_data):
     assert events[0].response_time_ms == 5500
 
 
-def test_review_event_telemetry_flow(client, db_session, seed_data):
+def test_review_event_telemetry_flow(client, db_session, seed_data, student_auth_headers):
     """
     Test 5 (REVIEW Telemetry Flow):
     Verifies that calling POST /attempts/{id}/review records a REVIEW LearningEvent.
     """
+    client.headers.update(student_auth_headers)
     teacher = seed_data["teacher_profile"]
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
@@ -232,11 +237,12 @@ def test_review_event_telemetry_flow(client, db_session, seed_data):
     assert events[0].response_time_ms == 25000
 
 
-def test_telemetry_idempotency_safeguards(client, db_session, seed_data):
+def test_telemetry_idempotency_safeguards(client, db_session, seed_data, student_auth_headers):
     """
     Test 6 (Idempotency Safeguards):
     Verifies that submitting with the same idempotency_key prevents duplicate rows.
     """
+    client.headers.update(student_auth_headers)
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
 
@@ -260,11 +266,12 @@ def test_telemetry_idempotency_safeguards(client, db_session, seed_data):
     assert len(events) == 1
 
 
-def test_telemetry_validation_safeguards(client, seed_data):
+def test_telemetry_validation_safeguards(client, seed_data, student_auth_headers):
     """
     Test 7 (Validation Safeguards):
     Verifies that negative latencies or scores are rejected.
     """
+    client.headers.update(student_auth_headers)
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
 

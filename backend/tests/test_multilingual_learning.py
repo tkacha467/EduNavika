@@ -74,26 +74,33 @@ def multilingual_fixture(db_session):
     }
 
 
-def test_default_language_is_english(multilingual_fixture, client):
+def test_default_language_is_english(multilingual_fixture, client, db_session, auth_headers_for):
     """Verify default language is English across database model and user endpoint."""
+    from backend.app.models import User
     student = multilingual_fixture["student"]
     assert student.preferred_language == "en"
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
 
-    resp = client.get(f"/api/v1/students/{student.id}/language")
+    resp = client.get(f"/api/v1/students/{student.id}/language", headers=headers)
     assert resp.status_code == 200
     data = resp.json()
     assert data["preferred_language"] == "en"
     assert data["supported_languages"] == ["en", "hi", "gu"]
 
 
-def test_update_language_preference_persists(multilingual_fixture, client, db_session):
+def test_update_language_preference_persists(multilingual_fixture, client, db_session, auth_headers_for):
     """Verify student language preference can be updated to Hindi and Gujarati and persists."""
+    from backend.app.models import User
     student = multilingual_fixture["student"]
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
 
     # 1. Update to Hindi
     resp_hi = client.put(
         f"/api/v1/students/{student.id}/language",
-        json={"preferred_language": "hi"}
+        json={"preferred_language": "hi"},
+        headers=headers,
     )
     assert resp_hi.status_code == 200
     assert resp_hi.json()["preferred_language"] == "hi"
@@ -105,7 +112,8 @@ def test_update_language_preference_persists(multilingual_fixture, client, db_se
     # 2. Update to Gujarati
     resp_gu = client.put(
         f"/api/v1/students/{student.id}/language",
-        json={"preferred_language": "gu"}
+        json={"preferred_language": "gu"},
+        headers=headers,
     )
     assert resp_gu.status_code == 200
     assert resp_gu.json()["preferred_language"] == "gu"
@@ -115,14 +123,18 @@ def test_update_language_preference_persists(multilingual_fixture, client, db_se
     assert student.preferred_language == "gu"
 
 
-def test_invalid_language_code_rejected(multilingual_fixture, client):
+def test_invalid_language_code_rejected(multilingual_fixture, client, db_session, auth_headers_for):
     """Verify unsupported language codes return HTTP 400 Bad Request."""
+    from backend.app.models import User
     student = multilingual_fixture["student"]
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
 
     for invalid_lang in ["fr", "es", "de", "invalid", "123"]:
         resp = client.put(
             f"/api/v1/students/{student.id}/language",
-            json={"preferred_language": invalid_lang}
+            json={"preferred_language": invalid_lang},
+            headers=headers,
         )
         assert resp.status_code == 400
         error_msg = resp.json().get("error", {}).get("message") or resp.json().get("detail", "")

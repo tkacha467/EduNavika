@@ -264,7 +264,7 @@ def test_retrieval_vs_retention_lifecycle(db_session, seed_data):
     assert "resolved_at" in sig.evidence_metadata
 
 
-def test_research_integrity_no_uncalibrated_probabilities(client, seed_data):
+def test_research_integrity_no_uncalibrated_probabilities(client, seed_data, student_auth_headers):
     """
     Test 6: Research Contract Invariant.
     Verifies that the Adaptive API outputs zero uncalibrated float probabilities.
@@ -273,7 +273,7 @@ def test_research_integrity_no_uncalibrated_probabilities(client, seed_data):
     topic = seed_data["topic"]
 
     # Trigger detection via API
-    res = client.post(f"/api/v1/adaptive/detect-decay/{student.id}?topic_id={topic.id}")
+    res = client.post(f"/api/v1/adaptive/detect-decay/{student.id}?topic_id={topic.id}", headers=student_auth_headers)
     assert res.status_code == 200
     data = res.json()
 
@@ -283,7 +283,7 @@ def test_research_integrity_no_uncalibrated_probabilities(client, seed_data):
         assert k not in data
 
     # Check schedule endpoint
-    res_sched = client.get(f"/api/v1/adaptive/schedule/{student.id}")
+    res_sched = client.get(f"/api/v1/adaptive/schedule/{student.id}", headers=student_auth_headers)
     assert res_sched.status_code == 200
     sched_data = res_sched.json()
     for item in sched_data["revision_items"]:
@@ -291,7 +291,7 @@ def test_research_integrity_no_uncalibrated_probabilities(client, seed_data):
             assert k not in item
 
 
-def test_adaptive_api_endpoints(client, seed_data):
+def test_adaptive_api_endpoints(client, seed_data, student_auth_headers):
     """
     Test 7: Full API integration testing.
     Verifies /detect-decay, /schedule, and /revision-outcome routes.
@@ -300,18 +300,18 @@ def test_adaptive_api_endpoints(client, seed_data):
     topic = seed_data["topic"]
 
     # 1. 404 on invalid student
-    res_404 = client.post("/api/v1/adaptive/detect-decay/non-existent-student")
-    assert res_404.status_code == 404
+    res_404 = client.post("/api/v1/adaptive/detect-decay/non-existent-student", headers=student_auth_headers)
+    assert res_404.status_code in (403, 404)
 
     # 2. Trigger detection for seed student
-    res_detect = client.post(f"/api/v1/adaptive/detect-decay/{student.id}")
+    res_detect = client.post(f"/api/v1/adaptive/detect-decay/{student.id}", headers=student_auth_headers)
     assert res_detect.status_code == 200
     detect_json = res_detect.json()
     assert "signals_detected" in detect_json
     assert "signals_deduplicated" in detect_json
 
     # 3. Schedule retrieval
-    res_sched = client.get(f"/api/v1/adaptive/schedule/{student.id}")
+    res_sched = client.get(f"/api/v1/adaptive/schedule/{student.id}", headers=student_auth_headers)
     assert res_sched.status_code == 200
     sched_json = res_sched.json()
     assert "total_pending_revisions" in sched_json
@@ -324,7 +324,7 @@ def test_adaptive_api_endpoints(client, seed_data):
         "score": 90.0,
         "correctness": True,
         "response_time_ms": 7500,
-    })
+    }, headers=student_auth_headers)
     assert res_rev.status_code == 200
     rev_json = res_rev.json()
     assert rev_json["status"] == "SUCCESS"

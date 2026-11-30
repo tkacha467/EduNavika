@@ -52,7 +52,6 @@ from backend.app.models.competitive_models import (
 from backend.app.models.curriculum_models import Standard, Subject, Chapter, Topic
 from backend.app.models import User
 from backend.app.domain.enums import UserRole
-from backend.app.core.security import create_access_token
 from backend.app.services.question_verification_service import QuestionVerificationService
 from backend.app.services.answer_key_reconciliation_service import AnswerKeyReconciliationService
 from backend.app.services.competitive_assessment_service import CompetitiveAssessmentService
@@ -206,10 +205,9 @@ def test_unauthenticated_request_rejected(client, seeded_env):
     assert res_detail.status_code == 401
 
 
-def test_student_role_forbidden_from_reviewer_endpoints(client, seeded_env):
+def test_student_role_forbidden_from_reviewer_endpoints(client, seeded_env, auth_headers_for):
     """Verifies that authenticated students receive 403 Forbidden on review endpoints."""
-    student_token = create_access_token(subject=seeded_env["student"].id)
-    headers = {"Authorization": f"Bearer {student_token}"}
+    headers = auth_headers_for(seeded_env["db"], seeded_env["student"])
 
     res_list = client.get("/api/v1/competitive/review/unverified", headers=headers)
     assert res_list.status_code == 403
@@ -221,14 +219,13 @@ def test_student_role_forbidden_from_reviewer_endpoints(client, seeded_env):
     assert res_post.status_code == 403
 
 
-def test_authorized_roles_accepted(client, seeded_env):
+def test_authorized_roles_accepted(client, seeded_env, auth_headers_for):
     """Verifies that REVIEWER, TEACHER, and ADMIN roles successfully access review endpoints."""
     db = seeded_env["db"]
     q = _create_sample_question(db, seeded_env["topic"].id, seeded_env["paper"].id, q_num=10)
 
     for role_user in [seeded_env["reviewer"], seeded_env["teacher"], seeded_env["admin"]]:
-        token = create_access_token(subject=role_user.id)
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = auth_headers_for(db, role_user)
 
         res = client.get("/api/v1/competitive/review/unverified", headers=headers)
         assert res.status_code == 200, f"Role {role_user.role} should be authorized"
@@ -237,7 +234,7 @@ def test_authorized_roles_accepted(client, seeded_env):
 # ---------------------------------------------------------------------------
 # 2. Reviewer Identity Provenance & Client Spoofing Prevention
 # ---------------------------------------------------------------------------
-def test_reviewer_identity_bound_to_token_subject(client, seeded_env):
+def test_reviewer_identity_bound_to_token_subject(client, seeded_env, auth_headers_for):
     """
     Verifies that the server strictly derives verified_by from the authenticated token
     and completely ignores any client-supplied reviewer_id in the payload.
@@ -246,8 +243,7 @@ def test_reviewer_identity_bound_to_token_subject(client, seeded_env):
     q = _create_sample_question(db, seeded_env["topic"].id, seeded_env["paper"].id, q_num=11)
 
     reviewer = seeded_env["reviewer"]
-    token = create_access_token(subject=reviewer.id)
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = auth_headers_for(db, reviewer)
 
     payload = {
         "reviewer_id": "SPOOFED_UNAUTHORIZED_IDENTITY",
@@ -271,13 +267,12 @@ def test_reviewer_identity_bound_to_token_subject(client, seeded_env):
 # ---------------------------------------------------------------------------
 # 3. Decision Transitions & Mandatory Review Notes Enforcement
 # ---------------------------------------------------------------------------
-def test_rejection_requires_mandatory_notes(client, seeded_env):
+def test_rejection_requires_mandatory_notes(client, seeded_env, auth_headers_for):
     """Verifies that submitting REJECTED or NEEDS_CORRECTION without meaningful notes is rejected."""
     db = seeded_env["db"]
     q = _create_sample_question(db, seeded_env["topic"].id, seeded_env["paper"].id, q_num=12)
 
-    token = create_access_token(subject=seeded_env["reviewer"].id)
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = auth_headers_for(db, seeded_env["reviewer"])
 
     # REJECTED with empty notes -> 400
     bad_res1 = client.post(
@@ -313,13 +308,12 @@ def test_rejection_requires_mandatory_notes(client, seeded_env):
 # ---------------------------------------------------------------------------
 # 4. Question Detail Endpoint & Audit History
 # ---------------------------------------------------------------------------
-def test_question_detail_endpoint_returns_options_and_history(client, seeded_env):
+def test_question_detail_endpoint_returns_options_and_history(client, seeded_env, auth_headers_for):
     """Verifies GET /competitive/questions/{question_id}/detail returns options, diagrams, and logs."""
     db = seeded_env["db"]
     q = _create_sample_question(db, seeded_env["topic"].id, seeded_env["paper"].id, q_num=15)
 
-    token = create_access_token(subject=seeded_env["reviewer"].id)
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = auth_headers_for(db, seeded_env["reviewer"])
 
     # First perform an action to populate audit logs
     client.post(
@@ -531,11 +525,17 @@ def test_student_assessment_session_filters_ineligible_questions(seeded_env):
 # ---------------------------------------------------------------------------
 # 9. Persistent Database Isolation Invariant Guard
 # ---------------------------------------------------------------------------
-def test_persistent_database_isolation_invariant():
-    """Verifies that canonical database edunavika.db has zero modifications."""
-    current_sha = get_canonical_db_sha256()
-    assert current_sha in ALLOWED_DB_BASELINES, (
-        f"CRITICAL VIOLATION: Canonical database '{CANONICAL_DB_PATH}' was modified!\n"
-        f"Actual SHA-256: {current_sha}\n"
-        f"Allowed Baselines: {ALLOWED_DB_BASELINES}"
+def test_persistent_database_isolation_invariant(isolated_db_info):
+    """Verifies that canonical database edunavika.db has zero modifications across test execution."""
+    initial = isolated_db_info["initial_persistent_state"]
+    current = isolated_db_info["get_persistent_db_state"]()
+    if initial is None:
+        assert current is None
+        return
+    assert current is not None
+    assert current["sha256"] == initial["sha256"], (
+        f"CRITICAL VIOLATION: Canonical database '{isolated_db_info['persistent_db_path']}' was modified!\n"
+        f"Before SHA-256: {initial['sha256']}\n"
+        f"After SHA-256:  {current['sha256']}"
     )
+    assert current["row_counts"] == initial["row_counts"]

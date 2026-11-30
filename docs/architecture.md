@@ -1,171 +1,39 @@
-# EduNavika — Backend Architecture
+# EduNavika System Architecture
 
-## 1. System Vision & Philosophy
-
-> **"Complex system. Simple student experience. Research-grade backend."**
-
-EduNavika is an intelligent adaptive learning and retention platform tailored for secondary and higher secondary education (GSEB English-Medium curriculum, Standards 9 through 12). While students interact with an intuitive, friction-free interface, the backend operates as a research-grade data substrate that captures granular, longitudinal learning interactions over time.
-
-### Core Architectural Principles
-- **Modularity & Separation of Concerns**: Clean isolation between API presentation layers, business logic / services, domain persistence entities, and database migration systems.
-- **Strict Database Normalization**: No ad-hoc, denormalized class-specific tables (e.g. no `class9_math` or `class10_science`). Curriculum standards and subjects are normalized entities with explicit relational integrity.
-- **Relational Integrity & Auditability**: UUID primary keys (UUIDv4), UTC timestamps on all records, strict foreign key constraints, cascading delete rules, and deterministic duplicate tracking.
-- **Curriculum Provenance**: Every generated item (learning content chunk, generated MCQ question) maintains explicit provenance tracing back to source documents (e.g. GSEB textbook PDF filenames, page numbers, chunk identifiers, generation model, and prompt version).
-- **Longitudinal Research Foundation**: Raw learning events are stored immutably to power future cognitive modeling, knowledge tracing, and forgetting curve analysis without lossy aggregation or data leakage.
-
----
-
-## 2. High-Level Architectural Layers
-
-```
-┌────────────────────────────────────────────────────────┐
-│               Client Applications / UI                 │
-│         (Student Practice, Teacher Dashboard)          │
-└───────────────────────────┬────────────────────────────┘
-                            │ HTTP / JSON REST
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│             FastAPI Presentation Layer                 │
-│  - OpenAPI / Swagger 3.0 Documentation                 │
-│  - Pydantic v2 Request/Response Schemas                │
-│  - Standardized JSON Error Formats & Pagination        │
-│  - Route Handlers (/api/v1/...)                        │
-└───────────────────────────┬────────────────────────────┘
-                            │ Validated Data Transfer Objects
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│                  Service Layer                         │
-│  - ExactDuplicateDetector (SHA-256 Text Hashing)       │
-│  - SemanticDuplicateDetectorInterface (Future Vectors) │
-│  - EventRecorderService (Atomic Event Logging)         │
-│  - Evidence Aggregator (TopicPerformance maintenance)  │
-└───────────────────────────┬────────────────────────────┘
-                            │ SQLAlchemy 2.0 ORM
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│                  Domain Model Layer                    │
-│  - User, StudentProfile, TeacherProfile                │
-│  - Standard, Subject, Chapter, Topic                   │
-│  - LearningContent, MCQQuestion, QuestionHistory       │
-│  - Assessment, AssessmentQuestion, Attempt, Answer     │
-│  - LearningEvent, TopicPerformance                     │
-│  - RevisionPlan, ForgettingSignal, TeacherAction       │
-└───────────────────────────┬────────────────────────────┘
-                            │ Engine & Connection Pool
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│             Persistence & Storage Layer                │
-│  - SQLite: Local Development & Automated Tests         │
-│  - PostgreSQL: Production & Longitudinal Research DB   │
-│  - Alembic Database Migration Management               │
-│  - GSEB Dataset PDF Corpus (STD 9th - 12th)            │
-└────────────────────────────────────────────────────────┘
-```
-
----
-
-## 3. Directory Layout
-
-The repository is structured as follows:
-
+## 1. High-Level Layered Flow
 ```text
-EduNavika/
-├── backend/
-│   ├── alembic/
-│   │   ├── versions/            # Versioned database migration scripts
-│   │   ├── env.py               # Alembic runner with dynamic DB URL & model metadata
-│   │   └── script.py.mako       # Migration template
-│   ├── alembic.ini              # Alembic root configuration
-│   ├── app/
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │       ├── endpoints/   # Route handlers by domain
-│   │   │       │   ├── curriculum.py
-│   │   │       │   ├── content.py
-│   │   │       │   ├── mcqs.py
-│   │   │       │   ├── assessments.py
-│   │   │       │   ├── attempts.py
-│   │   │       │   ├── learning_events.py
-│   │   │       │   ├── performance.py
-│   │   │       │   ├── revision.py
-│   │   │       │   ├── forgetting_signals.py
-│   │   │       │   ├── teacher_actions.py
-│   │   │       │   └── users.py
-│   │   │       └── router.py    # Aggregated v1 API router
-│   │   ├── core/
-│   │   │   ├── config.py        # Pydantic BaseSettings & environment loader
-│   │   │   ├── database.py      # SQLAlchemy 2.0 engine, sessions, SQLite FK pragma
-│   │   │   └── security.py      # Passlib bcrypt & JWT utility functions
-│   │   ├── domain/              # Centralized domain enums and constants
-│   │   │   ├── enums.py         # UserRole, EventType, ContentType, etc.
-│   │   │   └── constants.py     # Standards, mastery states, evidence levels
-│   │   ├── ingestion/           # Milestone 2 Curriculum Ingestion Package
-│   │   │   ├── scanner.py       # Deterministic PDF discovery & SHA-256 hashing
-│   │   │   ├── metadata.py      # PDF metadata extraction
-│   │   │   ├── pdf_extractor.py # Page-level extraction with physical indexing
-│   │   │   ├── quality.py       # Quality analysis & OCR-required diagnostics
-│   │   │   ├── cleaner.py       # Deterministic text cleaning & glyph translation
-│   │   │   ├── structure.py     # TOC & heading-based chapter/topic detection
-│   │   │   ├── chunker.py       # Structure-aware chunking (~500-800 tokens)
-│   │   │   ├── mapper.py        # Database curriculum mapper with provenance
-│   │   │   ├── validator.py     # Quality reports & execution metrics
-│   │   │   └── pipeline.py      # Ingestion orchestrator & CLI runner
-│   │   ├── models/              # Declarative SQLAlchemy 2.0 models
-│   │   │   ├── base.py          # UUID primary key & UTC timestamp mixin
-│   │   │   ├── user.py          # User, StudentProfile, TeacherProfile
-│   │   │   ├── curriculum.py    # Standard, Subject, Chapter, Topic
-│   │   │   ├── content.py       # LearningContent (provenance & chunk metadata)
-│   │   │   ├── mcq.py           # MCQQuestion, QuestionHistory
-│   │   │   ├── assessment.py    # Assessment, AssessmentQuestion
-│   │   │   ├── attempt.py       # Attempt, Answer
-│   │   │   ├── learning_event.py# Longitudinal LearningEvent
-│   │   │   ├── performance.py   # TopicPerformance evidence aggregation
-│   │   │   ├── revision.py      # RevisionPlan
-│   │   │   ├── forgetting.py    # ForgettingSignal
-│   │   │   └── teacher_action.py# TeacherAction
-│   │   ├── schemas/             # Pydantic v2 validation contracts
-│   │   │   ├── common.py        # Pagination, metadata, standardized errors
-│   │   │   ├── user.py
-│   │   │   ├── curriculum.py
-│   │   │   ├── content.py
-│   │   │   ├── mcq.py
-│   │   │   ├── assessment.py
-│   │   │   ├── attempt.py
-│   │   │   ├── learning_event.py
-│   │   │   ├── performance.py
-│   │   │   ├── revision.py
-│   │   │   ├── forgetting.py
-│   │   │   └── teacher_action.py
-│   │   ├── services/            # Reusable business logic
-│   │   │   ├── duplicate_detection.py
-│   │   │   └── event_recorder.py
-│   │   └── main.py              # Application entrypoint, CORS, exception handlers
-│   └── tests/                   # Pytest test suite
-│       ├── conftest.py
-│       ├── test_models.py
-│       ├── test_duplicate_detection.py
-│       ├── test_learning_events.py
-│       ├── test_api_curriculum.py
-│       ├── test_api_mcqs.py
-│       ├── test_api_attempts.py
-│       └── test_api_research.py
-├── docs/                        # Complete architecture & design documentation
-│   ├── architecture.md
-│   ├── database-schema.md
-│   ├── api-contracts.md
-│   └── ml-data-foundation.md
-├── GSEB-Dataset/                # Official GSEB textbook & journal PDF corpus (STD 9-12)
-├── pytest.ini                   # Pytest path configuration
-├── requirements.txt             # Python backend dependencies
-└── .gitignore                   # Standard ignore rules
+Browser SPA (Pure DOM TypeScript + Vite)
+   │  /api/v1/* (Vite proxy -> 127.0.0.1:8000 in dev)
+   ▼
+FastAPI REST API (15 routers, backend/app/api/v1/router.py)
+   │  Security Guards (JWT sid+token_version, CSRF, IDOR, Standard 10/11-12 RBAC)
+   ▼
+Domain & Application Services (backend/app/services/, backend/app/domain/)
+   │  AdaptivePractice, KnowledgeModel, DecayEngine, CompetitiveAssessment, Retrieval
+   ▼
+SQLAlchemy 2.x ORM & Alembic Migrations (head: b8c9d0e1f2a3)
+   │
+   ▼
+SQLite (local dev/runtime/test) / PostgreSQL (production target)
 ```
 
----
+## 2. Repository Structure
+- `backend/app/api/v1/endpoints/`: 15 REST endpoint modules (`auth`, `users`, `curriculum`, `content`, `mcqs`, `assessments`, `attempts`, `competitive`, `adaptive`, `learning_events`, `performance`, `forgetting_signals`, `revision`, `retrieval`, `teacher_actions`).
+- `backend/app/core/`: `config.py` (Pydantic settings + fail-closed production validator), `database.py`, `security.py`.
+- `backend/app/domain/`:
+  - `decay_engine/`: `LongitudinalDecayDetector`, `EvidenceStrengthEvaluator`, `SpacedRepetitionScheduler`, `SignalLifecycleStateMachine`, `SignalDeduplicator`.
+  - `prediction/`: `PointInTimeFeatureExtractor`, `CausalDatasetGenerator`, `ObservationSampler`, `DatasetDiagnostics`, `TargetValidityAuditor`.
+- `backend/app/models/` & `backend/app/schemas/`: SQLAlchemy ORM models and Pydantic v2 contracts.
+- `backend/app/ingestion/`, `retrieval/`, `rag/`: PDF/OCR/SymPy math ingestion, BM25+FAISS+RRF retrieval, and RAG contracts (`OllamaGenerator` contract-only).
+- `frontend/src/`: Pure DOM TypeScript + Vite SPA (`routes/router.ts`, `layouts/AppShell.ts`, `features/auth/`, `features/student/`, `features/teacher/`, `features/interactive/`, `features/showcase/`, `services/`, `utils/`).
+- `docs/adr/` & `docs/research/`: Architecture Decision Records and AI/ML research specifications.
 
-## 4. Integration Roadmap
-
-1. **Milestone 1 (Current)**: Data models, database schema, Alembic migrations, Pydantic contracts, FastAPI endpoints, duplicate detection abstraction, and test suite.
-2. **Milestone 2 (Next)**: GSEB Curriculum Ingestion Pipeline (parsing the 86 textbook PDFs in `GSEB-Dataset/`, extracting chapters and topics, chunking text, generating content metadata, and populating `learning_contents`).
-3. **Milestone 3**: RAG & Question Generation Pipeline (prompt versioning, LLM generation, automated quality checks, and teacher review workflow).
-4. **Milestone 4**: Longitudinal Data Collection & Knowledge Decay Feature Engineering (deriving lag features, accuracy trends, and spaced-repetition schedules from `learning_events`).
-5. **Milestone 5**: Model Training & Pedagogical Intelligence (evaluating knowledge tracing models, predicting retention decay, and driving personalized revision recommendations).
+## 3. Data & Intelligence Architecture
+- **Implemented:** Immutable `LearningEvent` telemetry (`LEARN`, `PRACTICE`, `MCQ_ATTEMPT`, `REVISION`, `REVIEW`), rule-based `KnowledgeModelService` (`UNASSESSED`..`MASTERED`), `LongitudinalDecayDetector` (`gap_days >= 7.0`, baseline `>= 70%`, post-delay `<= 60%`, latency spike `>= 2.0x`), 7-factor `EvidenceStrengthEvaluator`, and deterministic `[1, 3, 7, 14, 30]`-day `SpacedRepetitionScheduler`.
+- **Schema & Migration Governance (Phase C.1R Reconciled):**
+  - Alembic graph has single head `b8c9d0e1f2a3` (`20261130_schema_parity_learning_quests_and_user_role.py`, down_revision `a7b8c9d0e1f2`).
+  - Fresh `alembic upgrade head` and upgraded canonical clone both produce `32` ORM application tables (`33` total SQLite tables including `alembic_version`), matching `Base.metadata.tables` in table names, columns, nullability, PKs, and FKs (`learning_quests` reconciled; `users.role` widened to `VARCHAR(8)` for `REVIEWER`).
+  - **ORM vs. Migration Default Differences (Intentional):** Alembic migrations define explicit SQL `server_default` clauses (e.g., `learning_quests`, `competitive_assessment_*`, `questions`, `student_profiles.preferred_language`) and named indexes (`ix_competitive_session_*`), whereas ORM `Base.metadata.create_all()` uses Python-side `default=` and SQLAlchemy auto-named `ix_<table>_<col>` indexes; physical DDL strings differ slightly by design without affecting runtime ORM behavior.
+  - **Historical Asset Policy:** `edunavika.db` is preserved unchanged at `b2c3d4e5f6a7` as a protected historical asset; active runtime (`data/edunavika_runtime.db`) and future deployments are Alembic-managed at `b8c9d0e1f2a3` (with PostgreSQL validation deferred to Milestone K).
+  - **Research Data-Contract Gaps (Future Phase E):** `learning_events`/`assessments`/`revision_plans` lack explicit `round_number` (`1..5`), `cohort_id`, `retention_interval_days`, `pseudonym_id` mapping table, and calibrated `delayed_retention_outcome` labels.
+- **Planned:** Calibrated ML forgetting-probability models, `learning_pace` duration calibration, and a dedicated 5-round longitudinal assessment controller.

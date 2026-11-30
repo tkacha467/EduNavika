@@ -23,7 +23,7 @@ client = TestClient(app)
 
 
 @pytest.fixture(scope="module")
-def audit_student():
+def audit_student(auth_headers_for):
     db = SessionLocal()
     Base.metadata.create_all(bind=db.get_bind())
     sync_canonical_questions_to_db(db)
@@ -50,6 +50,7 @@ def audit_student():
         )
         db.add(profile)
         db.commit()
+    client.headers.update(auth_headers_for(db, user))
     db.close()
     return "audit-profile-001"
 

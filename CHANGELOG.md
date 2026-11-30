@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to **EduNavika** are documented in this file.
+
+## [Unreleased] — Phase D.6 Local Foundation Checkpoint (Push Blocked Pending Historical Credential Rotation)
+### Release & Security Gate
+- Created local integration branch `chore/phase-d-foundation-checkpoint` from `master` (`f1e74c5`) with five controlled, non-overlapping logical commits (hygiene, Alembic migrations, security/PyJWT, application/frontend, CI/tests/docs) and zero database/backup/env artifacts committed.
+- **Push Gate (`BLOCKED`):** Stopped before pushing to `origin` because historical commits `36956ab` and `f1e74c5` (`frontend/src/features/auth/Login.ts`) on `origin/master` contain hardcoded credentials for `@gmail.com` and `@marwadiuniversity.ac.in` without owner rotation/invalidation confirmation.
+
+## [Unreleased] — Phase D Final Closure (PyJWT Migration, Reproducible CI & Git Checkpoint Plan)
+### Security & Dependency Remediation
+- Migrated JWT encoding/decoding in `backend/app/core/security.py` from `python-jose` to `PyJWT>=2.10.1,<3.0.0` with explicit `ALLOWED_JWT_ALGORITHMS = ("HS256",)` allowlisting, `exp` & signature enforcement, and strict claim validation (`sub`, `sid`, `v`).
+- Uninstalled `python-jose`, `ecdsa`, `rsa`, and `pyasn1`, eliminating `PYSEC-2026-4298` and `PYSEC-2026-1325` (`pip-audit` now reports `0` known vulnerabilities across `requirements.txt` and `requirements-dev.txt`).
+- Added `backend/tests/test_phase_d_pyjwt_security.py` (`15/15` passing) and updated `conftest.py` to supply an ephemeral test `SECRET_KEY` when unset.
+- Declared `playwright>=1.50.0,<2.0.0` in `requirements-dev.txt`, made `browser_e2e_suite.py` browser launch portable, and added the `browser-e2e` job to `.github/workflows/ci.yml`.
+
+## [Unreleased] — Phase D Release Engineering, Quality Tooling & Browser E2E
+### DevSecOps, Quality & Browser E2E
+- Added `pyproject.toml` (Ruff `E9,F,B` config), `requirements-dev.txt` (`ruff`, `pip-audit`), and `.github/workflows/ci.yml` (backend quality/migrations/tests, frontend typecheck/vitest/build, sensitive-file & dependency audits).
+- Fixed real-browser `edunavika_csrf` cookie `path="/"` in `backend/app/api/v1/endpoints/auth.py` so the SPA can read the CSRF double-submit cookie on `/` for refresh and logout.
+- Added full-stack Playwright E2E suite `backend/tests/browser_e2e_suite.py` verifying landing, registration, login, onboarding, dashboard, practice, telemetry, mastery, revision, quests, CBT save/recover/submit (`score=4`), reviewer RBAC, refresh, logout revocation, and mobile viewport.
+- Audited `227` pending Git changes and Git history (`0` working-tree secrets; `pip-audit` flagged `python-jose 3.5.0` / `ecdsa 0.19.2` with no upstream fix; `npm audit` `0` vulnerabilities).
+
+## [Unreleased] — Phase C.2 Closure (Protected Historical Asset Policy)
+### Database Governance
+- Finalized Phase C for the SQLite foundation under approved **`PRESERVE AS HISTORICAL ASSET`** decision: `edunavika.db` remains untouched at `b2c3d4e5f6a7`, verified backup `backups/c1_verified_backup_20261130.db` is retained with restricted ACLs, and active runtime/test/demo environments use isolated Alembic-managed DBs at `b8c9d0e1f2a3`.
+- Documented intentional ORM Python-side `default=` vs. Alembic SQL `server_default` differences in `docs/ARCHITECTURE.md` and deferred PostgreSQL validation to Milestone K.
+
+## [Unreleased] — Phase C.2 Migration Preflight & Master Roadmap Alignment
+### Database Governance & Preflight
+- Completed independent migration code review of `b8c9d0e1f2a3`, verifying SQLite `batch_alter_table("users")` FK/cascade safety (`env.py` `PRAGMA foreign_keys=OFF` during batch DDL) and `0` mismatches across all `27` pre-existing application tables (row counts, PK sets, and unchanged-column SHA-256 digests).
+- Verified `edunavika.db` (`b2c3d4e5f6a7`) and `backups/c1_verified_backup_20261130.db` recoverability; stopped at Phase C.2 approval gate with recommendation to preserve `edunavika.db` as a protected historical asset.
+- Restored independent milestones `A.0`–`L` in `docs/ROADMAP.md`.
+
+## [Unreleased] — Phase C.1R Schema Parity Remediation & Migration Contract Enforcement
+### Database & Migration Parity
+- Added forward Alembic migration `b8c9d0e1f2a3` (`20261130_schema_parity_learning_quests_and_user_role.py`, down_revision `a7b8c9d0e1f2`) reconciling `learning_quests` across fresh and historical databases (non-destructive, validating required columns/FKs/indexes and preserving existing rows) and widening `users.role` to `VARCHAR(8)` for `REVIEWER` support.
+- Added [test_phase_c1r_schema_parity_and_workflows.py](file:///D:/EduNavika/backend/tests/test_phase_c1r_schema_parity_and_workflows.py) covering single-head ancestry, fresh vs. historical schema parity (`32/32` ORM tables), invalid-role/ambiguous-schema fail-closed checks, non-destructive downgrade policy, and migration-backed E2E application workflows.
+- Updated `test_phase_1_2_migration_integrity.py` to verify `b8c9d0e1f2a3` head while preserving historical `a7b8c9d0e1f2` ancestry checks.
+- Cleaned up temporary Phase C.1 scratch scripts and documented reference-data initialization & backup retention in `docs/DEVELOPMENT.md`.
+
+## [Unreleased] — Phase C.1 Database Integrity, Migration Rehearsal & Data Governance
+### Database & Migration Governance
+- Created and independently verified restorable canonical backup `backups/c1_verified_backup_20261130.db` (`5,541,888` bytes, restricted ACLs) via SQLite online backup API without modifying `edunavika.db`.
+- Rehearsed `b2c3d4e5f6a7 -> a7b8c9d0e1f2` upgrade and downgrade/re-upgrade on a disposable clone (`0` data loss across deterministic digests, `PRAGMA integrity_check=ok`, `PRAGMA foreign_key_check=[]`).
+- Audited schema drift (`learning_quests` missing from Alembic history; `users.role` `VARCHAR(7)` vs `VARCHAR(8)`), `EXPLAIN QUERY PLAN` index usage, and future 5-round research schema requirements in `docs/ARCHITECTURE.md`.
+- Converted `test_16_fresh_demo_student_curriculum_scope` (`test_progress_tracking.py`) and `test_live_student_chemical_reactions_top_priority` (`test_recommendations.py`) to deterministic synthetic fixtures (`611 passed, 4 skipped, 0 failed`).
+
+## [Unreleased] — Phase B Enterprise Security Remediation & Complete Regression Stabilization
+### Security Remediation (Phase B.1)
+- Added `verify_teacher_ownership` in `backend/app/core/security.py` and enforced it on `POST /api/v1/teacher-actions` and `GET /api/v1/teachers/{id}/actions` (`teacher_actions.py`), blocking cross-teacher impersonation (`403`) while preserving Admin oversight.
+- Restricted `GET /api/v1/curriculum/package/export` and `/api/v1/package/export` (`curriculum.py`) to `get_current_admin` (`401` anonymous, `403` non-admin).
+- Added input length bounds to `POST /api/v1/mcqs/check-duplicate` (`max_length=2000`) and `RetrievalSearchRequest.query` (`min_length=2, max_length=500`, `top_k` `1..20`).
+- Added adversarial regression suite `backend/tests/test_phase_b1_security_remediation.py` (`12/12` passing with `test_phase_1_1s_curriculum_authorization.py` & `test_curriculum_package_distribution.py`).
+
+### Regression Stabilization (Phase B.2–B.4)
+- Added reusable session-bound auth test helpers (`create_session_headers`, `auth_headers_for`, `student_auth_headers`, `teacher_auth_headers`) and `initial_persistent_state` in `backend/tests/conftest.py`.
+- Reconciled all `70` Phase B baseline failures across `21` test files (session-bound auth fixtures for pre-Phase-1.1 feature tests & reviewer portal tests, plus before/after canonical DB invariance checks in `test_asset_linking_and_review.py`, `test_pilot_ingestion.py`, `test_production_ingestion_gate.py`, and `test_reviewer_portal_and_reconciliation.py`).
+- Verified full backend suite (`609 passed, 6 skipped, 0 failed`), frontend (`tsc --noEmit` 0 errors, `41/41` Vitest, `vite build`), and unchanged canonical DB `edunavika.db`.
+
+## [Unreleased] — Phase A.2 Dependency & Regression Stabilization
+### Testing & Quality Stabilization
+- Fixed `test_ingestion_pipeline_idempotency.py` leading-space `IndentationError` and chapter count assertion (`1` chapter), achieving `0` backend test collection errors (`611+` tests).
+- Verified `faiss 1.13.2` + `numpy 2.4.6` vector indexing/search works natively outside restricted terminal sandboxes.
+- Reconciled all `19` historical regression failures in `test_phase_1_2_migration_integrity.py`, `test_phase_1_3l_adversarial_audit.py`, `test_adversarial_phase_1_3j.py`, `test_security_and_curriculum_access.py`, `test_api_curriculum.py`, `test_api_mcqs.py`, and `test_curriculum_package_distribution.py` to current session-bound auth & `a7b8c9d0e1f2` migration contracts without weakening security assertions.
+- Added `backend/tests/test_real_http_auth_integration.py` testing real loopback Uvicorn HTTP registration, login (`Content-Length > 0`), cookies, protected APIs, refresh rotation, CSRF, concurrent refresh barrier, and logout revocation.
+
+## [Unreleased] — Phase A.0 Foundation & Review 1 Readiness
+### Security & Backend
+- Hardened authentication with `AuthSession` DB persistence, `token_version` JWT revocation, atomic refresh rotation, and session-bound CSRF (`Phase 1.3I–1.3M-A`).
+- Remediated student API horizontal IDOR, Standard 10 vs. Class 11–12 boundary enforcement, and assessment ownership (`Phase 1.1`, `1.1R`).
+- Enforced RBAC on curriculum (`POST /standards`, `/subjects`, `/chapters`, `/topics`, `/package/import`), content (`POST /content`), and MCQ lifecycle (`POST /mcqs`, `PATCH /mcqs/{id}/status`) (`Phase 1.1S`).
+- Repaired Alembic migration graph (`20261126_merge_heads.py`) and added persistent CBT session tables (`20261126_competitive_assessment_sessions.py`, single head `a7b8c9d0e1f2`).
+- Fixed `POST /api/v1/auth/login` returning `Content-Length: 0` over HTTP (`uvicorn`) by returning `JSONResponse` instead of mutating `Response.body`.
+
+### Frontend & Launcher
+- Added public Landing Page (`#/landing`), Registration (`#/register`), Standard-scoped Onboarding (`#/onboarding`), and Read-Only Review 1 Showcase (`#/review1`).
+- Removed hardcoded personal credentials from `Login.ts`; added password toggles, `escapeHtml()` sanitization, and `401` refresh-token retry in `api.ts`.
+- Updated `frontend/vite.config.ts` proxy to `127.0.0.1:8000` and updated `run_edunavika.bat` to initialize/migrate an isolated runtime DB (`data/edunavika_runtime.db`) without mutating canonical `edunavika.db`.
+
+### Repository Hygiene (Phase A.0)
+- Archived `301` superseded historical reports and temporary `report_build/` artifacts to external recovery archive with SHA-256 manifest.
+- Consolidated living documentation into `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and `docs/`.
+
+## [Baseline `f1e74c5`] — 2026-10 to 2026-11
+- Canonical GSEB Standard 10 & JEE/NEET curriculum hierarchy, competitive PYQ ingestion, symbolic math equivalence (`SymPy`/`ANTLR4`), reviewer portal, and rule-based decay/revision engine.

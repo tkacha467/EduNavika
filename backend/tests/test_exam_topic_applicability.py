@@ -364,7 +364,7 @@ def test_11_recommendation_and_study_engine_eligibility_filter(db_session, seede
     assert RecommendationEngineService.is_eligible_curriculum_topic(db_session, None, cooling, exam_code="NEET_UG") is False
 
 
-def test_12_recommendations_endpoint_respects_exam_code(client, db_session, seeded_environment):
+def test_12_recommendations_endpoint_respects_exam_code(client, db_session, seeded_environment, auth_headers_for):
     """Test 12: GET /api/v1/adaptive/recommendations/{student_id} respects exam_code parameter."""
     sync_exam_topics(db_session, dry_run=False)
 
@@ -389,15 +389,16 @@ def test_12_recommendations_endpoint_respects_exam_code(client, db_session, seed
     )
     db_session.add(student)
     db_session.commit()
+    headers = auth_headers_for(db_session, user)
 
     # 1. Without exam_code: starter recommendation is generated
-    res_all = client.get(f"/api/v1/adaptive/recommendations/{student.id}")
+    res_all = client.get(f"/api/v1/adaptive/recommendations/{student.id}", headers=headers)
     assert res_all.status_code == 200, res_all.text
     data_all = res_all.json()
     assert data_all["total_recommendations"] >= 1
 
     # 2. With exam_code=JEE_MAIN: recommendations filtered for JEE Main
-    res_main = client.get(f"/api/v1/adaptive/recommendations/{student.id}?exam_code=JEE_MAIN")
+    res_main = client.get(f"/api/v1/adaptive/recommendations/{student.id}?exam_code=JEE_MAIN", headers=headers)
     assert res_main.status_code == 200, res_main.text
     data_main = res_main.json()
     assert data_main["total_recommendations"] >= 1
@@ -407,7 +408,7 @@ def test_12_recommendations_endpoint_respects_exam_code(client, db_session, seed
         assert rec["topic_title"] != "Newton's Law of Cooling"
 
 
-def test_13_adaptive_practice_rejects_inapplicable_topics(client, db_session, seeded_environment):
+def test_13_adaptive_practice_rejects_inapplicable_topics(client, db_session, seeded_environment, auth_headers_for):
     """Test 13: Practice generation rejects topics excluded from student's selected exam."""
     sync_exam_topics(db_session, dry_run=False)
 
@@ -431,23 +432,24 @@ def test_13_adaptive_practice_rejects_inapplicable_topics(client, db_session, se
     )
     db_session.add(student)
     db_session.commit()
+    headers = auth_headers_for(db_session, user)
 
     carnot = db_session.query(Topic).filter(Topic.title == "Carnot Engine and Efficiency").first()
     assert carnot is not None
 
     # 1. JEE Main rejects Carnot engine practice
-    res_main = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={carnot.id}&count=1&exam_code=JEE_MAIN")
+    res_main = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={carnot.id}&count=1&exam_code=JEE_MAIN", headers=headers)
     assert res_main.status_code == 400, "JEE Main MUST reject practice on Carnot engine!"
     err_body = res_main.json()
     err_msg = err_body.get("error", {}).get("message", "") or err_body.get("detail", "")
     assert "not an eligible curriculum topic" in err_msg
 
     # 2. JEE Advanced allows Carnot engine practice (doesn't fail with eligibility error)
-    res_adv = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={carnot.id}&count=1&exam_code=JEE_ADVANCED")
+    res_adv = client.get(f"/api/v1/adaptive/practice/{student.id}?topic_id={carnot.id}&count=1&exam_code=JEE_ADVANCED", headers=headers)
     assert res_adv.status_code == 200 or "not an eligible curriculum topic" not in res_adv.text
 
 
-def test_14_progress_and_revision_filter_by_exam_code(client, db_session, seeded_environment):
+def test_14_progress_and_revision_filter_by_exam_code(client, db_session, seeded_environment, auth_headers_for):
     """Test 14: Progress tracking and revision planning endpoints respect exam_code."""
     from datetime import datetime, timezone
     sync_exam_topics(db_session, dry_run=False)
@@ -487,32 +489,33 @@ def test_14_progress_and_revision_filter_by_exam_code(client, db_session, seeded
     )
     db_session.add(plan)
     db_session.commit()
+    headers = auth_headers_for(db_session, user)
 
     # 1. Check revision plans endpoint without exam_code -> includes Carnot
-    res_rev_all = client.get(f"/api/v1/students/{student.id}/revision-plan")
+    res_rev_all = client.get(f"/api/v1/students/{student.id}/revision-plan", headers=headers)
     assert res_rev_all.status_code == 200
     rev_titles_all = [p["topic_title"] for p in res_rev_all.json()]
     assert "Carnot Engine and Efficiency" in rev_titles_all
 
     # 2. Check revision plans endpoint with exam_code=JEE_MAIN -> excludes Carnot
-    res_rev_main = client.get(f"/api/v1/students/{student.id}/revision-plan?exam_code=JEE_MAIN")
+    res_rev_main = client.get(f"/api/v1/students/{student.id}/revision-plan?exam_code=JEE_MAIN", headers=headers)
     assert res_rev_main.status_code == 200
     rev_titles_main = [p["topic_title"] for p in res_rev_main.json()]
     assert "Carnot Engine and Efficiency" not in rev_titles_main
 
     # 3. Check revision plans endpoint with exam_code=JEE_ADVANCED -> includes Carnot
-    res_rev_adv = client.get(f"/api/v1/students/{student.id}/revision-plan?exam_code=JEE_ADVANCED")
+    res_rev_adv = client.get(f"/api/v1/students/{student.id}/revision-plan?exam_code=JEE_ADVANCED", headers=headers)
     assert res_rev_adv.status_code == 200
     rev_titles_adv = [p["topic_title"] for p in res_rev_adv.json()]
     assert "Carnot Engine and Efficiency" in rev_titles_adv
 
     # 4. Check progress endpoint with exam_code=JEE_MAIN vs JEE_ADVANCED
-    res_prog_main = client.get(f"/api/v1/adaptive/progress/{student.id}?exam_code=JEE_MAIN")
+    res_prog_main = client.get(f"/api/v1/adaptive/progress/{student.id}?exam_code=JEE_MAIN", headers=headers)
     assert res_prog_main.status_code == 200
     prog_main_topics = [t["topic_title"] for t in res_prog_main.json()["topics"]]
     assert "Carnot Engine and Efficiency" not in prog_main_topics
 
-    res_prog_adv = client.get(f"/api/v1/adaptive/progress/{student.id}?exam_code=JEE_ADVANCED")
+    res_prog_adv = client.get(f"/api/v1/adaptive/progress/{student.id}?exam_code=JEE_ADVANCED", headers=headers)
     assert res_prog_adv.status_code == 200
     prog_adv_topics = [t["topic_title"] for t in res_prog_adv.json()["topics"]]
     assert "Carnot Engine and Efficiency" in prog_adv_topics

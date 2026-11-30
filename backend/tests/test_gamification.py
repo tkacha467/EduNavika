@@ -69,10 +69,13 @@ def gamification_fixture(db_session):
     }
 
 
-def test_1_gamification_endpoint_structure(client, gamification_fixture):
+def test_1_gamification_endpoint_structure(client, gamification_fixture, db_session, auth_headers_for):
     """1. Endpoint returns 200 OK with fully compliant GamificationResponse schema."""
+    from backend.app.models import User
     student = gamification_fixture["student"]
-    res = client.get(f"/api/v1/adaptive/gamification/{student.id}")
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
+    res = client.get(f"/api/v1/adaptive/gamification/{student.id}", headers=headers)
     assert res.status_code == 200
     data = res.json()
 
@@ -386,7 +389,7 @@ def test_8_badges_unlock_criteria(db_session, gamification_fixture):
     assert "TOPIC_MASTER" in [b.badge_id for b in gam_master.unlocked_badges]
 
 
-def test_9_language_switching_preserves_gamification_invariants(client, db_session, gamification_fixture):
+def test_9_language_switching_preserves_gamification_invariants(client, db_session, gamification_fixture, auth_headers_for):
     """9. Language switching keeps numbers/XP identical while localizing text into Hindi and Gujarati."""
     student = gamification_fixture["student"]
     t1 = gamification_fixture["t1"]
@@ -411,9 +414,13 @@ def test_9_language_switching_preserves_gamification_invariants(client, db_sessi
     ])
     db_session.commit()
 
-    res_en = client.get(f"/api/v1/adaptive/gamification/{student.id}?language=en").json()
-    res_hi = client.get(f"/api/v1/adaptive/gamification/{student.id}?language=hi").json()
-    res_gu = client.get(f"/api/v1/adaptive/gamification/{student.id}?language=gu").json()
+    from backend.app.models import User
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
+
+    res_en = client.get(f"/api/v1/adaptive/gamification/{student.id}?language=en", headers=headers).json()
+    res_hi = client.get(f"/api/v1/adaptive/gamification/{student.id}?language=hi", headers=headers).json()
+    res_gu = client.get(f"/api/v1/adaptive/gamification/{student.id}?language=gu", headers=headers).json()
 
     # Numerical invariants must match strictly
     assert res_en["total_xp"] == res_hi["total_xp"] == res_gu["total_xp"]
@@ -460,7 +467,7 @@ def test_11_zero_cloud_dependency(db_session, gamification_fixture):
     assert gam.student_id == student.id
 
 
-def test_12_gamification_does_not_mutate_learning_data(client, db_session, gamification_fixture):
+def test_12_gamification_does_not_mutate_learning_data(client, db_session, gamification_fixture, auth_headers_for):
     """12. Gamification calculation is strictly read-only on learning_events."""
     student = gamification_fixture["student"]
     t1 = gamification_fixture["t1"]
@@ -475,8 +482,12 @@ def test_12_gamification_does_not_mutate_learning_data(client, db_session, gamif
     )
     db_session.commit()
 
+    from backend.app.models import User
+    stu_user = db_session.query(User).filter(User.id == student.user_id).first()
+    headers = auth_headers_for(db_session, stu_user)
+
     count_before = db_session.query(LearningEvent).filter(LearningEvent.student_id == student.id).count()
-    res = client.get(f"/api/v1/adaptive/gamification/{student.id}")
+    res = client.get(f"/api/v1/adaptive/gamification/{student.id}", headers=headers)
     assert res.status_code == 200
     count_after = db_session.query(LearningEvent).filter(LearningEvent.student_id == student.id).count()
 

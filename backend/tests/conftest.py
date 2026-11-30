@@ -16,9 +16,12 @@ TEST_DB_PATH = os.path.realpath(_TEST_DB_FILE.name)
 _TEST_DB_FILE.close()
 TEST_DATABASE_URL = f"sqlite:///{TEST_DB_PATH}"
 
-# Force test database URL in environment before application modules load
+# Force test database URL and ephemeral test SECRET_KEY before application modules load
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["ENV"] = "testing"
+if not os.environ.get("SECRET_KEY"):
+    import secrets
+    os.environ["SECRET_KEY"] = secrets.token_hex(32)
 
 # Target persistent DB path to guard (canonical realpath)
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -90,6 +93,8 @@ from backend.app.models import Standard, Subject, Chapter, Topic
 
 # Redirect core database symbols so direct imports resolve to isolated test DB
 app_config.settings.DATABASE_URL = TEST_DATABASE_URL
+if not app_config.settings.SECRET_KEY:
+    app_config.settings.SECRET_KEY = os.environ["SECRET_KEY"]
 app_db.engine = test_engine
 app_db.SessionLocal = TestingSessionLocal
 app_main.engine = test_engine
@@ -198,6 +203,7 @@ def isolated_db_info():
         "test_engine": test_engine,
         "test_db_path": TEST_DB_PATH,
         "persistent_db_path": PERSISTENT_DB_PATH,
+        "initial_persistent_state": _get_persistent_db_state(),
         "get_persistent_db_state": _get_persistent_db_state,
         "TestingSessionLocal": TestingSessionLocal,
     }
@@ -350,3 +356,48 @@ def seed_data(db_session):
         "chapter": chapter,
         "topic": topic,
     }
+
+
+def create_session_headers(db_session, user: User) -> dict[str, str]:
+    """Create a real AuthSession row and return session-bound Bearer auth headers for `user`."""
+    import uuid
+    from datetime import datetime, timedelta, timezone
+    from backend.app.models.auth_models import AuthSession
+    from backend.app.core.security import create_access_token
+
+    now = datetime.now(timezone.utc)
+    sess = AuthSession(
+        id=str(uuid.uuid4()),
+        user_id=user.id,
+        token_digest=hashlib.sha256(f"{user.id}-{uuid.uuid4()}".encode("utf-8")).hexdigest(),
+        family_id=str(uuid.uuid4()),
+        expires_at=now + timedelta(days=7),
+    )
+    db_session.add(sess)
+    db_session.commit()
+    token = create_access_token(
+        subject=user.id,
+        session_id=sess.id,
+        token_version=getattr(user, "token_version", 1) or 1,
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(scope="session")
+def auth_headers_for():
+    """Factory fixture returning session-bound Bearer headers for (db, user)."""
+    def _make(db, user: User) -> dict[str, str]:
+        return create_session_headers(db, user)
+    return _make
+
+
+@pytest.fixture
+def student_auth_headers(db_session, seed_data):
+    """Session-bound Bearer headers for the seeded synthetic student user."""
+    return create_session_headers(db_session, seed_data["student_user"])
+
+
+@pytest.fixture
+def teacher_auth_headers(db_session, seed_data):
+    """Session-bound Bearer headers for the seeded synthetic teacher user."""
+    return create_session_headers(db_session, seed_data["teacher_user"])
