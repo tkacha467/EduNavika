@@ -2,7 +2,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import StudentProfile
+from backend.app.core.security import get_current_student, verify_student_ownership
+from backend.app.models import StudentProfile, User
 from backend.app.models import Topic
 from backend.app.models import TopicPerformance
 from backend.app.schemas.performance import TopicPerformanceResponse
@@ -11,7 +12,13 @@ router = APIRouter()
 
 
 @router.get("/students/{id}/topics/{topic_id}/performance", response_model=TopicPerformanceResponse, summary="Get student evidence/performance on a topic")
-def get_student_topic_performance(id: str, topic_id: str, db: Session = Depends(get_db)):
+def get_student_topic_performance(
+    id: str,
+    topic_id: str,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
@@ -47,7 +54,12 @@ def get_student_topic_performance(id: str, topic_id: str, db: Session = Depends(
 
 
 @router.get("/students/{id}/performance", response_model=List[TopicPerformanceResponse], summary="Get all topic performance evidence for a student")
-def get_student_all_performance(id: str, db: Session = Depends(get_db)):
+def get_student_all_performance(
+    id: str,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")

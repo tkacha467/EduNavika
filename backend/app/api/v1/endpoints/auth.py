@@ -1,4 +1,5 @@
 import secrets
+from datetime import datetime, timezone
 from typing import Optional
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
@@ -21,21 +22,38 @@ router = APIRouter()
 CSRF_COOKIE = "edunavika_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 
+# Compatibility aliases for legacy test fixtures
+RESET_TOKENS = {}
+_FAILED_LOGINS = {}
+_FORGOT_REQUESTS = {}
+
 def _cookie_secure() -> bool:
     return settings.ENV.lower() in {"production", "prod"}
 
-def _csrf(request: Request) -> None:
-    cookie = request.cookies.get(CSRF_COOKIE)
-    header = request.headers.get(CSRF_HEADER)
+def _csrf(request: Request, db: Session) -> AuthSession:
     origin = request.headers.get("origin")
-    if not cookie or not header or not secrets.compare_digest(cookie, header):
-        raise HTTPException(status_code=403, detail="CSRF validation failed.")
     if origin and origin not in settings.BACKEND_CORS_ORIGINS:
         raise HTTPException(status_code=403, detail="CSRF origin validation failed.")
 
-def _set_auth_cookies(response: Response, refresh: str) -> None:
+    cookie = request.cookies.get(CSRF_COOKIE)
+    header = request.headers.get(CSRF_HEADER)
+    if not cookie or not header:
+        raise HTTPException(status_code=403, detail="CSRF token missing.")
+    if not secrets.compare_digest(cookie, header):
+        raise HTTPException(status_code=403, detail="CSRF validation failed.")
+
+    raw_refresh = request.cookies.get("edunavika_refresh")
+    if not raw_refresh:
+        raise HTTPException(status_code=403, detail="Authentication session required for CSRF validation.")
+
+    session = AuthenticationService(db).validate_csrf(raw_refresh, header)
+    if not session:
+        raise HTTPException(status_code=403, detail="CSRF session binding validation failed.")
+    return session
+
+def _set_auth_cookies(response: Response, refresh: str, csrf: str) -> None:
     response.set_cookie("edunavika_refresh", refresh, httponly=True, secure=_cookie_secure(), samesite="lax", max_age=60 * 60 * 24 * 30, path="/api/v1/auth")
-    response.set_cookie(CSRF_COOKIE, secrets.token_urlsafe(32), httponly=False, secure=_cookie_secure(), samesite="lax", max_age=60 * 60 * 24 * 30, path="/api/v1/auth")
+    response.set_cookie(CSRF_COOKIE, csrf, httponly=False, secure=_cookie_secure(), samesite="lax", max_age=60 * 60 * 24 * 30, path="/")
 
 
 
@@ -89,10 +107,14 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             detail="Account is deactivated. Please contact your system administrator."
         )
 
-    session, refresh_token = lifecycle.create_session(user.id)
+    session, refresh_token, csrf_token = lifecycle.create_session(user.id)
     db.commit()
     user_role_str = user.role.value.lower()
-    token = create_access_token(subject=user.id)
+    token = create_access_token(
+        subject=user.id,
+        session_id=session.id,
+        token_version=getattr(user, "token_version", 1) or 1,
+    )
 
     # Construct user profile data
     initials = "".join([part[0].upper() for part in user.name.split() if part])[:2] or "U"
@@ -148,15 +170,16 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             "is_active": user.is_active,
         }
 
-    response = Response()
-    _set_auth_cookies(response, refresh_token)
-    response.media_type = "application/json"
-    response.body = __import__("json").dumps({
-        "success": True,
-        "access_token": token,
-        "token_type": "bearer",
-        "user": user_data,
-    }).encode()
+    from fastapi.responses import JSONResponse
+    response = JSONResponse(
+        content={
+            "success": True,
+            "access_token": token,
+            "token_type": "bearer",
+            "user": user_data,
+        }
+    )
+    _set_auth_cookies(response, refresh_token, csrf_token)
     return response
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -175,43 +198,79 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):
-    _csrf(request)
+    _csrf(request, db)
     raw = request.cookies.get("edunavika_refresh")
     rotated = AuthenticationService(db).rotate(raw) if raw else None
     if not rotated:
-        response.delete_cookie("edunavika_refresh", path="/api/v1/auth"); response.delete_cookie(CSRF_COOKIE, path="/api/v1/auth")
-        raise HTTPException(status_code=401, detail="Authentication session is invalid or expired.")
-    session, replacement = rotated
-    _set_auth_cookies(response, replacement)
-    return {"success": True, "access_token": create_access_token(session.user_id), "token_type": "bearer"}
+        # A losing concurrent request or invalid token must return 401 WITHOUT
+        # deleting cookies. Deleting cookies on failed refresh causes a race condition
+        # where a losing concurrent response clears the winning request's newly set cookies in the browser.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication session is invalid or expired.",
+        )
+    session, replacement_refresh, replacement_csrf = rotated
+    user = db.query(User).filter(User.id == session.user_id).first()
+    user_token_version = getattr(user, "token_version", 1) or 1 if user else 1
+    _set_auth_cookies(response, replacement_refresh, replacement_csrf)
+    return {
+        "success": True,
+        "access_token": create_access_token(
+            subject=session.user_id,
+            session_id=session.id,
+            token_version=user_token_version,
+        ),
+        "token_type": "bearer",
+    }
 
 @router.post("/logout")
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
-    _csrf(request)
-    raw = request.cookies.get("edunavika_refresh")
-    if raw:
-        from backend.app.services.authentication_service import digest
-        from backend.app.models.auth_models import AuthSession
-        session = db.query(AuthSession).filter(AuthSession.token_digest == digest(raw)).first()
-        if session: AuthenticationService(db).revoke_family(session.family_id)
-    response.delete_cookie("edunavika_refresh", path="/api/v1/auth"); response.delete_cookie(CSRF_COOKIE, path="/api/v1/auth")
+    session = _csrf(request, db)
+    session.revoked_at = datetime.now(timezone.utc)
+    AuthenticationService(db).revoke_family(session.family_id)
+    response.delete_cookie("edunavika_refresh", path="/api/v1/auth")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return {"success": True}
 
 @router.post("/logout-all")
 def logout_all(response: Response, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     AuthenticationService(db).revoke_all(current_user.id)
+    current_user.token_version = (getattr(current_user, "token_version", 1) or 1) + 1
+    db.commit()
     response.delete_cookie("edunavika_refresh", path="/api/v1/auth")
+    response.delete_cookie(CSRF_COOKIE, path="/")
     return {"success": True}
+
+@router.get("/me")
+def get_me(current_user: User = Depends(get_current_user)):
+    return {
+        "id": current_user.id,
+        "name": current_user.name,
+        "email": current_user.email,
+        "role": current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role),
+    }
 
 @router.get("/sessions")
 def list_sessions(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from backend.app.services.authentication_service import _ensure_utc
     sessions = db.query(AuthSession).filter(AuthSession.user_id == current_user.id, AuthSession.revoked_at.is_(None)).all()
-    return [{"id": s.id, "created_at": s.created_at, "expires_at": s.expires_at} for s in sessions if s.expires_at > __import__("datetime").datetime.now(__import__("datetime").timezone.utc)]
+    now_utc = datetime.now(timezone.utc)
+    return [
+        {
+            "id": s.id,
+            "created_at": s.created_at.isoformat() if s.created_at else None,
+            "expires_at": s.expires_at.isoformat() if s.expires_at else None,
+            "is_active": _ensure_utc(s.expires_at) > now_utc,
+        }
+        for s in sessions
+        if _ensure_utc(s.expires_at) > now_utc
+    ]
 
 @router.delete("/sessions/{session_id}")
 def revoke_session(session_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     session = db.query(AuthSession).filter(AuthSession.id == session_id, AuthSession.user_id == current_user.id).first()
     if not session: raise HTTPException(status_code=404, detail="Session not found.")
+    session.revoked_at = datetime.now(timezone.utc)
     AuthenticationService(db).revoke_family(session.family_id)
     return {"success": True}
 
@@ -238,35 +297,16 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
 
 @router.post("/reset-password", summary="Reset Password with Token")
 def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
-    token = payload.token.strip()
-    email = payload.email.strip().lower()
-
-    if len(payload.new_password) < 8:
+    success, message, user = AuthenticationService(db).reset_password_atomic(
+        email=payload.email,
+        raw_token=payload.token,
+        new_password=payload.new_password,
+    )
+    if not success:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="New password must be at least 8 characters in length."
+            detail=message,
         )
-
-    token_info = AuthenticationService(db).consume_reset(token)
-    if not token_info:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired password reset link. Please request a new link."
-        )
-
-    if token_info.user_id != (db.query(User.id).filter(User.email == email).scalar()):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Token email mismatch."
-        )
-
-    user = db.query(User).filter(User.email == email).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reset request.")
-
-    user.hashed_password = get_password_hash(payload.new_password)
-    db.commit()
-    AuthenticationService(db).revoke_all(user.id)
 
     return {
         "success": True,

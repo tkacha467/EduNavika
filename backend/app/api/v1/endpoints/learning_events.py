@@ -3,7 +3,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import StudentProfile
+from backend.app.core.security import get_current_student, verify_student_ownership
+from backend.app.models import StudentProfile, User
 from backend.app.models import Topic
 from backend.app.models import LearningEvent, EventType
 from backend.app.schemas.learning_event import LearningEventCreate, LearningEventResponse
@@ -22,7 +23,12 @@ and cognitive decay modeling.
 
 
 @router.post("/learning-events", response_model=LearningEventResponse, status_code=status.HTTP_201_CREATED, summary="Log a raw longitudinal learning event")
-def log_learning_event(payload: LearningEventCreate, db: Session = Depends(get_db)):
+def log_learning_event(
+    payload: LearningEventCreate,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, payload.student_id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
@@ -59,8 +65,10 @@ def get_student_learning_events(
     until: Optional[datetime] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
+    verify_student_ownership(current_user, id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")

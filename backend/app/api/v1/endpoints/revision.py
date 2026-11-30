@@ -2,7 +2,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import StudentProfile
+from backend.app.core.security import get_current_student, verify_student_ownership
+from backend.app.models import StudentProfile, User
 from backend.app.models import Topic
 from backend.app.models import RevisionPlan, RevisionCompletionState
 from backend.app.schemas.revision import RevisionPlanCreate, RevisionPlanResponse
@@ -19,12 +20,14 @@ def get_student_revision_plan(
     student_id: Optional[str] = None,
     completion_state: Optional[RevisionCompletionState] = None,
     exam_code: Optional[str] = None,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
     target_id = id or student_id
     if not target_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="student_id or id parameter required")
 
+    verify_student_ownership(current_user, target_id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == target_id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
@@ -59,7 +62,12 @@ def get_student_revision_plan(
 
 
 @router.post("/revision-plans", response_model=RevisionPlanResponse, status_code=status.HTTP_201_CREATED, summary="Create a revision plan entry")
-def create_revision_plan(payload: RevisionPlanCreate, db: Session = Depends(get_db)):
+def create_revision_plan(
+    payload: RevisionPlanCreate,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, payload.student_id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")

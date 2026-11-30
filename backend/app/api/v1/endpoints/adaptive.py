@@ -3,7 +3,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import StudentProfile
+from backend.app.core.security import (
+    get_current_student,
+    verify_student_ownership,
+    resolve_authorized_student_id,
+)
+from backend.app.models import StudentProfile, User
 from backend.app.domain.decay_engine import (
     AdaptiveLearningService,
     DecayDetectionResponse,
@@ -43,8 +48,10 @@ from backend.app.services.topic_resolver import get_or_create_student_profile
 def detect_decay_for_student(
     student_id: str,
     topic_id: Optional[str] = Query(None, description="Optional topic filter"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
+    verify_student_ownership(current_user, student_id, db)
     student = get_or_create_student_profile(db, student_id)
     if not student:
         raise HTTPException(
@@ -66,8 +73,10 @@ def detect_decay_for_student(
 )
 def get_adaptive_schedule(
     student_id: str,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
+    verify_student_ownership(current_user, student_id, db)
     student = get_or_create_student_profile(db, student_id)
     if not student:
         raise HTTPException(
@@ -86,11 +95,13 @@ def get_adaptive_schedule(
 def get_student_knowledge_profile(
     student_id: str,
     topic_id: Optional[str] = Query(None, description="Optional topic filter"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
     from backend.app.api.v1.endpoints.attempts import _get_or_create_student_profile
     from backend.app.services.knowledge_model import KnowledgeModelService
 
+    verify_student_ownership(current_user, student_id, db)
     student = _get_or_create_student_profile(db, student_id)
     if not student:
         raise HTTPException(
@@ -115,11 +126,13 @@ def get_student_recommendations(
     limit: int = Query(10, ge=1, le=50, description="Max recommendations to return"),
     language: Optional[str] = Query(None, description="Language code (en, hi, gu)"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
     from backend.app.api.v1.endpoints.attempts import _get_or_create_student_profile
     from backend.app.services.recommendation_engine import RecommendationEngineService
 
+    verify_student_ownership(current_user, student_id, db)
     student = _get_or_create_student_profile(db, student_id)
     if not student:
         raise HTTPException(
@@ -145,11 +158,13 @@ def get_student_recommendations(
 )
 def get_personalized_explanation(
     payload: ExplanationRequest,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
     from backend.app.api.v1.endpoints.attempts import _get_or_create_student_profile
     from backend.app.services.personalized_explanation import personalized_explanation_service
 
+    verify_student_ownership(current_user, payload.student_id, db)
     student = _get_or_create_student_profile(db, payload.student_id)
     if not student:
         raise HTTPException(
@@ -172,8 +187,10 @@ def get_personalized_explanation(
 )
 def process_revision_outcome(
     payload: RevisionOutcomeRequest,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
+    verify_student_ownership(current_user, payload.student_id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
     if not student:
         raise HTTPException(
@@ -221,10 +238,12 @@ class CompleteAssessmentRequest(BaseModel):
 )
 def complete_assessment(
     payload: CompleteAssessmentRequest,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
     from backend.app.api.v1.endpoints.attempts import _get_or_create_student_profile, _resolve_topic
 
+    verify_student_ownership(current_user, payload.student_id, db)
     student = _get_or_create_student_profile(db, payload.student_id)
     if not student:
         raise HTTPException(
@@ -282,12 +301,14 @@ def get_next_practice_recommendation(
     topic_id: Optional[str] = Query(None, description="Optional target topic ID or title"),
     language: Optional[str] = Query(None, description="Language code (en, hi, gu)"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
     try:
         return adaptive_practice_service.recommend_next_practice(
             db=db,
-            student_id=student_id,
+            student_id=authorized_student_id,
             topic_id=topic_id,
             language=language,
             exam_code=exam_code,
@@ -312,13 +333,15 @@ def get_adaptive_practice_questions(
     count: int = Query(3, ge=1, le=10, description="Number of questions to generate"),
     language: Optional[str] = Query(None, description="Language code (en, hi, gu)"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
     try:
         if not topic_id:
             rec = adaptive_practice_service.recommend_next_practice(
                 db=db,
-                student_id=student_id,
+                student_id=authorized_student_id,
                 topic_id=None,
                 language=language,
                 exam_code=exam_code,
@@ -327,7 +350,7 @@ def get_adaptive_practice_questions(
 
         return adaptive_practice_service.generate_practice_questions(
             db=db,
-            student_id=student_id,
+            student_id=authorized_student_id,
             topic_id=topic_id,
             count=count,
             language=language,
@@ -349,8 +372,11 @@ def get_adaptive_practice_questions(
 )
 def submit_practice_answer(
     payload: PracticeSubmissionRequest,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    authorized_student_id = resolve_authorized_student_id(current_user, payload.student_id, db)
+    payload = payload.model_copy(update={"student_id": authorized_student_id})
     try:
         return adaptive_practice_service.submit_practice_answer(
             db=db,
@@ -382,12 +408,14 @@ def get_student_progress(
     subject_id: Optional[str] = Query(None, description="Optional subject id, code, name, or 'all' to scope curriculum progress"),
     language: Optional[str] = Query(None, description="Language code (en, hi, gu)"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
     try:
         return student_progress_service.get_student_progress(
             db=db,
-            student_id=student_id,
+            student_id=authorized_student_id,
             subject_id=subject_id,
             language=language,
             exam_code=exam_code,
@@ -418,12 +446,14 @@ def get_student_revision_plan(
     subject_id: Optional[str] = Query(None, description="Optional subject id, code, or 'all' to scope revision plan"),
     language: Optional[str] = Query(None, description="Language code for presentation: en, hi, gu"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
     try:
         return revision_planner_service.get_or_create_revision_plan(
             db=db,
-            student_id=student_id,
+            student_id=authorized_student_id,
             subject_id=subject_id,
             language=language,
             exam_code=exam_code,
@@ -452,12 +482,14 @@ from backend.app.services.gamification_service import gamification_service
 def get_student_gamification(
     student_id: str,
     language: Optional[str] = Query(None, description="Language code for presentation: en, hi, gu"),
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
+    authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
     try:
         return gamification_service.get_student_gamification(
             db=db,
-            student_id=student_id,
+            student_id=authorized_student_id,
             language=language,
         )
     except ValueError as e:

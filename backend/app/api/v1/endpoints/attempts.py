@@ -7,6 +7,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, OperationalError
 from backend.app.core.database import get_db
+from backend.app.core.security import (
+    get_current_student,
+    verify_student_ownership,
+    get_authorized_attempt,
+)
 from backend.app.models import StudentProfile, User, UserRole, Topic, Chapter
 from backend.app.models import Assessment, AssessmentQuestion, AssessmentStatus
 from backend.app.models import Attempt, Answer, AttemptStatus
@@ -34,7 +39,12 @@ from backend.app.services.topic_resolver import (
 
 
 @router.post("/attempts", response_model=AttemptResponse, status_code=status.HTTP_201_CREATED, summary="Start an assessment attempt or record formative practice telemetry")
-def create_attempt(payload: AttemptCreate, db: Session = Depends(get_db)):
+def create_attempt(
+    payload: AttemptCreate,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, payload.student_id, db)
     student = _get_or_create_student_profile(db, payload.student_id)
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
@@ -145,10 +155,13 @@ def create_attempt(payload: AttemptCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/attempts/{id}/answers", response_model=AnswerResponse, status_code=status.HTTP_201_CREATED, summary="Submit an answer during an attempt")
-def submit_answer(id: str, payload: AnswerSubmit, db: Session = Depends(get_db)):
-    attempt = db.query(Attempt).filter(Attempt.id == id).first()
-    if not attempt:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found")
+def submit_answer(
+    id: str,
+    payload: AnswerSubmit,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    attempt = get_authorized_attempt(id, current_user, db)
 
     if attempt.status != AttemptStatus.STARTED:
         raise HTTPException(
@@ -225,10 +238,13 @@ def submit_answer(id: str, payload: AnswerSubmit, db: Session = Depends(get_db))
 
 
 @router.post("/attempts/{id}/submit", response_model=AttemptDetailResponse, summary="Finalize and score an assessment attempt")
-def finalize_attempt(id: str, payload: Optional[AttemptSubmit] = None, db: Session = Depends(get_db)):
-    attempt = db.query(Attempt).filter(Attempt.id == id).first()
-    if not attempt:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found")
+def finalize_attempt(
+    id: str,
+    payload: Optional[AttemptSubmit] = None,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    attempt = get_authorized_attempt(id, current_user, db)
 
     if attempt.status != AttemptStatus.STARTED:
         raise HTTPException(
@@ -276,11 +292,12 @@ def finalize_attempt(id: str, payload: Optional[AttemptSubmit] = None, db: Sessi
 
 
 @router.get("/attempts/{id}", response_model=AttemptDetailResponse, summary="Get attempt details and answers")
-def get_attempt(id: str, db: Session = Depends(get_db)):
-    attempt = db.query(Attempt).filter(Attempt.id == id).first()
-    if not attempt:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found")
-    return attempt
+def get_attempt(
+    id: str,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return get_authorized_attempt(id, current_user, db)
 
 
 from pydantic import BaseModel, Field
@@ -295,10 +312,14 @@ class AttemptReviewRequest(BaseModel):
 
 
 @router.post("/attempts/{id}/review", summary="Record a student review of an assessment attempt (REVIEW event)")
-def review_attempt(id: str, payload: AttemptReviewRequest, db: Session = Depends(get_db)):
-    attempt = db.query(Attempt).filter(Attempt.id == id).first()
-    if not attempt:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found")
+def review_attempt(
+    id: str,
+    payload: AttemptReviewRequest,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, payload.student_id, db)
+    attempt = get_authorized_attempt(id, current_user, db)
 
     if attempt.student_id != payload.student_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Attempt does not belong to this student")

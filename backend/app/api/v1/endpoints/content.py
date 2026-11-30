@@ -3,7 +3,13 @@ from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import Topic
+from backend.app.core.security import (
+    get_current_student,
+    get_current_teacher,
+    resolve_authorized_student_id,
+    verify_curriculum_standard_access,
+)
+from backend.app.models import Topic, User
 from backend.app.models import LearningContent
 from backend.app.models import StudentProfile
 from backend.app.models import EventType
@@ -31,10 +37,15 @@ def get_topic_content(id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/content", response_model=LearningContentResponse, status_code=status.HTTP_201_CREATED, summary="Create learning content item")
-def create_content(payload: LearningContentCreate, db: Session = Depends(get_db)):
+def create_content(
+    payload: LearningContentCreate,
+    current_author: User = Depends(get_current_teacher),
+    db: Session = Depends(get_db),
+):
     topic = db.query(Topic).filter(Topic.id == payload.topic_id).first()
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced topic does not exist")
+    verify_curriculum_standard_access(current_author, db, chapter_id=topic.chapter_id)
     content = LearningContent(**payload.model_dump())
     db.add(content)
     db.commit()
@@ -43,12 +54,21 @@ def create_content(payload: LearningContentCreate, db: Session = Depends(get_db)
 
 
 @router.post("/topics/{id}/study", response_model=LearningEventResponse, status_code=status.HTTP_201_CREATED, summary="Record a student content study/reading session (LEARN event)")
-def record_topic_study(id: str, payload: TopicStudyRequest, db: Session = Depends(get_db)):
+def record_topic_study(
+    id: str,
+    payload: TopicStudyRequest,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    authorized_student_id = resolve_authorized_student_id(current_user, payload.student_id, db)
+
     topic = db.query(Topic).filter(Topic.id == id).first()
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
 
-    student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
+    verify_curriculum_standard_access(current_user, db, chapter_id=topic.chapter_id)
+
+    student = db.query(StudentProfile).filter(StudentProfile.id == authorized_student_id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
 
@@ -60,7 +80,7 @@ def record_topic_study(id: str, payload: TopicStudyRequest, db: Session = Depend
     dwell_ms = (payload.dwell_time_seconds * 1000) if payload.dwell_time_seconds is not None else None
     event = EventRecorderService.record_event(
         db=db,
-        student_id=payload.student_id,
+        student_id=authorized_student_id,
         topic_id=id,
         event_type=EventType.LEARN,
         session_id=payload.session_id,

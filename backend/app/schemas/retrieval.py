@@ -8,7 +8,7 @@ class RetrievalSearchRequest(BaseModel):
     """
     student_id: Optional[str] = Field(None, description="Student requesting curriculum content")
     topic_id: Optional[str] = Field(None, description="Target topic ID or name to constrain retrieval")
-    query: str = Field(..., description="Query terms or concept to search for in curriculum content")
+    query: str = Field(..., min_length=2, max_length=500, description="Query terms or concept to search for in curriculum content")
     top_k: int = Field(5, ge=1, le=20, description="Maximum number of curriculum chunks to retrieve")
 
 

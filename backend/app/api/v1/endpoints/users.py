@@ -6,6 +6,7 @@ from backend.app.core.database import get_db
 from backend.app.core.security import (
     get_password_hash,
     get_current_user,
+    get_current_admin,
     verify_student_ownership,
     security_bearer,
 )
@@ -66,7 +67,7 @@ def get_user(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    if current_user.id != id and current_user.role not in (UserRole.ADMIN, UserRole.TEACHER):
+    if current_user.id != id and current_user.role != UserRole.ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied: You cannot view another user's account details."
@@ -78,7 +79,16 @@ def get_user(
 
 
 @router.post("/students", response_model=StudentProfileResponse, status_code=status.HTTP_201_CREATED, summary="Create a student profile")
-def create_student_profile(payload: StudentProfileCreate, db: Session = Depends(get_db)):
+def create_student_profile(
+    payload: StudentProfileCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.role != UserRole.ADMIN and current_user.id != payload.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: You can only create a student profile for your own account.",
+        )
     user = db.query(User).filter(User.id == payload.user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -156,7 +166,11 @@ def update_student_language(
 
 
 @router.post("/teachers", response_model=TeacherProfileResponse, status_code=status.HTTP_201_CREATED, summary="Create a teacher profile")
-def create_teacher_profile(payload: TeacherProfileCreate, db: Session = Depends(get_db)):
+def create_teacher_profile(
+    payload: TeacherProfileCreate,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
     user = db.query(User).filter(User.id == payload.user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
@@ -175,8 +189,17 @@ def create_teacher_profile(payload: TeacherProfileCreate, db: Session = Depends(
 
 
 @router.get("/teachers/{id}", response_model=TeacherProfileResponse, summary="Get teacher profile by ID")
-def get_teacher_profile(id: str, db: Session = Depends(get_db)):
+def get_teacher_profile(
+    id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     profile = db.query(TeacherProfile).filter(TeacherProfile.id == id).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher profile not found")
+    if current_user.role != UserRole.ADMIN and profile.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: You are not authorized to view this teacher profile.",
+        )
     return profile

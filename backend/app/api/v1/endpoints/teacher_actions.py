@@ -2,7 +2,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.core.security import get_current_teacher
+from backend.app.core.security import get_current_teacher, verify_teacher_ownership
 from backend.app.models import TeacherProfile, StudentProfile, Topic, TeacherAction, User
 from backend.app.schemas.teacher_action import TeacherActionCreate, TeacherActionResponse
 
@@ -18,6 +18,7 @@ def create_teacher_action(
     teacher = db.query(TeacherProfile).filter(TeacherProfile.id == payload.teacher_id).first()
     if not teacher:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher profile not found")
+    verify_teacher_ownership(current_user, teacher, "log teacher interventions on behalf of another teacher")
 
     student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
     if not student:
@@ -43,5 +44,6 @@ def get_teacher_actions(
     teacher = db.query(TeacherProfile).filter(TeacherProfile.id == id).first()
     if not teacher:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher profile not found")
+    verify_teacher_ownership(current_user, teacher, "view another teacher's intervention records")
 
     return db.query(TeacherAction).filter(TeacherAction.teacher_id == id).order_by(TeacherAction.created_at.desc()).all()

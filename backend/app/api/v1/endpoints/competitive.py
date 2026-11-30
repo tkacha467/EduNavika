@@ -22,9 +22,9 @@ from backend.app.models.curriculum_models import Chapter, Topic, Subject, Standa
 from backend.app.services.curriculum_coverage_service import CurriculumCoverageService
 from backend.app.services.competitive_assessment_service import (
     CompetitiveAssessmentService,
-    ACTIVE_ASSESSMENT_SESSIONS,
 )
 from backend.app.core.security import (
+    get_current_admin,
     get_current_reviewer,
     get_current_student,
     verify_student_ownership,
@@ -107,6 +107,7 @@ def get_chapter_coverage(
 @router.post("/coverage/seed", summary="Seed verified textbook practice to meet 20-question target")
 def seed_chapter_coverage(
     payload: SeedCoverageRequest,
+    current_admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
     service = CurriculumCoverageService(db)
@@ -267,13 +268,13 @@ def get_assessment_status(
     current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
-    session = ACTIVE_ASSESSMENT_SESSIONS.get(session_id)
-    if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment session not found")
-    verify_student_ownership(current_user, session["student_id"], db)
-    from backend.app.services.competitive_assessment_service import CompetitiveAssessmentService
-    dummy_service = CompetitiveAssessmentService(None)
-    return dummy_service._format_client_session(session)
+    service = CompetitiveAssessmentService(db)
+    try:
+        session = service.get_session(session_id)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    verify_student_ownership(current_user, session.student_id, db)
+    return service._format_client_session(session)
 
 
 @router.post("/assessments/{session_id}/save", summary="Save question answer during active test")
@@ -283,12 +284,10 @@ def save_assessment_answer(
     current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
-    session = ACTIVE_ASSESSMENT_SESSIONS.get(session_id)
-    if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment session not found")
-    verify_student_ownership(current_user, session["student_id"], db)
     service = CompetitiveAssessmentService(db)
     try:
+        session = service.get_session(session_id)
+        verify_student_ownership(current_user, session.student_id, db)
         return service.save_response(
             session_id=session_id,
             question_id=payload.question_id,
@@ -308,12 +307,10 @@ def submit_assessment(
     current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
-    session = ACTIVE_ASSESSMENT_SESSIONS.get(session_id)
-    if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assessment session not found")
-    verify_student_ownership(current_user, session["student_id"], db)
     service = CompetitiveAssessmentService(db)
     try:
+        session = service.get_session(session_id)
+        verify_student_ownership(current_user, session.student_id, db)
         return service.submit_assessment(session_id)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

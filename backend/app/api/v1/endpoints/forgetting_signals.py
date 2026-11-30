@@ -2,7 +2,8 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import StudentProfile
+from backend.app.core.security import get_current_student, verify_student_ownership
+from backend.app.models import StudentProfile, User
 from backend.app.models import Topic
 from backend.app.models import ForgettingSignal
 from backend.app.domain.enums import ForgettingSignalStatus
@@ -15,8 +16,10 @@ router = APIRouter()
 def get_student_forgetting_signals(
     id: str,
     status_filter: Optional[ForgettingSignalStatus] = None,
+    current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db)
 ):
+    verify_student_ownership(current_user, id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
@@ -29,7 +32,12 @@ def get_student_forgetting_signals(
 
 
 @router.post("/forgetting-signals", response_model=ForgettingSignalResponse, status_code=status.HTTP_201_CREATED, summary="Record a longitudinal forgetting signal")
-def create_forgetting_signal(payload: ForgettingSignalCreate, db: Session = Depends(get_db)):
+def create_forgetting_signal(
+    payload: ForgettingSignalCreate,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    verify_student_ownership(current_user, payload.student_id, db)
     student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")

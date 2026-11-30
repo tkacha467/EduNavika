@@ -71,7 +71,11 @@ def get_subjects_by_standard(
 
 # Subjects
 @router.post("/subjects", response_model=SubjectResponse, status_code=status.HTTP_201_CREATED, summary="Create a new subject")
-def create_subject(payload: SubjectCreate, db: Session = Depends(get_db)):
+def create_subject(
+    payload: SubjectCreate,
+    current_admin=Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
     standard = db.query(Standard).filter(Standard.id == payload.standard_id).first()
     if not standard:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced standard does not exist")
@@ -92,7 +96,11 @@ def get_chapters_by_subject(id: str, db: Session = Depends(get_db)):
 
 # Chapters
 @router.post("/chapters", response_model=ChapterResponse, status_code=status.HTTP_201_CREATED, summary="Create a new chapter")
-def create_chapter(payload: ChapterCreate, db: Session = Depends(get_db)):
+def create_chapter(
+    payload: ChapterCreate,
+    current_admin=Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
     subject = db.query(Subject).filter(Subject.id == payload.subject_id).first()
     if not subject:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced subject does not exist")
@@ -124,7 +132,11 @@ def get_topics_by_chapter(
 
 # Topics
 @router.post("/topics", response_model=TopicResponse, status_code=status.HTTP_201_CREATED, summary="Create a new topic")
-def create_topic(payload: TopicCreate, db: Session = Depends(get_db)):
+def create_topic(
+    payload: TopicCreate,
+    current_admin=Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
     chapter = db.query(Chapter).filter(Chapter.id == payload.chapter_id).first()
     if not chapter:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced chapter does not exist")
@@ -270,6 +282,7 @@ from fastapi import Body
 )
 def export_curriculum_package(
     grade: int = Query(10, description="Standard grade number"),
+    current_admin=Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
     try:
@@ -293,13 +306,21 @@ def export_curriculum_package(
 )
 def import_curriculum_package(
     package: dict = Body(..., description="Curriculum package bundle containing manifest and payload"),
+    current_admin=Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
+    if not isinstance(package, dict) or not isinstance(package.get("manifest"), dict) or not isinstance(package.get("payload"), dict):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid curriculum package structure: 'manifest' and 'payload' objects are required.",
+        )
     try:
         return CurriculumPackageService.import_package(db=db, package=package)
     except ValueError as e:
+        db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Package import failed: {str(e)}"

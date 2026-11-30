@@ -2,7 +2,14 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import Topic
+from backend.app.core.security import (
+    get_current_admin,
+    get_current_student,
+    get_current_teacher,
+    resolve_authorized_student_id,
+    verify_curriculum_standard_access,
+)
+from backend.app.models import Topic, User, UserRole
 from backend.app.models import LearningContent
 from backend.app.models import MCQQuestion, QuestionStatus, QuestionDifficulty
 from backend.app.schemas.mcq import (
@@ -17,16 +24,52 @@ router = APIRouter()
 
 
 @router.post("/mcqs/check-duplicate", response_model=DuplicateCheckResult, summary="Check if question text is an exact duplicate")
-def check_duplicate(question_text: str = Query(..., min_length=5), db: Session = Depends(get_db)):
+def check_duplicate(question_text: str = Query(..., min_length=5, max_length=2000), db: Session = Depends(get_db)):
     return ExactDuplicateDetector.check_duplicate(db, question_text)
 
 
+ALLOWED_MCQ_STATUS_TRANSITIONS = {
+    QuestionStatus.DRAFT: {QuestionStatus.PENDING_REVIEW, QuestionStatus.APPROVED, QuestionStatus.REJECTED, QuestionStatus.ARCHIVED},
+    QuestionStatus.PENDING_REVIEW: {QuestionStatus.APPROVED, QuestionStatus.REJECTED, QuestionStatus.DRAFT, QuestionStatus.ARCHIVED},
+    QuestionStatus.APPROVED: {QuestionStatus.PUBLISHED, QuestionStatus.REJECTED, QuestionStatus.ARCHIVED},
+    QuestionStatus.REJECTED: {QuestionStatus.DRAFT, QuestionStatus.PENDING_REVIEW, QuestionStatus.ARCHIVED},
+    QuestionStatus.PUBLISHED: {QuestionStatus.ARCHIVED},
+    QuestionStatus.ARCHIVED: {QuestionStatus.DRAFT},
+}
+
+
 @router.post("/mcqs", response_model=MCQResponse, status_code=status.HTTP_201_CREATED, summary="Create a new MCQ with provenance and duplicate check")
-def create_mcq(payload: MCQCreate, force: bool = Query(False, description="Bypass duplicate check if true"), db: Session = Depends(get_db)):
-    # 1. Validate topic existence
+def create_mcq(
+    payload: MCQCreate,
+    force: bool = Query(False, description="Bypass duplicate check if true"),
+    current_author: User = Depends(get_current_teacher),
+    db: Session = Depends(get_db),
+):
+    role_val = current_author.role.value if hasattr(current_author.role, "value") else str(current_author.role)
+    if role_val.upper() != "ADMIN" and payload.status in (
+        QuestionStatus.APPROVED,
+        QuestionStatus.PUBLISHED,
+        QuestionStatus.ARCHIVED,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators may create MCQs directly in APPROVED, PUBLISHED, or ARCHIVED status.",
+        )
+
+    # 1. Validate topic existence & curriculum scope
     topic = db.query(Topic).filter(Topic.id == payload.topic_id).first()
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced topic does not exist")
+    verify_curriculum_standard_access(current_author, db, chapter_id=topic.chapter_id)
+
+    # Validate non-empty text and options
+    if not payload.question_text.strip() or not all(
+        o.strip() for o in (payload.option_a, payload.option_b, payload.option_c, payload.option_d)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Question text and all four options must be non-empty.",
+        )
 
     # 2. Validate source content if provided
     if payload.source_content_id:
@@ -88,10 +131,21 @@ def get_topic_mcqs(
 
 
 @router.patch("/mcqs/{id}/status", response_model=MCQResponse, summary="Update MCQ approval/lifecycle status")
-def update_mcq_status(id: str, payload: MCQUpdateStatus, db: Session = Depends(get_db)):
+def update_mcq_status(
+    id: str,
+    payload: MCQUpdateStatus,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
     mcq = db.query(MCQQuestion).filter(MCQQuestion.id == id).first()
     if not mcq:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCQ not found")
+    allowed = ALLOWED_MCQ_STATUS_TRANSITIONS.get(mcq.status, set())
+    if payload.status not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid MCQ status transition from '{mcq.status.value}' to '{payload.status.value}'.",
+        )
     mcq.status = payload.status
     db.commit()
     db.refresh(mcq)
@@ -124,12 +178,23 @@ class MCQPracticeResponse(BaseModel):
 
 
 @router.post("/mcqs/{id}/practice", response_model=MCQPracticeResponse, summary="Submit a formative practice answer on an MCQ (PRACTICE event)")
-def submit_practice_answer(id: str, payload: MCQPracticeSubmit, db: Session = Depends(get_db)):
+def submit_practice_answer(
+    id: str,
+    payload: MCQPracticeSubmit,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    authorized_student_id = resolve_authorized_student_id(current_user, payload.student_id, db)
+
     mcq = db.query(MCQQuestion).filter(MCQQuestion.id == id).first()
     if not mcq:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="MCQ not found")
 
-    student = db.query(StudentProfile).filter(StudentProfile.id == payload.student_id).first()
+    topic = db.query(Topic).filter(Topic.id == mcq.topic_id).first()
+    if topic and topic.chapter_id:
+        verify_curriculum_standard_access(current_user, db, chapter_id=topic.chapter_id)
+
+    student = db.query(StudentProfile).filter(StudentProfile.id == authorized_student_id).first()
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
 
@@ -138,7 +203,7 @@ def submit_practice_answer(id: str, payload: MCQPracticeSubmit, db: Session = De
 
     event = EventRecorderService.record_event(
         db=db,
-        student_id=payload.student_id,
+        student_id=authorized_student_id,
         topic_id=mcq.topic_id,
         event_type=EventType.PRACTICE,
         score=score_val,

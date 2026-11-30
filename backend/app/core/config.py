@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     
     # Security
     SECRET_KEY: str = Field(default="")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 15  # 15 minutes (short-lived access token; refreshed silently via refresh cookie)
     ALGORITHM: str = "HS256"
     
     # CORS
