@@ -86,7 +86,8 @@ yarn-error.log*
 *.bin
 *.zip
 
-
-
-
+# Generated Reports, Screenshots & Local Scratch
+output/
+report_build/
+*.docx
 scratch/
