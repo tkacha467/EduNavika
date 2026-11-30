@@ -19,11 +19,18 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        'student_profiles',
-        sa.Column('preferred_language', sa.String(length=5), nullable=False, server_default='en')
-    )
+    bind = op.get_bind()
+    cols = {col["name"] for col in sa.inspect(bind).get_columns("student_profiles")}
+    if "preferred_language" not in cols:
+        op.add_column(
+            'student_profiles',
+            sa.Column('preferred_language', sa.String(length=5), nullable=False, server_default='en')
+        )
 
 
 def downgrade() -> None:
-    op.drop_column('student_profiles', 'preferred_language')
+    bind = op.get_bind()
+    cols = {col["name"] for col in sa.inspect(bind).get_columns("student_profiles")}
+    if "preferred_language" in cols:
+        with op.batch_alter_table('student_profiles') as batch_op:
+            batch_op.drop_column('preferred_language')
