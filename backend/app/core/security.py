@@ -111,20 +111,20 @@ def get_current_user(
         import uuid
         try:
             canonical_sid = str(uuid.UUID(session_id.strip()))
-        except Exception:
+        except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid token: malformed session identifier claim.",
                 headers={"WWW-Authenticate": "Bearer"},
-            )
+            ) from exc
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials. Token expired or invalid signature.",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) from exc
 
     from backend.app.models.core_models import User
     from backend.app.models.auth_models import AuthSession

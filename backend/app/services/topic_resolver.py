@@ -240,9 +240,10 @@ def get_or_create_student_profile(db: Session, student_id: str) -> Optional[Stud
         "ea169b32-edfa-4f07-a5f9-be4cc8816c43"
     }
     if not user and student_id in KNOWN_DEMO_ALIASES:
-        user = db.query(User).filter(User.email == "kachatushar108@gmail.com").first()
-        if not user:
-            user = db.query(User).filter(User.role == UserRole.STUDENT).first()
+        user = (
+            db.query(User).filter(User.email == "student@edunavika.local").first()
+            or db.query(User).filter(User.role == UserRole.STUDENT).first()
+        )
 
     if user:
         existing_profile = db.query(StudentProfile).filter(StudentProfile.user_id == user.id).first()

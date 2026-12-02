@@ -55,7 +55,9 @@ jobs:
       - name: Ruff strict lint on newly added Phase B-D modules
         run: |
           ruff check \
+            backend/app/api/v1/endpoints/curriculum.py \
             backend/app/api/v1/endpoints/teacher_actions.py \
+            backend/app/core/security.py \
             backend/tests/test_phase_b1_security_remediation.py \
             backend/tests/test_phase_c1r_schema_parity_and_workflows.py \
             backend/tests/test_phase_d_pyjwt_security.py \

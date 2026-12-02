@@ -13,11 +13,9 @@ from backend.app.schemas.curriculum import (
     TopicCreate,
     TopicResponse,
 )
-from backend.app.schemas.common import PaginatedResponse, ResponseMetadata
 
 from backend.app.core.security import (
     get_current_admin,
-    get_current_teacher,
     get_current_user,
     verify_curriculum_standard_access,
     security_bearer,
@@ -214,7 +212,7 @@ def get_curriculum_hierarchy(
                 chap_title = (c.title or "").lower().replace('&', 'and').replace('—', '-').strip()
                 has_practice = t.id in canonical_topic_ids
                 if not has_practice:
-                    for cid, qlist in CANONICAL_CURRICULUM_BANK.items():
+                    for _cid, qlist in CANONICAL_CURRICULUM_BANK.items():
                         if qlist:
                             cand_title = qlist[0]["topic_title"].lower().replace('&', 'and').replace('—', '-').strip()
                             cand_chap = qlist[0]["chapter"].lower().replace('&', 'and').replace('—', '-').strip()
@@ -288,12 +286,12 @@ def export_curriculum_package(
     try:
         return CurriculumPackageService.export_package(db=db, grade=grade)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Package export failed: {str(e)}"
-        )
+        ) from e
 
 
 @router.post(
@@ -318,13 +316,13 @@ def import_curriculum_package(
         return CurriculumPackageService.import_package(db=db, package=package)
     except ValueError as e:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     except Exception as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Package import failed: {str(e)}"
-        )
+        ) from e
 
 
 @router.get(
@@ -428,9 +426,11 @@ def get_ai_runtime_status():
 
     model_path = getattr(settings, "LOCAL_MODEL_PATH", None) or getattr(settings, "EDUNAVIKA_LOCAL_MODEL_PATH", "")
     if not model_path or not os.path.exists(model_path):
+        from pathlib import Path
+        repo_root_model = str(Path(__file__).resolve().parents[4] / "models" / "qwen2.5-0.5b-instruct-q4_k_m.gguf")
         candidate_paths = [
             os.path.join(os.getcwd(), "models", "qwen2.5-0.5b-instruct-q4_k_m.gguf"),
-            r"D:\EduNavika\models\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+            repo_root_model,
         ]
         for p in candidate_paths:
             if os.path.exists(p):

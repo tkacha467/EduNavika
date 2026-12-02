@@ -30,5 +30,6 @@
 | Student `/adaptive/*`, `/attempts/*`, `/learning-events`, `/revision-plans`, `/forgetting-signals`, `/students/{id}/*`, `/competitive/*` | `get_current_student` + `verify_student_ownership` / `resolve_authorized_student_id` / `get_authorized_attempt` | Horizontal IDOR blocked (`403`) |
 
 ## 3. Credential Hygiene & Operational Notes
-- Historical default credentials previously present in `Login.ts` were removed in Review 1; any previously used local/dev accounts should be rotated before shared deployment.
-- **Zero Open Phase B Security Blockers.**
+- Historical default credentials previously present in `Login.ts` (`36956ab`, `f1e74c5` on `origin/master`) were removed from `HEAD` (`topic_resolver.py` also no longer queries any personal email).
+- **Separate Historical Cleanup & Push Gate:** Because commits `36956ab` and `f1e74c5` remain in `origin/master` history with `@gmail.com` / `@marwadiuniversity.ac.in` credentials, remote publication remains **`BLOCKED`** until the repository owners explicitly confirm those credentials have been rotated, invalidated, or proven inactive. A separate coordinated Git history purge (`git filter-repo` / BFG + force-push window) is recommended after owner credential rotation.
+- **Zero Open Application-Code Phase B–D Security Blockers.**

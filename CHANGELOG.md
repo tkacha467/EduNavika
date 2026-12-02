@@ -5,7 +5,8 @@ All notable changes to **EduNavika** are documented in this file.
 ## [Unreleased] — Phase D.6 Local Foundation Checkpoint (Push Blocked Pending Historical Credential Rotation)
 ### Release & Security Gate
 - Created local integration branch `chore/phase-d-foundation-checkpoint` from `master` (`f1e74c5`) with five controlled, non-overlapping logical commits (hygiene, Alembic migrations, security/PyJWT, application/frontend, CI/tests/docs) and zero database/backup/env artifacts committed.
-- **Push Gate (`BLOCKED`):** Stopped before pushing to `origin` because historical commits `36956ab` and `f1e74c5` (`frontend/src/features/auth/Login.ts`) on `origin/master` contain hardcoded credentials for `@gmail.com` and `@marwadiuniversity.ac.in` without owner rotation/invalidation confirmation.
+- Resolved all `10` strict Ruff lint findings (`F401`, `B007`, `B904`) in `backend/app/api/v1/endpoints/curriculum.py` and `backend/app/core/security.py`, removed the hardcoded personal email fallback in `backend/app/services/topic_resolver.py` and Windows drive path in `curriculum.py`, and added `curriculum.py` and `security.py` to the strict CI Ruff step in `.github/workflows/ci.yml`.
+- **Push Gate (`BLOCKED`):** Stopped before pushing to `origin` because historical commits `36956ab` and `f1e74c5` (`frontend/src/features/auth/Login.ts`) on `origin/master` contain hardcoded credentials for `@gmail.com` and `@marwadiuniversity.ac.in` without explicit owner rotation/invalidation confirmation.
 
 ## [Unreleased] — Phase D Final Closure (PyJWT Migration, Reproducible CI & Git Checkpoint Plan)
 ### Security & Dependency Remediation
