@@ -1,7 +1,7 @@
 # EduNavika Project Status (Living Document)
 
-**Last Updated:** 2026-11-30  
-**Branch / Baseline Commit:** `chore/phase-d-foundation-checkpoint` (branched from `master` @ `f1e74c5a447d568b9b6898a7101f2e122cdf3911`)
+**Last Updated:** 2026-12-02  
+**Branch / Baseline Commit:** `feat/longitudinal-assessment-engine` (branched from `chore/phase-d-foundation-checkpoint` @ `289ba2a`)
 
 ## 1. Subsystem Readiness
 | Subsystem | Status | Notes |
@@ -14,7 +14,7 @@
 | Release Engineering, CI & Browser E2E (Phase D.6 Checkpoint) | **`LOCAL_READY / PUSH_BLOCKED`** | Resolved 10 strict Ruff findings (`curriculum.py`, `security.py`), removed personal email/dev path (`topic_resolver.py`, `curriculum.py`), verified reproducibility & full local validation on `chore/phase-d-foundation-checkpoint`; remote push blocked until explicit owner confirmation of historical `Login.ts` (`36956ab` / `f1e74c5`) credential rotation/invalidation |
 | Teacher Actions Ownership & Package Export Guard | **Implemented (Phase B.1)** | `verify_teacher_ownership` + `get_current_admin` on package export + `12/12` adversarial tests pass |
 | Local GGUF SLM & RAG MCQ Generation | **Blocked / Contract-Only** | `llama_cpp` missing; GGUF file is `1,028`-byte dummy; `OllamaGenerator` raises `NotImplementedError` |
-| ML Forgetting Model & 5-Round Controller | **Planned Research** | Feature extractor (`PointInTimeFeatureExtractor`) ready; awaits multi-week cohort labels |
+| Five-Round Longitudinal Assessment & Forgetting ML (Phase E.1) | **`READY_FOR_ARCHITECTURE_REVIEW`** | Phase E.1 scientific protocol, 6-table schema, state machine, telemetry dictionary, leakage audit, and API/UI contracts specified in `docs/research/RESEARCH_SPEC_FIVE_ROUND_AND_FORGETTING_ML.md` (not yet implemented) |
 
 ## 2. Historical & Current Regression Baseline (Phase C.1R Verified)
 - **Alembic Head:** `b8c9d0e1f2a3` (reconciled `learning_quests` & `users.role` `VARCHAR(8)` parity across fresh installs, historical upgrades, and `Base.metadata`).
