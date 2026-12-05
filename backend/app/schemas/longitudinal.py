@@ -14,6 +14,11 @@ class CycleCreateRequest(BaseModel):
     )
     topic_id: str = Field(..., min_length=1, max_length=64)
     protocol_version: Optional[str] = Field(default=None, max_length=50)
+    selection_mode: Optional[str] = Field(
+        default=None,
+        pattern="^(STRICT_RESEARCH|LEARNING_PRACTICE)$",
+        description="Explicitly choose STRICT_RESEARCH or LEARNING_PRACTICE when protocol_version is omitted.",
+    )
     resume_if_exists: bool = Field(
         default=True,
         description="When True, returns an existing active cycle for (student_id, topic_id); when False, rejects duplicates with 409.",
@@ -146,3 +151,30 @@ class StudentScheduleResponse(BaseModel):
     student_id: str
     server_utc: datetime
     upcoming_rounds: List[ScheduleItemResponse] = Field(default_factory=list)
+
+
+class CycleListResponse(BaseModel):
+    student_id: str
+    server_utc: datetime
+    cycles: List[CycleResponse] = Field(default_factory=list)
+
+
+class LongitudinalTopicReadinessItem(BaseModel):
+    topic_id: str
+    topic_title: str
+    chapter_title: str
+    subject_name: str
+    grade_number: int
+    eligible_question_count: int
+    unseen_question_count: int
+    required_strict_items: int
+    strict_research_eligible: bool
+    strict_research_reason: str
+    learning_practice_eligible: bool
+    active_cycle_id: Optional[str] = None
+
+
+class LongitudinalTopicsResponse(BaseModel):
+    student_id: str
+    protocol_version: str
+    topics: List[LongitudinalTopicReadinessItem] = Field(default_factory=list)

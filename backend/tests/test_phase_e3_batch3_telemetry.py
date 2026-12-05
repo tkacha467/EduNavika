@@ -308,3 +308,82 @@ def test_interrupted_r4_expiry_records_partial_retrieval_and_rollback_safety(db_
     db_session.rollback()
     assert db_session.query(LearningEvent).count() == pre_ev_count
     assert db_session.query(InterventionExposure).count() == pre_exp_count
+
+
+def test_never_started_r4_with_preassigned_items_does_not_mark_retrieval(db_session):
+    from backend.app.models.longitudinal_models import RoundItemAssignment
+
+    seeded = _seed_telemetry_fixtures(db_session)
+    t0 = datetime(2026, 12, 1, 8, 0, 0, tzinfo=timezone.utc)
+    now_box = [t0]
+    svc = LongitudinalAssessmentService(clock=lambda: now_box[0])
+    proto = svc.create_protocol(
+        db_session,
+        version="v-never-started-r4",
+        name="Never Started R4",
+        r1_item_count=2,
+        r3_item_count=2,
+        r4_item_count=2,
+        r5_item_count=2,
+        r2_min_practice_attempts=1,
+        question_selection_policy="STRICT_RESEARCH",
+    )
+    cycle = svc.create_cycle(
+        db_session, student_id=seeded["s"].id, topic_id=seeded["topic"].id, protocol_version=proto.version
+    )
+    _, r1_items = svc.start_round(db_session, cycle_id=cycle.id, round_number=1)
+    svc.submit_round(
+        db_session,
+        cycle_id=cycle.id,
+        round_number=1,
+        responses=[{"question_id": i.question_id, "selected_option": "A"} for i in r1_items],
+    )
+    EventRecorderService.record_event(
+        db=db_session,
+        student_id=seeded["s"].id,
+        topic_id=seeded["topic"].id,
+        event_type=EventType.PRACTICE,
+        timestamp=t0 + timedelta(seconds=10),
+    )
+    db_session.flush()
+    svc.complete_r2_practice(db_session, cycle_id=cycle.id)
+    _, r3_items = svc.start_round(db_session, cycle_id=cycle.id, round_number=3)
+    r3_cutoff = t0 + timedelta(minutes=10)
+    now_box[0] = r3_cutoff
+    svc.submit_round(
+        db_session,
+        cycle_id=cycle.id,
+        round_number=3,
+        responses=[{"question_id": i.question_id, "selected_option": "A"} for i in r3_items],
+    )
+
+    # Simulate pre-reserved/unviewed item assignment without starting R4
+    r4 = (
+        db_session.query(LongitudinalRoundRecord)
+        .filter(LongitudinalRoundRecord.cycle_id == cycle.id, LongitudinalRoundRecord.round_number == 4)
+        .first()
+    )
+    db_session.add(
+        RoundItemAssignment(
+            round_record_id=r4.id,
+            question_id=seeded["mcqs"][8].id,
+            question_version="v-pre",
+            content_snapshot_json={},
+            item_order=1,
+            assigned_at=r3_cutoff,
+        )
+    )
+    db_session.commit()
+
+    now_box[0] = r3_cutoff + timedelta(hours=250)
+    svc.refresh_cycle_expirations(db_session, cycle.id)
+    db_session.flush()
+
+    r5 = (
+        db_session.query(LongitudinalRoundRecord)
+        .filter(LongitudinalRoundRecord.cycle_id == cycle.id, LongitudinalRoundRecord.round_number == 5)
+        .first()
+    )
+    assert r4.lifecycle_state == RoundLifecycleState.EXPIRED.value
+    assert r4.eligibility_reason_code == "R4_WINDOW_EXPIRED_MISSED"
+    assert r5.r4_retrieval_occurred is False

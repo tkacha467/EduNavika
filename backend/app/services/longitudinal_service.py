@@ -121,6 +121,41 @@ class LongitudinalAssessmentService:
             is_active=True,
         )
 
+    def ensure_mode_protocol(self, db: Session, selection_mode: str) -> AssessmentProtocol:
+        """Idempotently seed/fetch a mode-specific v1.0 protocol."""
+        if selection_mode == "STRICT_RESEARCH":
+            ver = "v1.0-strict-research"
+            name = "Provisional 5-Round Strict Research Protocol (v1.0)"
+        elif selection_mode == "LEARNING_PRACTICE":
+            ver = "v1.0-learning-practice"
+            name = "Provisional 5-Round Learning Practice Protocol (v1.0)"
+        else:
+            return self.ensure_default_protocol(db)
+
+        existing = db.query(AssessmentProtocol).filter(AssessmentProtocol.version == ver).first()
+        if existing:
+            return existing
+        return self.create_protocol(
+            db,
+            version=ver,
+            name=name,
+            r1_item_count=5,
+            r3_item_count=5,
+            r4_item_count=5,
+            r5_item_count=5,
+            r2_min_practice_attempts=3,
+            r2_require_completed_event=True,
+            r3_mastery_threshold=0.60,
+            r4_min_delay_hours=120,
+            r4_target_delay_hours=168,
+            r4_max_delay_hours=240,
+            r5_min_delay_hours=432,
+            r5_target_delay_hours=504,
+            r5_max_delay_hours=672,
+            question_selection_policy=selection_mode,
+            is_active=True,
+        )
+
     def create_protocol(
         self,
         db: Session,
@@ -413,14 +448,19 @@ class LongitudinalAssessmentService:
             RoundLifecycleState.IN_PROGRESS.value,
             RoundLifecycleState.INTERRUPTED.value,
         ) and r4.expires_at is not None and now > ensure_utc(r4.expires_at):
+            answered_count = (
+                db.query(RoundItemAssignment)
+                .filter(
+                    RoundItemAssignment.round_record_id == r4.id,
+                    RoundItemAssignment.answered_at.isnot(None),
+                )
+                .count()
+            )
             had_partial_exposure = (
-                r4.started_at is not None
+                answered_count > 0
+                or r4.started_at is not None
                 or r4.lifecycle_state
                 in (RoundLifecycleState.IN_PROGRESS.value, RoundLifecycleState.INTERRUPTED.value)
-                or db.query(RoundItemAssignment)
-                .filter(RoundItemAssignment.round_record_id == r4.id)
-                .count()
-                > 0
             )
             r4.lifecycle_state = RoundLifecycleState.EXPIRED.value
             r4.observation_validity = ObservationValidity.CENSORED_MISSING.value
@@ -436,7 +476,11 @@ class LongitudinalAssessmentService:
                     occurred_at=r4.started_at or now,
                     source_system="longitudinal_r4_partial_expiry",
                     source_reference_id=r4.id,
-                    details={"partial_exposure": True},
+                    details={
+                        "partial_exposure": True,
+                        "answered_count": answered_count,
+                        "started": r4.started_at is not None,
+                    },
                 )
             else:
                 r4.eligibility_reason_code = "R4_WINDOW_EXPIRED_MISSED"

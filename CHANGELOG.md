@@ -2,6 +2,13 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase E.4 Student Longitudinal Assessment Interface & Learning Workflow
+### Frontend Workflow, Research Audit & Browser Validation
+- Added typed longitudinal API client (`frontend/src/services/longitudinalService.ts`) and Pure DOM `LongitudinalCheckpoints` feature (`frontend/src/features/student/LongitudinalCheckpoints.ts`) integrated into `student/checkpoints`, `student/dashboard` (`Knowledge Checkpoints`), and `student/revision` (clearly separated from rule-based revision and unimplemented ML probabilities).
+- Added minimal authenticated read endpoints `GET /api/v1/longitudinal/cycles` and `GET /api/v1/longitudinal/topics` (curriculum- & ownership-enforced) plus explicit `selection_mode` (`STRICT_RESEARCH` / `LEARNING_PRACTICE`) support in `POST /api/v1/longitudinal/cycles`.
+- Refined `LongitudinalAssessmentService.refresh_cycle_expirations` so pre-assigned items on never-started R4 rounds remain `R4_WINDOW_EXPIRED_MISSED` (`r4_retrieval_occurred = False`), while started/interrupted/partially-answered expired R4 rounds record `R4_EXPIRED_AFTER_PARTIAL_EXPOSURE` (`r4_retrieval_occurred = True`).
+- Added Vitest suite `frontend/src/tests/longitudinalCheckpoints.test.ts` (`45/45` total Vitest passing) and full-stack Playwright suite `backend/tests/browser_e2e_longitudinal.py` (`E2E_LONGITUDINAL_BROWSER_PASSED`).
+
 ## [Unreleased] — Phase E.3 Longitudinal APIs, Question Selection & Telemetry Integration
 ### APIs, Selection Policies & Telemetry
 - Added `/api/v1/longitudinal/*` router (`backend/app/api/v1/endpoints/longitudinal.py`) and Pydantic v2 contracts (`backend/app/schemas/longitudinal.py`) enforcing authentication, student ownership, curriculum boundaries, idempotency, server UTC timing, and zero answer-key leakage.

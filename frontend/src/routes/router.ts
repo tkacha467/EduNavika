@@ -45,6 +45,11 @@ import {
   loadRevisionPlansFromBackend,
 } from '../features/student/StudentViews';
 import {
+  studentCheckpoints,
+  loadLongitudinalOverview,
+  bindLongitudinalEvents,
+} from '../features/student/LongitudinalCheckpoints';
+import {
   teacherDashboard,
   teacherClasses,
   teacherStudents,
@@ -71,6 +76,7 @@ export type ViewRenderer = () => string;
 
 export const ROUTES: Record<string, ViewRenderer> = {
   'student/dashboard': studentDashboard,
+  'student/checkpoints': studentCheckpoints,
   'student/missions': studentMissions,
   'student/constellation': studentConstellation,
   'student/boss-battle': studentBossBattle,
@@ -199,6 +205,14 @@ export function navigate(route: string): void {
 
   currentRoute = target;
   window.location.hash = `#/${target}`;
+  if (
+    role === 'student' &&
+    (cleanTarget === 'student/dashboard' ||
+      cleanTarget === 'student/checkpoints' ||
+      cleanTarget === 'student/revision')
+  ) {
+    loadLongitudinalOverview(() => renderCurrentRoute()).catch(() => {});
+  }
   renderCurrentRoute();
 }
 
@@ -268,6 +282,7 @@ export function renderCurrentRoute(): void {
         const freshHtml = freshRenderer();
         root.innerHTML = renderAppShell(user, currentClean, freshHtml);
         bindShellInteractions();
+        bindLongitudinalEvents(() => renderCurrentRoute());
       }
     }).catch(() => {});
   }
@@ -278,6 +293,9 @@ export function renderCurrentRoute(): void {
 
   // Re-bind dynamic layout interactions
   bindShellInteractions();
+  if (user && user.role === 'student') {
+    bindLongitudinalEvents(() => renderCurrentRoute());
+  }
 }
 
 function bindShellInteractions(): void {

@@ -1,6 +1,10 @@
 // Student View Renderers for EduNavika
 
 import { icon } from '../../utils/icons';
+import {
+  renderKnowledgeCheckpointsCard,
+  renderLongitudinalScheduleCard,
+} from './LongitudinalCheckpoints';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
   statBlock,
@@ -531,6 +535,8 @@ export function studentDashboard(): string {
         </div>
       </div>
     </div>
+
+    ${renderKnowledgeCheckpointsCard()}
 
     <!-- 3. TODAY'S REVISION (LIVE REVISION PLAN DATA) -->
     ${renderTodayRevisionSection(revisionPlanState.data)}
@@ -1259,6 +1265,8 @@ export function studentRevision(): string {
       ${statBlock(t('revision.upcoming'), upcoming.length, 'Spaced Maintenance', 'clock', 'up')}
       ${statBlock('Total Active', revisions.length, `${p?.urgent_count ?? 0} Urgent · ${p?.high_count ?? 0} High`, 'target', 'up')}
     </div>
+
+    ${renderLongitudinalScheduleCard()}
 
     ${isZero ? `
       <div class="card pad-lg mb-6" style="padding:48px 24px;text-align:center">

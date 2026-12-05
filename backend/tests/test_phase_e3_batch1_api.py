@@ -133,7 +133,17 @@ def test_longitudinal_api_auth_ownership_and_curriculum_guards(client, db_sessio
     assert client.get(f"/api/v1/longitudinal/cycles/{cid}/readiness", headers=h2).status_code == 403
     assert client.post(f"/api/v1/longitudinal/cycles/{cid}/rounds/1/start", headers=h2).status_code == 403
     assert client.get(f"/api/v1/longitudinal/schedule?student_id={seeded['s1'].id}", headers=h2).status_code == 403
+    assert client.get(f"/api/v1/longitudinal/cycles?student_id={seeded['s1'].id}", headers=h2).status_code == 403
+    assert client.get(f"/api/v1/longitudinal/topics?student_id={seeded['s1'].id}", headers=h2).status_code == 403
     assert client.post(f"/api/v1/longitudinal/cycles/{cid}/withdraw", headers=h2).status_code == 403
+
+    # List cycles & eligible topics for s1 (Class 11 topic excluded for Class 10 student)
+    cycles_list = client.get("/api/v1/longitudinal/cycles", headers=h1)
+    assert cycles_list.status_code == 200 and len(cycles_list.json()["cycles"]) == 1
+    topics_list = client.get("/api/v1/longitudinal/topics", headers=h1)
+    assert topics_list.status_code == 200
+    t_ids = {t["topic_id"] for t in topics_list.json()["topics"]}
+    assert seeded["topic10"].id in t_ids and seeded["topic11"].id not in t_ids
 
 
 def test_longitudinal_api_full_workflow_idempotency_and_timing(client, db_session, auth_headers_for):

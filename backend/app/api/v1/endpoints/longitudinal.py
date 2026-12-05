@@ -16,13 +16,17 @@ from backend.app.core.database import get_db
 from backend.app.core.security import get_current_student, verify_student_ownership
 from backend.app.domain.longitudinal.state_machine import RoundLifecycleState, TERMINAL_CYCLE_STATES, can_start_round
 from backend.app.models.core_models import StudentProfile, User
+from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
 from backend.app.models.longitudinal_models import LongitudinalCycle, LongitudinalRoundRecord
 from backend.app.schemas.longitudinal import (
     CompleteR2Request,
     CycleCreateRequest,
+    CycleListResponse,
     CycleReadinessResponse,
     CycleResponse,
     CycleRoundStartRequest,
+    LongitudinalTopicReadinessItem,
+    LongitudinalTopicsResponse,
     RoundSaveItemRequest,
     RoundSaveResponse,
     RoundStartResponse,
@@ -32,6 +36,7 @@ from backend.app.schemas.longitudinal import (
     StudentScheduleResponse,
     WithdrawCycleRequest,
 )
+from backend.app.services.longitudinal_question_selector import LongitudinalQuestionSelector
 from backend.app.services.longitudinal_service import (
     LongitudinalAssessmentService,
     LongitudinalAuthorizationError,
@@ -121,6 +126,122 @@ def _to_cycle_response(db: Session, cycle: LongitudinalCycle) -> CycleResponse:
     )
 
 
+@router.get("/cycles", response_model=CycleListResponse)
+def list_student_cycles(
+    student_id: Optional[str] = Query(default=None),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+    svc: LongitudinalAssessmentService = Depends(get_longitudinal_service),
+):
+    resolved_sid = _resolve_student_id(db, current_user, student_id)
+    verify_student_ownership(current_user=current_user, target_student_id=resolved_sid, db=db)
+
+    now = svc._now()
+    cycles = (
+        db.query(LongitudinalCycle)
+        .filter(LongitudinalCycle.student_id == resolved_sid)
+        .order_by(LongitudinalCycle.created_at.desc())
+        .all()
+    )
+    for c in cycles:
+        svc.refresh_cycle_expirations(db, c.id, now_utc=now)
+    db.commit()
+    return CycleListResponse(
+        student_id=resolved_sid,
+        server_utc=now if now.tzinfo else now.replace(tzinfo=timezone.utc),
+        cycles=[_to_cycle_response(db, c) for c in cycles],
+    )
+
+
+@router.get("/topics", response_model=LongitudinalTopicsResponse)
+def list_eligible_topics_readiness(
+    student_id: Optional[str] = Query(default=None),
+    protocol_version: Optional[str] = Query(default=None),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+    svc: LongitudinalAssessmentService = Depends(get_longitudinal_service),
+):
+    resolved_sid = _resolve_student_id(db, current_user, student_id)
+    verify_student_ownership(current_user=current_user, target_student_id=resolved_sid, db=db)
+
+    student = db.query(StudentProfile).filter(StudentProfile.id == resolved_sid).first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="StudentProfile not found.")
+
+    if protocol_version:
+        from backend.app.models.longitudinal_models import AssessmentProtocol
+
+        proto = (
+            db.query(AssessmentProtocol)
+            .filter(AssessmentProtocol.version == protocol_version, AssessmentProtocol.is_active == True)
+            .first()
+        )
+        if not proto:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Protocol not found.")
+    else:
+        proto = svc.ensure_default_protocol(db)
+        db.commit()
+
+    student_grade = 10
+    if student.standard_id:
+        std = db.query(Standard).filter(Standard.id == student.standard_id).first()
+        if std and std.grade_number:
+            student_grade = std.grade_number
+
+    query = (
+        db.query(Topic, Chapter, Subject, Standard)
+        .join(Chapter, Topic.chapter_id == Chapter.id)
+        .join(Subject, Chapter.subject_id == Subject.id)
+        .join(Standard, Subject.standard_id == Standard.id)
+    )
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() == "STUDENT" and student_grade == 10:
+        query = query.filter(Standard.grade_number == 10)
+
+    active_cycles = (
+        db.query(LongitudinalCycle)
+        .filter(
+            LongitudinalCycle.student_id == resolved_sid,
+            LongitudinalCycle.lifecycle_state.notin_(list(TERMINAL_CYCLE_STATES)),
+        )
+        .all()
+    )
+    active_by_topic = {c.topic_id: c.id for c in active_cycles}
+
+    items: list[LongitudinalTopicReadinessItem] = []
+    for topic, chap, subj, std in query.order_by(Standard.grade_number.asc(), Subject.name.asc(), Chapter.chapter_number.asc(), Topic.topic_order.asc()).all():
+        pool = LongitudinalQuestionSelector.get_eligible_topic_pool(db, topic.id)
+        ok_strict, unseen_cnt, req_cnt = LongitudinalQuestionSelector.check_strict_capacity(
+            db, student_id=resolved_sid, topic_id=topic.id, protocol=proto
+        )
+        items.append(
+            LongitudinalTopicReadinessItem(
+                topic_id=topic.id,
+                topic_title=topic.title,
+                chapter_title=chap.title,
+                subject_name=subj.name,
+                grade_number=std.grade_number,
+                eligible_question_count=len(pool),
+                unseen_question_count=unseen_cnt,
+                required_strict_items=req_cnt,
+                strict_research_eligible=ok_strict,
+                strict_research_reason=(
+                    "ELIGIBLE_DISJOINT_POOL"
+                    if ok_strict
+                    else f"Insufficient unseen approved questions ({unseen_cnt}/{req_cnt} required)"
+                ),
+                learning_practice_eligible=len(pool) >= max(1, proto.r1_item_count),
+                active_cycle_id=active_by_topic.get(topic.id),
+            )
+        )
+
+    return LongitudinalTopicsResponse(
+        student_id=resolved_sid,
+        protocol_version=proto.version,
+        topics=items,
+    )
+
+
 @router.post("/cycles", response_model=CycleResponse)
 def create_or_resume_cycle(
     payload: CycleCreateRequest,
@@ -145,11 +266,16 @@ def create_or_resume_cycle(
                 db.refresh(existing)
                 return _to_cycle_response(db, existing)
 
+        resolved_proto_ver = payload.protocol_version
+        if not resolved_proto_ver and payload.selection_mode:
+            mode_proto = svc.ensure_mode_protocol(db, payload.selection_mode)
+            resolved_proto_ver = mode_proto.version
+
         cycle = svc.create_cycle(
             db,
             student_id=student_id,
             topic_id=payload.topic_id,
-            protocol_version=payload.protocol_version,
+            protocol_version=resolved_proto_ver,
             current_user=current_user,
         )
         db.commit()

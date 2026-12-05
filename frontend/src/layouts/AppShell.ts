@@ -13,6 +13,7 @@ export const NAV: Record<'student' | 'teacher', NavGroup[]> = {
       group: 'Competitive Preparation',
       items: [
         { id: 'student/dashboard', label: 'Dashboard', icon: 'home' },
+        { id: 'student/checkpoints', label: 'Knowledge Checkpoints', icon: 'check' },
         { id: 'student/learning', label: 'Learn by Chapter', icon: 'book' },
         { id: 'student/practice', label: 'Practice MCQs', icon: 'target' },
         { id: 'student/pyqs', label: 'Previous-Year Papers', icon: 'file' },
@@ -83,6 +84,7 @@ function getDynamicBadge(id: string, role: string): string | null {
 export const CRUMBS: Record<string, string[]> = {
   'review1': ['Review 1 Showcase'],
   'student/dashboard': ['Dashboard'],
+  'student/checkpoints': ['Knowledge Checkpoints'],
   'student/learning': ['Learn by Chapter'],
   'student/practice': ['Practice MCQs'],
   'student/pyqs': ['Previous-Year Papers'],
