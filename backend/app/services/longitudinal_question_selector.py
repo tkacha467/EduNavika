@@ -64,6 +64,8 @@ class LongitudinalQuestionSelector:
                 MCQQuestion.formal_assessment_eligible == True,
                 MCQQuestion.language.isnot(None),
                 MCQQuestion.language != "",
+                MCQQuestion.reviewer_id.isnot(None),
+                MCQQuestion.reviewed_at.isnot(None),
             )
         return q.order_by(MCQQuestion.id.asc()).all()
 

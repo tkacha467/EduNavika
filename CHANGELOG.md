@@ -2,6 +2,13 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase F Research Dataset Engineering, Target Validation & Leakage-Free Feature Extraction
+### Longitudinal Dataset Contracts, Point-in-Time Pipeline & Partition Validation
+- Added `backend/app/domain/prediction/longitudinal_contracts.py` (`DATASET_SCHEMA_VERSION = "1.0.0"`, `FEATURE_SPEC_VERSION = "1.0.0"`, `TARGET_DEFINITION_VERSION = "v1.0-r4-recall-failure"`) strictly separating `MODEL_FEATURE_COLUMNS`, `LongitudinalTargetSet`, `LongitudinalResearchMetadata`, `LongitudinalGovernanceInfo`, and `LongitudinalGroupingIds`.
+- Added `backend/app/domain/prediction/longitudinal_pipeline.py` implementing `LongitudinalObservationBuilder`, `LongitudinalFeatureExtractor` (anchored at `t0 = R3.submitted_at`, excluding post-`t0` events, late-recorded backfills `created_at > t0`, mutable `TopicPerformance`/`ForgettingSignal`/`RevisionPlan` tables, realized future delays, and grouping IDs), `LongitudinalDatasetDiagnosticsBuilder`, `LongitudinalPartitionValidator` (`STUDENT_GROUP_SPLIT` and `CHRONOLOGICAL_TEMPORAL_SPLIT`), and `LongitudinalDatasetExporter` (CSV + JSON manifest with `reproducibility_sha256`).
+- Tightened `LongitudinalQuestionSelector.get_eligible_topic_pool(strict_research=True)` in `backend/app/services/longitudinal_question_selector.py` to also require non-null `reviewer_id` and `reviewed_at` on formal items.
+- Added `backend/tests/test_phase_f_longitudinal_dataset.py` (`4/4` passing) covering eligibility/censoring rules, point-in-time backfill/mutable-table leakage isolation, deterministic export/diagnostics, and group/temporal split validation (`DATASET_ENGINEERING_READINESS: PASS`, `SCIENTIFIC_MODEL_TRAINING_READINESS: NOT_READY`).
+
 ## [Unreleased] — Phase E.5 Research Question Bank, Assessment Quality & Pilot Readiness
 ### Quality Contracts, Pilot Readiness & Full R1–R5 Validation
 - Added Alembic migration `d0e1f2a3b4c5` (`down_revision = c9d0e1f2a3b4`) adding `language`, `learning_objective`, `reviewer_id`, `reviewed_at`, and `formal_assessment_eligible` (`False` default) to `mcq_questions`.

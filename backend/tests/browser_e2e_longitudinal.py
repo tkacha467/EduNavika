@@ -25,8 +25,8 @@ from sqlalchemy.orm import sessionmaker
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
 
-from backend.app.domain.enums import OptionKey, QuestionDifficulty, QuestionStatus
-from backend.app.models import Chapter, MCQQuestion, Standard, Subject, Topic
+from backend.app.domain.enums import OptionKey, QuestionDifficulty, QuestionStatus, UserRole
+from backend.app.models import Chapter, MCQQuestion, Standard, Subject, Topic, User
 
 SCREENSHOT_DIR = os.environ.get(
     "EDUNAVIKA_E2E_SCREENSHOTS",
@@ -91,6 +91,19 @@ def _seed_longitudinal_db(db_path: str) -> dict:
         )
 
     # 22 items in topic_full -> sufficient for STRICT_RESEARCH (20 items)
+    from datetime import datetime, timezone
+
+    rev_u = User(
+        id=str(uuid.uuid4()),
+        name="E4 Reviewer",
+        email=f"e4_rev_{uuid.uuid4().hex[:6]}@example.test",
+        hashed_password="x",
+        role=UserRole.REVIEWER,
+        is_active=True,
+    )
+    db.add(rev_u)
+    db.flush()
+    now_rev = datetime.now(timezone.utc)
     for i in range(22):
         db.add(
             MCQQuestion(
@@ -106,6 +119,8 @@ def _seed_longitudinal_db(db_path: str) -> dict:
                 status=QuestionStatus.PUBLISHED,
                 language="en",
                 formal_assessment_eligible=True,
+                reviewer_id=rev_u.id,
+                reviewed_at=now_rev,
             )
         )
 

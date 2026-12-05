@@ -1,6 +1,6 @@
 # EduNavika Project Status (Living Document)
 
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-06  
 **Branch / Baseline Commit:** `feat/longitudinal-assessment-engine` (branched from `chore/phase-d-foundation-checkpoint` @ `289ba2a`)
 
 ## 1. Subsystem Readiness
@@ -14,7 +14,8 @@
 | Release Engineering, CI & Browser E2E (Phase D.6 Checkpoint) | **`LOCAL_READY / PUSH_BLOCKED`** | Resolved 10 strict Ruff findings (`curriculum.py`, `security.py`), removed personal email/dev path (`topic_resolver.py`, `curriculum.py`), verified reproducibility & full local validation on `chore/phase-d-foundation-checkpoint`; remote push blocked until explicit owner confirmation of historical `Login.ts` (`36956ab` / `f1e74c5`) credential rotation/invalidation |
 | Teacher Actions Ownership & Package Export Guard | **Implemented (Phase B.1)** | `verify_teacher_ownership` + `get_current_admin` on package export + `12/12` adversarial tests pass |
 | Local GGUF SLM & RAG MCQ Generation | **Blocked / Contract-Only** | `llama_cpp` missing; GGUF file is `1,028`-byte dummy; `OllamaGenerator` raises `NotImplementedError` |
-| Five-Round Longitudinal Assessment Engine (Phases E.1–E.5) | **`ENGINEERING_PASS / PILOT_NOT_READY`** | `d0e1f2a3b4c5` (`38` ORM tables + `mcq_questions` quality/review/eligibility fields), `LongitudinalQuestionSelector` (`STRICT_RESEARCH` requires `formal_assessment_eligible` + `language`), `QuestionQualityValidator` (`12` checks, `DRAFT`-only), full R1–R5 browser E2E pass; **Research Pilot `NOT_READY`**: `0` formally verified items (`330`-item target across 5 Grade 10 Science topics) and institutional/guardian approvals not yet obtained |
+| Five-Round Longitudinal Assessment Engine (Phases E.1–E.5) | **`ENGINEERING_PASS / PILOT_NOT_READY`** | `d0e1f2a3b4c5` (`38` ORM tables + `mcq_questions` quality/review/eligibility fields), `LongitudinalQuestionSelector` (`STRICT_RESEARCH` requires `formal_assessment_eligible` + `language` + `reviewer_id`/`reviewed_at`), `QuestionQualityValidator` (`12` checks, `DRAFT`-only), full R1–R5 browser E2E pass; **Research Pilot `NOT_READY`**: `0` formally verified items (`330`-item target across 5 Grade 10 Science topics) and institutional/guardian approvals not yet obtained |
+| Longitudinal Research Dataset Pipeline (Phase F) | **`DATASET_ENGINEERING_PASS / TRAINING_NOT_READY`** | `longitudinal_contracts.py` + `longitudinal_pipeline.py` (`LongitudinalObservationBuilder`, `LongitudinalFeatureExtractor`, `LongitudinalDatasetDiagnosticsBuilder`, `LongitudinalPartitionValidator`, `LongitudinalDatasetExporter`); **`SCIENTIFIC_MODEL_TRAINING_READINESS: NOT_READY`** (0 real consented observations) |
 
 ## 2. Historical, Foundation & Phase E.5 Regression Baselines
 - **Historical Protected Asset (`edunavika.db`):** Preserved unchanged at Alembic `b2c3d4e5f6a7` (`5,541,888` bytes, SHA-256 `FF2D36575122BDC1C90EE63390E3DBD8BA5A854EE30FF9EF56FBFAC8E226A3F0`).

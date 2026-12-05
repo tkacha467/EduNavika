@@ -51,13 +51,22 @@ def _seed_bank(db, approved_count: int = 8, draft_count: int = 2):
         role=UserRole.STUDENT,
         is_active=True,
     )
-    db.add(u)
+    rev = User(
+        id=str(uuid.uuid4()),
+        name="Sel Reviewer",
+        email="sel_rev@example.test",
+        hashed_password="x",
+        role=UserRole.REVIEWER,
+        is_active=True,
+    )
+    db.add_all([u, rev])
     db.flush()
     s = StudentProfile(id=str(uuid.uuid4()), user_id=u.id, standard_id=std10.id, preferred_language="en")
     db.add(s)
     db.flush()
 
     approved = []
+    now_rev = datetime(2026, 11, 30, 0, 0, 0, tzinfo=timezone.utc)
     for i in range(approved_count):
         q = MCQQuestion(
             id=str(uuid.uuid4()),
@@ -72,6 +81,8 @@ def _seed_bank(db, approved_count: int = 8, draft_count: int = 2):
             status=QuestionStatus.PUBLISHED,
             language="en",
             formal_assessment_eligible=True,
+            reviewer_id=rev.id,
+            reviewed_at=now_rev,
         )
         db.add(q)
         approved.append(q)

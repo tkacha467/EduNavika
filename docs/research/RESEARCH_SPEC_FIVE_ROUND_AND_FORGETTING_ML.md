@@ -279,3 +279,13 @@ Phase F will extend `PointInTimeFeatureExtractor`, `CausalDatasetGenerator`, `Ob
 - **Pseudonymization & Consent Filter:** Emit `ResearchPseudonym.pseudonym_id` only for `consent_status == CONSENTED` (and `guardian_authorization_status == VERIFIED` where required), excluding `WITHDRAWN` cycles/students and stripping all PII.
 - **Outcome & Context Fields:** Persist `scheduled_delay_hours`, `actual_delay_hours`, `observation_validity` (`VALID`, `TREATED_INTERVENTION`, `CENSORED_MISSING`), `r4_retrieval_occurred` on R5, `InterventionExposure` counts, and `research_eligible` (excluding `LEARNING_PRACTICE` fallback items from primary labels).
 - **Evaluation Splits:** Enforce student-grouped `GroupKFold(groups=pseudonym_id)` and temporal forward splits.
+
+## 17. Phase F Implementation Summary & Readiness Status
+- **Implemented Modules (`backend/app/domain/prediction/`):**
+  - `longitudinal_contracts.py`: Versioned contracts (`DATASET_SCHEMA_VERSION = "1.0.0"`, `FEATURE_SPEC_VERSION = "1.0.0"`, `TARGET_DEFINITION_VERSION = "v1.0-r4-recall-failure"`), strict `MODEL_FEATURE_COLUMNS` whitelist, `LongitudinalTargetSet`, `LongitudinalResearchMetadata`, `LongitudinalGovernanceInfo`, `LongitudinalGroupingIds`, `LongitudinalObservationRecord`, `LongitudinalDatasetDiagnostics`, `LongitudinalDatasetManifest`, and `PartitionIntegrityReport`.
+  - `longitudinal_pipeline.py`: `LongitudinalFeatureExtractor` (anchored at $t_0 = \text{R3.submitted\_at}$, filtering both `LearningEvent.timestamp <= t0` and `created_at <= t0`), `LongitudinalObservationBuilder` (enforcing consent, guardian verification, institutional approval ref, `STRICT_RESEARCH`/`DISJOINT_UNSEEN_FIRST`, verified `language`, `formal_assessment_eligible`, `reviewer_id`, `reviewed_at`, and `research_eligible`), `LongitudinalDatasetDiagnosticsBuilder`, `LongitudinalPartitionValidator` (`STUDENT_GROUP_SPLIT` and `CHRONOLOGICAL_TEMPORAL_SPLIT`), and `LongitudinalDatasetExporter` (CSV + JSON manifest with `reproducibility_sha256`).
+  - `longitudinal_question_selector.py`: Tightened `STRICT_RESEARCH` eligibility to require `reviewer_id` and `reviewed_at`.
+- **Missing-Data & Outlier Policies:** Missing R4 outcomes (`EXPIRED` / `CENSORED_MISSING`) remain `None` (never coerced to `1` or `0.0`); R5 outcomes remain separate; missing feature values retain explicit `*_is_missing` flags; latencies are winsorized at `max_latency_ms = 180000`; `learning_pace` remains absent (`None`/unavailable).
+- **Readiness Verdicts:**
+  - `DATASET_ENGINEERING_READINESS: PASS`
+  - `SCIENTIFIC_MODEL_TRAINING_READINESS: NOT_READY` (zero real consented observations, zero formally verified pilot items, institutional/guardian approvals not yet obtained).
