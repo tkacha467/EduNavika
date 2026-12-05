@@ -2,6 +2,12 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase E.2 Longitudinal Assessment Persistence & State Machine
+### Persistence, Domain Contracts & Validation
+- Added `backend/app/models/longitudinal_models.py` and Alembic migration `c9d0e1f2a3b4` (`down_revision = b8c9d0e1f2a3`) creating `assessment_protocols`, `longitudinal_cycles`, `longitudinal_round_records`, `round_item_assignments`, `intervention_exposures`, and `research_pseudonyms` (`38` ORM tables total).
+- Implemented pure server-authoritative state machine (`backend/app/domain/longitudinal/state_machine.py`) and `LongitudinalAssessmentService` (`backend/app/services/longitudinal_service.py`) with injectable UTC clock, immutable question snapshots (`question_version` + `content_snapshot_json`), `active_lock_key` concurrency protection, missed-R4 follow-up policy (`CENSORED_MISSING` while keeping R5 eligible), `InterventionExposure` deduplication, `LearningEvent` single-stream emission, and `ResearchPseudonym` safe defaults (`NOT_ASKED`, no auto-consent).
+- Added `backend/tests/test_phase_e2_longitudinal_persistence.py` (`10/10` passing) and refined `docs/research/RESEARCH_SPEC_FIVE_ROUND_AND_FORGETTING_ML.md` with explicit scientific caveats and read-only `edunavika.db` question-bank feasibility baseline (`80` Grade 10 `PUBLISHED` MCQs across `1,129` topics; max `8`/topic).
+
 ## [Unreleased] — Phase D.6 Local Foundation Checkpoint (Push Blocked Pending Historical Credential Rotation)
 ### Release & Security Gate
 - Created local integration branch `chore/phase-d-foundation-checkpoint` from `master` (`f1e74c5`) with five controlled, non-overlapping logical commits (hygiene, Alembic migrations, security/PyJWT, application/frontend, CI/tests/docs) and zero database/backup/env artifacts committed.

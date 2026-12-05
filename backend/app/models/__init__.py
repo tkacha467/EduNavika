@@ -65,6 +65,14 @@ from backend.app.models.competitive_models import (
     CompetitiveAssessmentResponse,
 )
 from backend.app.models.auth_models import AuthSession, PasswordResetToken, AuthRateLimit
+from backend.app.models.longitudinal_models import (
+    AssessmentProtocol,
+    LongitudinalCycle,
+    LongitudinalRoundRecord,
+    RoundItemAssignment,
+    InterventionExposure,
+    ResearchPseudonym,
+)
 
 __all__ = [
     "Base",
@@ -115,5 +123,11 @@ __all__ = [
     "CompetitiveAssessmentSession",
     "CompetitiveAssessmentResponse",
     "AuthSession", "PasswordResetToken", "AuthRateLimit",
+    "AssessmentProtocol",
+    "LongitudinalCycle",
+    "LongitudinalRoundRecord",
+    "RoundItemAssignment",
+    "InterventionExposure",
+    "ResearchPseudonym",
 ]
 

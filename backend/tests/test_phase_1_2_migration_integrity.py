@@ -50,8 +50,10 @@ def test_single_alembic_head_and_ancestry():
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
     assert len(heads) == 1, f"Expected exactly 1 head, got {heads}"
-    assert heads[0] == "b8c9d0e1f2a3"
+    assert heads[0] == "c9d0e1f2a3b4"
 
+    longitudinal_rev = script.get_revision("c9d0e1f2a3b4")
+    assert longitudinal_rev.down_revision == "b8c9d0e1f2a3"
     parity_rev = script.get_revision("b8c9d0e1f2a3")
     assert parity_rev.down_revision == "a7b8c9d0e1f2"
     cbt_rev = script.get_revision("a7b8c9d0e1f2")
@@ -71,7 +73,7 @@ def test_fresh_sqlite_upgrade_downgrade_reupgrade_and_schema(monkeypatch):
 
         # 1. Verify current revision
         revs = c.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("b8c9d0e1f2a3",)]
+        assert revs == [("c9d0e1f2a3b4",)]
 
         # 2. Foreign key integrity
         c.execute("PRAGMA foreign_keys = ON")
@@ -125,7 +127,7 @@ def test_fresh_sqlite_upgrade_downgrade_reupgrade_and_schema(monkeypatch):
 
         conn = sqlite3.connect(db_path)
         revs = conn.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("b8c9d0e1f2a3",)]
+        assert revs == [("c9d0e1f2a3b4",)]
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         assert "competitive_assessment_sessions" in tables
@@ -154,7 +156,7 @@ def test_disposable_clone_from_b2c3d4e5f6a7_preserves_data(monkeypatch):
 
         conn_post = sqlite3.connect(db_path)
         revs = conn_post.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("b8c9d0e1f2a3",)]
+        assert revs == [("c9d0e1f2a3b4",)]
         assert conn_post.execute("PRAGMA foreign_key_check").fetchall() == []
 
         for t, expected in pre_counts.items():
@@ -181,7 +183,7 @@ def test_branch_head_convergence_to_final_head(branch_rev, monkeypatch):
 
         conn = sqlite3.connect(db_path)
         revs = conn.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("b8c9d0e1f2a3",)]
+        assert revs == [("c9d0e1f2a3b4",)]
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         assert "competitive_assessment_sessions" in tables

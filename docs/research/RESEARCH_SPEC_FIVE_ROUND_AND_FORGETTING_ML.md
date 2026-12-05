@@ -50,7 +50,24 @@ The existing codebase provides deterministic operational heuristics and leakage-
 | **Failure to Acquire vs. Forgetting** | If `R3_score < r3_mastery_threshold`, low Round 4 performance reflects *failure to acquire* (excluded from pure-forgetting labels). *Forgetting* requires `R3_score >= r3_mastery_threshold` followed by delayed recall decline. |
 | **Observed Recall Failure vs. Inferred Latent Forgetting** | *Observed recall failure* is a concrete incorrect item/low Round 4 score under specific item difficulty and guessing noise. *Latent forgetting* is an unobservable cognitive construct inferred probabilistically from observed recall failure given prior mastery and item equivalence. |
 
-**Scientific Limitations:** MCQ guessing introduces false positives for retention (`25%` baseline on 4-option SCQ); non-equivalent item difficulty across forms confounds score drops; voluntary attrition creates MNAR censoring; and elapsed wall-clock time $\Delta t$ is only a proxy for unmeasured external study outside EduNavika.
+**Scientific Limitations & Explicit Phase E.2 Refinements:**
+1. **Unsuccessful acquisition is distinct from forgetting:** Cycles with `R3_score < r3_mastery_threshold` (`0.60` provisional) are classified as *failure to acquire* and excluded from pure-forgetting labels.
+2. **Observed recall failure is an imperfect proxy for latent forgetting:** MCQ guessing (`~25%` on 4-option SCQ), item difficulty variance, and momentary slips mean observed R4 failure is a noisy indicator of latent memory decay.
+3. **Coarse measurement resolution on 5-item forms:** A 5-item binary-scored form has only `0.20` step granularity (`0.0, 0.2, 0.4, 0.6, 0.8, 1.0`) and substantial binomial variance; larger configurable item counts are supported by `assessment_protocols`.
+4. **R4 retrieval and feedback influence R5 retention:** Attempting R4 (testing effect) and viewing any post-R4 feedback/revision directly alter R5 outcomes; `intervention_exposures` explicitly records R4 retrieval and post-R4 activity so untreated vs. R4-retrieved/treated R5 observations are never conflated.
+5. **Missing delayed assessments are not negative retention outcomes:** An expired/missed R4 (`CENSORED_MISSING`) must never be imputed as `forgetting = 1`.
+6. **Missing observations are not automatically valid survival-analysis censoring events:** Voluntary dropout/attrition may be informative (MNAR) rather than non-informative right censoring; survival models must audit missingness mechanisms separately.
+7. **Observation quality is separate from lifecycle state and intervention context:** `lifecycle_state` tracks operational state (`IN_PROGRESS`, `COMPLETED`, `EXPIRED`, `WITHDRAWN`), `observation_validity` tracks data quality (`VALID`, `CENSORED_MISSING`, `INVALID_TIMING`, etc.), and `intervention_exposures` tracks treatment context.
+8. **Scheduled prediction horizon vs. realized delay:** `available_at` / `r4_target_delay_hours` (scheduled horizon) and `R4.started_at - R3.submitted_at` (actual realized delay) are persisted separately.
+9. **Primary prospective prediction cutoff:** The primary cutoff is $t_0 = t_{\text{R3,submit}}$ (Round 3 completion), **not** immediately before Round 4. Events sharing `t_0` require deterministic tie-breaking (`sequence_order` / `id` / explicit pre-cutoff flag) rather than assuming timestamp equality proves pre-cutoff availability.
+10. **Author-assigned difficulty is not calibrated difficulty:** `QuestionDifficulty` (`EASY`/`MEDIUM`/`HARD`) is uncalibrated metadata.
+11. **No fixed sample-count threshold guarantees IRT calibration:** Reaching an arbitrary response count (e.g. `200` responses) does not by itself guarantee valid 1PL/2PL IRT fit without model diagnostics, identifiability, and invariance checks.
+12. **Preliminary availability vs. scientific sufficiency:** `TargetValidityAuditor`'s `>= 10` delayed observations check is only a minimum software availability gate, **not** sufficient statistical power for model training or scientific claims.
+
+### 2.4 Empirical Question-Bank Feasibility Baseline (`edunavika.db` Read-Only Audit)
+A read-only audit of the protected historical database (`edunavika.db`) shows:
+- `1,129` total curriculum topics, with `80` `PUBLISHED` Grade 10 `mcq_questions` (`27` `EASY`, `36` `MEDIUM`, `17` `HARD`; `0` missing `source_content_id`; max `8` approved items in any single topic; `0` topics with `>= 20` or `>= 40` disjoint approved items) plus `272` verified Grade 11–12 competitive `questions` (`200` `SCQ`/`RECONCILED_OFFICIAL_NTA`, `48` `SCQ`/`VERIFIED_PRIMARY_SOURCE`, `24` `MCQ_MULTI`/`VERIFIED_PRIMARY_SOURCE`).
+- **Design Consequence:** Phase E.2 **must** support configurable item counts per protocol version, immutable item snapshots (`question_version` + `content_snapshot_json`), and `prior_exposure_count` tracking so future E.3 item selection can gracefully handle limited per-topic pools without fabricating AI questions.
 
 ---
 
@@ -70,7 +87,8 @@ The existing codebase provides deterministic operational heuristics and leakage-
 ### 3.1 Round 4 & Round 5 Governance Policies
 - **Intervening Practice / Revision:** Any `PRACTICE`, `LEARN`, or `REVISION` event on the same `topic_id` between $t_{\text{R3,submit}}$ and $t_{\text{R4,start}}$ is **permitted for ethical education** (never block a student from studying), but is logged in `intervention_exposures` and increments `intervening_practice_count` / `intervening_revision_count`. Untreated natural forgetting (`intervening_revision_count == 0`) and revision-treated retention (`intervening_revision_count > 0`) are **never pooled without explicit stratification/treatment indicators**.
 - **Late Completion Policy:** Completions inside `[min_delay, max_delay]` are `VALID` (with exact `elapsed_delay_hours` recorded as a continuous covariate); completions after `max_delay` transition the round to `EXPIRED` (or `INVALID_TIMING` if a grace submission occurs), excluded from fixed-horizon binary labels but usable in continuous-time/survival models.
-- **Missing Assessment Handling:** A missed/expired Round 4 **never** becomes a `forgetting = 1` label. It is recorded as `lifecycle_state = EXPIRED` and `observation_validity = CENSORED_MISSING` for attrition/sensitivity analysis.
+- **Missed R4 & R5 Follow-Up Policy:** If R4 expires (`now > r4.expires_at` without submission), R4 transitions to `lifecycle_state = EXPIRED` and `observation_validity = CENSORED_MISSING` (never `forgetting = 1`). Crucially, **missing R4 does NOT permanently terminate the cycle**: the server records that R4 retrieval did not occur (`r4_retrieval_occurred = False`) and keeps R5 eligible to open at its scheduled window (`R3.submitted_at + r5_min_delay_hours`) until R5 completes or expires. Cycle expiration occurs only when no remaining follow-up opportunities remain.
+- **R4 Retrieval Exposure for R5:** When R4 *is* completed (or feedback is viewed), an `InterventionExposure` (`ASSESSMENT_RETRIEVAL` / `ASSESSMENT_FEEDBACK`) is recorded so R5 analyses always distinguish R4-retrieved cycles from R4-missed cycles.
 
 ---
 
