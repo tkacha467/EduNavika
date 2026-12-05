@@ -11,7 +11,7 @@
 | **E.2 (Done)** | Longitudinal persistence schema (`c9d0e1f2a3b4`), state machine & domain service | E.1 | 6 ORM/Alembic tables, missed-R4 follow-up policy, pseudonym/consent contract, `10` acceptance tests & `641 passed` |
 | **E.3 (Done)** | Longitudinal APIs, `STRICT_RESEARCH`/`LEARNING_PRACTICE` item selection & telemetry | E.2 | `/api/v1/longitudinal/*`, `LongitudinalQuestionSelector`, `EventRecorderService` integration, `648 passed` |
 | **E.4 (Done)** | Student longitudinal assessment UI (`Knowledge Checkpoints`), scheduling & Playwright E2E | E.3 | `student/checkpoints`, dashboard & revision schedule integration, `45` Vitest + `browser_e2e_longitudinal.py` + `649 passed` |
-| **E.5** | Independent validation and research-readiness gate | E.4 | Synthetic pilot verification & research-readiness audit before Phase F |
+| **E.5 (Done — Engineering)** | Assessment quality contract (`d0e1f2a3b4c5`), full R1–R5 browser E2E & pilot readiness audit | E.4 | `QuestionQualityValidator`, `v1.0-pilot-10items`, Phase F contract; **Pilot `NOT_READY`** pending `330` reviewed items & ethics approvals |
 | **F** | Research dataset construction and leakage-free feature engineering | E | Pseudonymized longitudinal dataset builder + `PointInTimeFeatureExtractor` + `TargetValidityAuditor` checks |
 | **G** | Learning-rate estimation and calibrated forgetting prediction | F | Calibrated ML forgetting models outperforming heuristic baselines under `GroupKFold` |
 | **H** | Personalized revision recommendations and knowledge analytics | G | Calibrated revision scheduling & student analytics backed by validated retention signals |

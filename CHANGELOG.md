@@ -2,6 +2,14 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase E.5 Research Question Bank, Assessment Quality & Pilot Readiness
+### Quality Contracts, Pilot Readiness & Full R1–R5 Validation
+- Added Alembic migration `d0e1f2a3b4c5` (`down_revision = c9d0e1f2a3b4`) adding `language`, `learning_objective`, `reviewer_id`, `reviewed_at`, and `formal_assessment_eligible` (`False` default) to `mcq_questions`.
+- Tightened `LongitudinalQuestionSelector` so `STRICT_RESEARCH` requires `formal_assessment_eligible == True` and verified non-empty `language`, and refined `LongitudinalAssessmentService.refresh_cycle_expirations` to distinguish potential exposure (`R4_EXPIRED_AFTER_POTENTIAL_EXPOSURE`) from confirmed retrieval (`R4_EXPIRED_AFTER_PARTIAL_EXPOSURE` when `answered_count > 0`).
+- Implemented `QuestionQualityValidator` (`12` structural checks, `DRAFT`-only candidate creation) and `ensure_pilot_10_item_protocol` (`v1.0-pilot-10items`) in `backend/app/services/question_quality_service.py`, plus `test_phase_e5_quality_and_pilot_readiness.py` (`3/3` passing).
+- Extended `browser_e2e_longitudinal.py` to execute full R1–R5 browser workflows including R4/R5 submissions, duplicate-submit `409`, and cross-student `403` (`E2E_LONGITUDINAL_BROWSER_PASSED`).
+- Documented 5 recommended Grade 10 Science pilot topics (`330`-item target, `0` formally verified items today), ethics/consent prerequisites, and Phase F dataset interface contract in `docs/research/RESEARCH_SPEC_FIVE_ROUND_AND_FORGETTING_ML.md` (`ENGINEERING_READINESS: PASS`, `RESEARCH_PILOT_READINESS: NOT_READY`).
+
 ## [Unreleased] — Phase E.4 Student Longitudinal Assessment Interface & Learning Workflow
 ### Frontend Workflow, Research Audit & Browser Validation
 - Added typed longitudinal API client (`frontend/src/services/longitudinalService.ts`) and Pure DOM `LongitudinalCheckpoints` feature (`frontend/src/features/student/LongitudinalCheckpoints.ts`) integrated into `student/checkpoints`, `student/dashboard` (`Knowledge Checkpoints`), and `student/revision` (clearly separated from rule-based revision and unimplemented ML probabilities).

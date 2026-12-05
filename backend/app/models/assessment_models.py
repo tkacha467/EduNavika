@@ -44,6 +44,13 @@ class MCQQuestion(BaseModelMixin, Base):
     generation_version = Column(String(50), nullable=True)
     status = Column(SQLEnum(QuestionStatus), default=QuestionStatus.DRAFT, nullable=False, index=True)
 
+    # Phase E.5 Research Quality & Formal Eligibility Metadata
+    language = Column(String(10), nullable=True, index=True)
+    learning_objective = Column(Text, nullable=True)
+    reviewer_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    formal_assessment_eligible = Column(Boolean, default=False, server_default="0", nullable=False, index=True)
+
     # Relationships
     topic = relationship("Topic", back_populates="mcqs")
     source_content = relationship("LearningContent", back_populates="derived_mcqs")

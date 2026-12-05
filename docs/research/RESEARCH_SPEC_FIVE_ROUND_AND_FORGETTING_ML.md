@@ -255,3 +255,27 @@ Software correctness tests (using synthetic fixtures, never real participant dat
 1. Valid cycle creation & resume idempotency; 2. Student horizontal IDOR (`verify_student_ownership`, `403`); 3. Curriculum boundary (`verify_curriculum_standard_access`, `403`); 4. Legal R1→R2→R3→R4→R5 transitions; 5. Invalid out-of-order rejection (`409`); 6. Early R4 rejection before `r4_min_delay_hours` (`409`); 7. Late completion → `EXPIRED` / `CENSORED_MISSING`; 8. Duplicate submit idempotency; 9. Concurrent start/submit race safety; 10. App restart recovery (`IN_PROGRESS`/`INTERRUPTED`); 11. `prior_exposure_count` tracking; 12. Disjoint unseen question selection & fallback flagging; 13. Hint isolation (`hint_used=False` in R1/R3/R4/R5); 14. Missing assessment ≠ forgetting label; 15. `InterventionExposure` tracking between R3 and R4; 16. Server-only UTC timestamp enforcement; 17. Immutable completed `RoundItemAssignment` & `LongitudinalRoundRecord`; 18. `research_pseudonyms` PII stripping; 19. `PointInTimeFeatureExtractor` zero post-cutoff leakage; 20. Alembic upgrade/downgrade & schema parity; 21. Zero regression in existing `StudentViews.ts` & `/adaptive/*` workflows.
 
 Scientific-validity evaluation (deferred to Phase F/G with real consented cohort data): empirical R4 forgetting variance, item equivalence verification, attrition bias (MCAR/MAR/MNAR) audit, and `GroupKFold` calibration curves.
+
+---
+
+## 14. Pilot Question-Bank Readiness & Recommended Grade 10 Topics (Phase E.5)
+- **Schema & Quality Gate (`d0e1f2a3b4c5`):** `mcq_questions` includes `language` (`NULL` = unverified), `learning_objective`, `reviewer_id`, `reviewed_at`, and `formal_assessment_eligible` (`False` by default). `QuestionQualityValidator` enforces 12 structural checks without ever auto-approving items. `STRICT_RESEARCH` requires `status in (APPROVED, PUBLISHED)`, `formal_assessment_eligible == True`, and non-empty `language`.
+- **Recommended 5 Pilot Topics (Grade 10 Science & Technology — Provisional Pending Academic Review):**
+  1. `5a321a44-bc06-4db4-a50f-5e53f913b612` — *Chemical Reactions and Equations* (Ch. 1: `8` legacy `PUBLISHED`, `8` `learning_contents`, `0` formally verified)
+  2. `efee2da2-bd20-42bb-ad01-df2516530b1f` — *Acids, Bases and Salts* (Ch. 2: `4` legacy `PUBLISHED`, `4` `learning_contents`, `0` formally verified)
+  3. `0a40d615-e590-4088-bbb5-3ab26de1c1e4` — *Metals and Non-metals* (Ch. 3: `4` legacy `PUBLISHED`, `2` `learning_contents`, `0` formally verified)
+  4. `9b029f78-a6e2-4776-93a1-0af927cfea40` — *Carbon and its Compounds* (Ch. 4: `4` legacy `PUBLISHED`, `2` `learning_contents`, `0` formally verified)
+  5. `ea3cb4fd-f34d-409b-b0f6-d69b70db05b0` — *Electricity* (Ch. 11: `4` legacy `PUBLISHED`, `3` `learning_contents`, `0` formally verified)
+- **Pilot Target (`v1.0-pilot-10items`):** `10` formal items/round (`R1, R3, R4, R5`) + `15` separate `R2` items + `20%` reserve = `66` items/topic (`330` total across 5 topics). Current shortfall: `330` formally verified items (`306` new items + academic re-review/language-verification of the `24` legacy `PUBLISHED` items). **Pilot question bank is `NOT_READY`.**
+
+## 15. Research Ethics, Participation & Pilot Plan
+- **Ethics Status:** Institutional/IRB approval and guardian-consent collection have **not** been obtained; zero real participants are enrolled.
+- **Mandatory Controls Before Pilot Launch:** Institutional review approval reference (`institutional_approval_ref`), plain-language participant information, guardian authorization (`guardian_authorization_status == VERIFIED`) for minors, voluntary opt-in (`NOT_ASKED` default), non-coercive separation from ordinary learning, `WITHDRAWN` opt-out propagation, `research_pseudonyms` isolation, and defined retention/deletion schedule.
+- **Feasibility Pilot vs. Model Dataset:** An initial feasibility pilot measures operational completion, attrition (`CENSORED_MISSING`), and R4 delay adherence; sample-size estimation for Phase G requires pilot estimates of R4 forgetting base rate, intra-student topic correlation, and attrition rate.
+
+## 16. Phase F Dataset Construction Interface Contract
+Phase F will extend `PointInTimeFeatureExtractor`, `CausalDatasetGenerator`, `ObservationSampler`, `DatasetDiagnostics`, and `TargetValidityAuditor` with:
+- **Anchor & Cutoff:** Join `LongitudinalCycle.r3_prediction_cutoff_at` (`t_0`) so features include strictly `LearningEvent.timestamp <= t_0` with deterministic tie-breaking.
+- **Pseudonymization & Consent Filter:** Emit `ResearchPseudonym.pseudonym_id` only for `consent_status == CONSENTED` (and `guardian_authorization_status == VERIFIED` where required), excluding `WITHDRAWN` cycles/students and stripping all PII.
+- **Outcome & Context Fields:** Persist `scheduled_delay_hours`, `actual_delay_hours`, `observation_validity` (`VALID`, `TREATED_INTERVENTION`, `CENSORED_MISSING`), `r4_retrieval_occurred` on R5, `InterventionExposure` counts, and `research_eligible` (excluding `LEARNING_PRACTICE` fallback items from primary labels).
+- **Evaluation Splits:** Enforce student-grouped `GroupKFold(groups=pseudonym_id)` and temporal forward splits.

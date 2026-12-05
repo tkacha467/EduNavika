@@ -46,20 +46,26 @@ class LongitudinalQuestionSelector:
         return hashlib.sha256(f"{seed_prefix}:{question_id}".encode("utf-8")).hexdigest()
 
     @classmethod
-    def get_eligible_topic_pool(cls, db: Session, topic_id: str) -> List[MCQQuestion]:
+    def get_eligible_topic_pool(
+        cls, db: Session, topic_id: str, *, strict_research: bool = False
+    ) -> List[MCQQuestion]:
         """
         Return approved/published MCQQuestions for topic_id only.
+        When strict_research=True, also requires formal_assessment_eligible=True
+        and verified non-null language metadata.
         Never mixes competitive examination `questions` table rows.
         """
-        return (
-            db.query(MCQQuestion)
-            .filter(
-                MCQQuestion.topic_id == topic_id,
-                MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
-            )
-            .order_by(MCQQuestion.id.asc())
-            .all()
+        q = db.query(MCQQuestion).filter(
+            MCQQuestion.topic_id == topic_id,
+            MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
         )
+        if strict_research:
+            q = q.filter(
+                MCQQuestion.formal_assessment_eligible == True,
+                MCQQuestion.language.isnot(None),
+                MCQQuestion.language != "",
+            )
+        return q.order_by(MCQQuestion.id.asc()).all()
 
     @classmethod
     def get_student_prior_exposure_counts(
@@ -147,7 +153,7 @@ class LongitudinalQuestionSelector:
             + protocol.r4_item_count
             + protocol.r5_item_count
         )
-        pool = cls.get_eligible_topic_pool(db, topic_id)
+        pool = cls.get_eligible_topic_pool(db, topic_id, strict_research=True)
         prior_counts = cls.get_student_prior_exposure_counts(db, student_id, topic_id)
         unseen_count = sum(1 for q in pool if prior_counts.get(q.id, 0) == 0)
         return unseen_count >= required, unseen_count, required
@@ -163,9 +169,10 @@ class LongitudinalQuestionSelector:
         required_count: int,
     ) -> List[SelectedItemSpec]:
         """Select items deterministically according to protocol.question_selection_policy."""
-        pool = cls.get_eligible_topic_pool(db, cycle.topic_id)
-        prior_counts = cls.get_student_prior_exposure_counts(db, cycle.student_id, cycle.topic_id)
         policy = protocol.question_selection_policy
+        is_strict = policy in ("STRICT_RESEARCH", "DISJOINT_UNSEEN_FIRST")
+        pool = cls.get_eligible_topic_pool(db, cycle.topic_id, strict_research=is_strict)
+        prior_counts = cls.get_student_prior_exposure_counts(db, cycle.student_id, cycle.topic_id)
 
         # Exclude items already assigned in other rounds of this exact cycle unless fallback needed.
         cycle_assigned_rows = (
@@ -202,7 +209,7 @@ class LongitudinalQuestionSelector:
                     fallback_reason=None,
                     exposure_metadata={
                         "selection_policy": policy,
-                        "language_provenance": "UNVERIFIED_NO_ITEM_LANGUAGE_COLUMN",
+                        "language_provenance": q.language or "UNVERIFIED_NO_ITEM_LANGUAGE_COLUMN",
                         "provenance_source_content_id": q.source_content_id,
                     },
                 )

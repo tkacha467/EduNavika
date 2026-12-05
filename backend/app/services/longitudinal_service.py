@@ -466,7 +466,12 @@ class LongitudinalAssessmentService:
             r4.observation_validity = ObservationValidity.CENSORED_MISSING.value
             r4.outcome_available = False
             if had_partial_exposure:
-                r4.eligibility_reason_code = "R4_EXPIRED_AFTER_PARTIAL_EXPOSURE"
+                confirmed_retrieval = answered_count > 0
+                r4.eligibility_reason_code = (
+                    "R4_EXPIRED_AFTER_PARTIAL_EXPOSURE"
+                    if confirmed_retrieval
+                    else "R4_EXPIRED_AFTER_POTENTIAL_EXPOSURE"
+                )
                 if r5:
                     r5.r4_retrieval_occurred = True
                 self.record_intervention_exposure(
@@ -478,6 +483,8 @@ class LongitudinalAssessmentService:
                     source_reference_id=r4.id,
                     details={
                         "partial_exposure": True,
+                        "confirmed_retrieval": confirmed_retrieval,
+                        "potential_exposure_only": not confirmed_retrieval,
                         "answered_count": answered_count,
                         "started": r4.started_at is not None,
                     },

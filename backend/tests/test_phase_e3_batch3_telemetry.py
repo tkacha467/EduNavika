@@ -68,6 +68,8 @@ def _seed_telemetry_fixtures(db):
             correct_option=OptionKey.A,
             difficulty=QuestionDifficulty.MEDIUM,
             status=QuestionStatus.PUBLISHED,
+            language="en",
+            formal_assessment_eligible=True,
         )
         db.add(q)
         mcqs.append(q)

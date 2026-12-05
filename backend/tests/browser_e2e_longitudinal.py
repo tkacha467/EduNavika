@@ -104,6 +104,8 @@ def _seed_longitudinal_db(db_path: str) -> dict:
                 correct_option=OptionKey.A,
                 difficulty=QuestionDifficulty.MEDIUM,
                 status=QuestionStatus.PUBLISHED,
+                language="en",
+                formal_assessment_eligible=True,
             )
         )
 
@@ -266,18 +268,109 @@ def run_longitudinal_browser_e2e() -> None:
             assert page.locator('.kc-start-round-btn[data-round-number="4"]').count() == 0
             page.screenshot(path=os.path.join(SCREENSHOT_DIR, "03_r3_complete_r4_scheduled.png"))
 
+            # 7b. Cross-student unauthorized access check (403) & duplicate submit protection (409)
+            cycle_id = page.evaluate("() => sessionStorage.getItem('edunavika_longitudinal_active_cycle')")
+            assert cycle_id, "Active cycle ID missing in sessionStorage"
+            dup_status = page.evaluate(
+                """async (cid) => {
+                  const token = localStorage.getItem('edunavika_token');
+                  const r = await fetch(`/api/v1/longitudinal/cycles/${cid}/rounds/3/submit`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
+                    body: JSON.stringify({responses: [], idempotency_key: 'dup-conflict-check'})
+                  });
+                  return r.status;
+                }""",
+                cycle_id,
+            )
+            assert dup_status == 409, f"Expected 409 on duplicate R3 submit, got {dup_status}"
+
+            # 7c. Open R4 window in disposable test DB, start/save/reload/submit R4 via browser UI
+            import sqlite3
+            from datetime import datetime, timedelta, timezone
+
+            now_utc = datetime.now(timezone.utc)
+            past_r3 = (now_utc - timedelta(hours=170)).isoformat()
+            open_win = (now_utc - timedelta(hours=2)).isoformat()
+            close_win = (now_utc + timedelta(hours=48)).isoformat()
+            conn_t = sqlite3.connect(db_path)
+            conn_t.execute(
+                "UPDATE longitudinal_cycles SET r3_prediction_cutoff_at = ? WHERE id = ?",
+                (past_r3, cycle_id),
+            )
+            conn_t.execute(
+                "UPDATE longitudinal_round_records SET available_at = ?, expires_at = ? WHERE cycle_id = ? AND round_number = 4",
+                (open_win, close_win, cycle_id),
+            )
+            conn_t.commit()
+            conn_t.close()
+
+            page.reload(wait_until="networkidle")
+            page.wait_for_selector('.kc-start-round-btn[data-round-number="4"]', timeout=10000)
+            page.click('.kc-start-round-btn[data-round-number="4"]')
+            page.wait_for_selector("#kc-round-runner", timeout=10000)
+            page.click('.kc-option-radio[value="A"]')
+            page.click("#kc-save-q-btn")
+            page.wait_for_selector(".alert-info", timeout=5000)
+            page.reload(wait_until="networkidle")
+            page.wait_for_selector("#kc-round-runner", timeout=10000)
+            assert page.is_checked('.kc-option-radio[value="A"]')
+            page.click("#kc-submit-round-btn")
+            page.wait_for_selector(".alert-info", timeout=10000)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "03b_r4_submitted.png"))
+
+            # 7d. Open R5 window in disposable test DB, start & submit R5 via browser UI -> cycle COMPLETED
+            conn_t = sqlite3.connect(db_path)
+            conn_t.execute(
+                "UPDATE longitudinal_round_records SET available_at = ?, expires_at = ? WHERE cycle_id = ? AND round_number = 5",
+                (open_win, close_win, cycle_id),
+            )
+            conn_t.commit()
+            conn_t.close()
+
+            page.reload(wait_until="networkidle")
+            page.wait_for_selector('.kc-start-round-btn[data-round-number="5"]', timeout=10000)
+            page.click('.kc-start-round-btn[data-round-number="5"]')
+            page.wait_for_selector("#kc-round-runner", timeout=10000)
+            page.click('.kc-option-radio[value="A"]')
+            page.click("#kc-submit-round-btn")
+            page.wait_for_selector(".alert-info", timeout=10000)
+            assert "COMPLETED" in page.inner_text("#kc-active-cycle-detail")
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "03c_r5_completed_cycle.png"))
+
             # 8. Revision schedule view & mobile viewport
             page.goto("http://127.0.0.1:3000/#/student/revision", wait_until="networkidle")
             page.wait_for_selector("#longitudinal-schedule-section", timeout=10000)
             page.set_viewport_size({"width": 390, "height": 844})
             page.screenshot(path=os.path.join(SCREENSHOT_DIR, "04_revision_schedule_mobile.png"))
 
-            # 9. Withdraw cycle
-            page.goto("http://127.0.0.1:3000/#/student/checkpoints", wait_until="networkidle")
-            page.wait_for_selector("#kc-withdraw-cycle-btn", timeout=10000)
-            page.click("#kc-withdraw-cycle-btn")
-            page.wait_for_selector(".alert-info", timeout=10000)
-            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "05_withdrawn_mobile.png"))
+            # 9. Cross-student 403 check: register second student and verify 403 on first student's cycle
+            page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
+            page.goto("http://127.0.0.1:3000/#/register", wait_until="networkidle")
+            email2 = f"e5_stu2_{uuid.uuid4().hex[:6]}@example.test"
+            page.fill("#regName", "E5 Student Two")
+            page.fill("#regEmail", email2)
+            page.fill("#regPassword", pw)
+            page.fill("#regConfirmPassword", pw)
+            page.click("#btnSubmitRegister")
+            page.wait_for_timeout(1200)
+            if "#/login" in page.url or page.locator("#loginForm").count() > 0:
+                page.fill("#loginEmail", email2)
+                page.fill("#loginPassword", pw)
+                page.click("#btnSubmitLogin")
+                page.wait_for_timeout(1200)
+            cross_status = page.evaluate(
+                """async (cid) => {
+                  const token = localStorage.getItem('edunavika_token');
+                  const r = await fetch(`/api/v1/longitudinal/cycles/${cid}`, {
+                    headers: {'Authorization': `Bearer ${token}`}
+                  });
+                  return r.status;
+                }""",
+                cycle_id,
+            )
+            assert cross_status == 403, f"Expected 403 for cross-student cycle access, got {cross_status}"
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "05_cross_student_blocked_mobile.png"))
 
             browser.close()
         print("E2E_LONGITUDINAL_BROWSER_PASSED")

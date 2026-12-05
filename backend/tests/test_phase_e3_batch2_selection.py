@@ -70,6 +70,8 @@ def _seed_bank(db, approved_count: int = 8, draft_count: int = 2):
             correct_option=OptionKey.A,
             difficulty=QuestionDifficulty.MEDIUM,
             status=QuestionStatus.PUBLISHED,
+            language="en",
+            formal_assessment_eligible=True,
         )
         db.add(q)
         approved.append(q)
@@ -229,7 +231,7 @@ def test_strict_research_reserved_protection_determinism_and_scoring(db_session)
     assert len(r1_items) == 2
     assert all("correct_option" not in item["content"] for item in svc.to_learner_safe_items(r1_items))
     assert all(
-        i.exposure_metadata_json["language_provenance"] == "UNVERIFIED_NO_ITEM_LANGUAGE_COLUMN"
+        i.exposure_metadata_json["language_provenance"] == "en"
         for i in r1_items
     )
 
