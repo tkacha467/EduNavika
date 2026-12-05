@@ -50,6 +50,7 @@ from backend.app.models.longitudinal_models import (
     RoundItemAssignment,
 )
 from backend.app.services.event_recorder import EventRecorderService
+from backend.app.services.longitudinal_question_selector import LongitudinalQuestionSelector
 
 ClockFn = Callable[[], datetime]
 
@@ -300,6 +301,16 @@ class LongitudinalAssessmentService:
         else:
             proto = self.ensure_default_protocol(db)
 
+        if proto.question_selection_policy == "STRICT_RESEARCH":
+            ok_cap, avail_cnt, req_cnt = LongitudinalQuestionSelector.check_strict_capacity(
+                db, student_id=student_id, topic_id=topic_id, protocol=proto
+            )
+            if not ok_cap:
+                raise LongitudinalValidationError(
+                    f"Insufficient unseen approved items for STRICT_RESEARCH protocol '{proto.version}': "
+                    f"need {req_cnt}, found {avail_cnt}."
+                )
+
         proto.is_immutable_locked = True
         lock_key = f"{student_id}:{topic_id}"
 
@@ -402,14 +413,37 @@ class LongitudinalAssessmentService:
             RoundLifecycleState.IN_PROGRESS.value,
             RoundLifecycleState.INTERRUPTED.value,
         ) and r4.expires_at is not None and now > ensure_utc(r4.expires_at):
+            had_partial_exposure = (
+                r4.started_at is not None
+                or r4.lifecycle_state
+                in (RoundLifecycleState.IN_PROGRESS.value, RoundLifecycleState.INTERRUPTED.value)
+                or db.query(RoundItemAssignment)
+                .filter(RoundItemAssignment.round_record_id == r4.id)
+                .count()
+                > 0
+            )
             r4.lifecycle_state = RoundLifecycleState.EXPIRED.value
             r4.observation_validity = ObservationValidity.CENSORED_MISSING.value
             r4.outcome_available = False
-            r4.eligibility_reason_code = "R4_WINDOW_EXPIRED_MISSED"
-            if r5:
-                r5.r4_retrieval_occurred = False
-                if r5.lifecycle_state == RoundLifecycleState.NOT_STARTED.value:
-                    r5.lifecycle_state = RoundLifecycleState.AVAILABLE.value
+            if had_partial_exposure:
+                r4.eligibility_reason_code = "R4_EXPIRED_AFTER_PARTIAL_EXPOSURE"
+                if r5:
+                    r5.r4_retrieval_occurred = True
+                self.record_intervention_exposure(
+                    db,
+                    cycle_id=cycle.id,
+                    intervention_type=InterventionType.ASSESSMENT_RETRIEVAL.value,
+                    occurred_at=r4.started_at or now,
+                    source_system="longitudinal_r4_partial_expiry",
+                    source_reference_id=r4.id,
+                    details={"partial_exposure": True},
+                )
+            else:
+                r4.eligibility_reason_code = "R4_WINDOW_EXPIRED_MISSED"
+                if r5:
+                    r5.r4_retrieval_occurred = False
+            if r5 and r5.lifecycle_state == RoundLifecycleState.NOT_STARTED.value:
+                r5.lifecycle_state = RoundLifecycleState.AVAILABLE.value
             cycle.current_round = 5
 
         if r5 and r5.lifecycle_state in (
@@ -481,48 +515,90 @@ class LongitudinalAssessmentService:
         # Formal rounds R1/R3/R4/R5 lock immutable question snapshots on first start.
         created_items: List[RoundItemAssignment] = []
         if round_number != 2:
-            if not question_ids or len(question_ids) != rec.expected_item_count:
-                raise LongitudinalValidationError(
-                    f"Round {round_number} requires exactly {rec.expected_item_count} question_ids."
-                )
-            if len(set(question_ids)) != len(question_ids):
-                raise LongitudinalValidationError("Duplicate question_ids in single round assignment.")
-
-            for idx, qid in enumerate(question_ids, start=1):
-                mcq = db.query(MCQQuestion).filter(MCQQuestion.id == qid).first()
-                if not mcq:
-                    raise LongitudinalNotFoundError(f"MCQQuestion '{qid}' not found.")
-                q_ver, snapshot = build_question_snapshot(mcq)
-
-                prior_exp = (
-                    db.query(func.count(RoundItemAssignment.id))
-                    .join(
-                        LongitudinalRoundRecord,
-                        RoundItemAssignment.round_record_id == LongitudinalRoundRecord.id,
+            proto = db.query(AssessmentProtocol).filter(AssessmentProtocol.id == cycle.protocol_id).first()
+            if question_ids is None:
+                try:
+                    selected_specs = LongitudinalQuestionSelector.select_items_for_round(
+                        db,
+                        cycle=cycle,
+                        protocol=proto,
+                        round_number=round_number,
+                        required_count=rec.expected_item_count,
                     )
-                    .join(LongitudinalCycle, LongitudinalRoundRecord.cycle_id == LongitudinalCycle.id)
-                    .filter(
-                        LongitudinalCycle.student_id == cycle.student_id,
-                        RoundItemAssignment.question_id == qid,
-                    )
-                    .scalar()
-                    or 0
-                )
+                except ValueError as exc:
+                    raise LongitudinalValidationError(str(exc)) from exc
 
-                assignment = RoundItemAssignment(
-                    round_record_id=rec.id,
-                    question_id=mcq.id,
-                    question_version=q_ver,
-                    content_snapshot_json=snapshot,
-                    scoring_version="v1_binary",
-                    item_order=idx,
-                    prior_exposure_count=int(prior_exp),
-                    assigned_at=now,
-                    hint_used=False,
-                    is_locked=False,
-                )
-                db.add(assignment)
-                created_items.append(assignment)
+                any_fallback = any(s.is_repeated_fallback for s in selected_specs)
+                if any_fallback:
+                    rec.eligibility_reason_code = "LEARNING_PRACTICE_REPEATED_FALLBACK"
+                    cycle.research_eligible = False
+                    cycle.research_eligibility_reason = "LEARNING_PRACTICE_REPEATED_FALLBACK"
+
+                for idx, spec in enumerate(selected_specs, start=1):
+                    mcq = spec.question
+                    q_ver, snapshot = build_question_snapshot(mcq)
+                    assignment = RoundItemAssignment(
+                        round_record_id=rec.id,
+                        question_id=mcq.id,
+                        question_version=q_ver,
+                        content_snapshot_json=snapshot,
+                        scoring_version="v1_binary",
+                        item_order=idx,
+                        prior_exposure_count=spec.prior_exposure_count,
+                        assigned_at=now,
+                        hint_used=False,
+                        exposure_metadata_json=spec.exposure_metadata,
+                        is_locked=False,
+                    )
+                    db.add(assignment)
+                    created_items.append(assignment)
+            else:
+                if len(question_ids) != rec.expected_item_count:
+                    raise LongitudinalValidationError(
+                        f"Round {round_number} requires exactly {rec.expected_item_count} question_ids."
+                    )
+                if len(set(question_ids)) != len(question_ids):
+                    raise LongitudinalValidationError("Duplicate question_ids in single round assignment.")
+
+                for idx, qid in enumerate(question_ids, start=1):
+                    mcq = db.query(MCQQuestion).filter(MCQQuestion.id == qid).first()
+                    if not mcq:
+                        raise LongitudinalNotFoundError(f"MCQQuestion '{qid}' not found.")
+                    q_ver, snapshot = build_question_snapshot(mcq)
+
+                    prior_exp = (
+                        db.query(func.count(RoundItemAssignment.id))
+                        .join(
+                            LongitudinalRoundRecord,
+                            RoundItemAssignment.round_record_id == LongitudinalRoundRecord.id,
+                        )
+                        .join(LongitudinalCycle, LongitudinalRoundRecord.cycle_id == LongitudinalCycle.id)
+                        .filter(
+                            LongitudinalCycle.student_id == cycle.student_id,
+                            RoundItemAssignment.question_id == qid,
+                        )
+                        .scalar()
+                        or 0
+                    )
+
+                    assignment = RoundItemAssignment(
+                        round_record_id=rec.id,
+                        question_id=mcq.id,
+                        question_version=q_ver,
+                        content_snapshot_json=snapshot,
+                        scoring_version="v1_binary",
+                        item_order=idx,
+                        prior_exposure_count=int(prior_exp),
+                        assigned_at=now,
+                        hint_used=False,
+                        exposure_metadata_json={
+                            "selection_policy": "EXPLICIT_CALLER_IDS",
+                            "language_provenance": "UNVERIFIED_NO_ITEM_LANGUAGE_COLUMN",
+                        },
+                        is_locked=False,
+                    )
+                    db.add(assignment)
+                    created_items.append(assignment)
 
         rec.lifecycle_state = RoundLifecycleState.IN_PROGRESS.value
         rec.started_at = rec.started_at or now

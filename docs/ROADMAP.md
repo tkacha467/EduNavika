@@ -9,7 +9,8 @@
 | **D (Done — Git Approval Gate)** | Secure Git checkpoint, automated CI/CD and quality gates | C | `PyJWT` migration (`0` `pip-audit` CVEs), `pyproject.toml` Ruff, `.github/workflows/ci.yml`, Playwright E2E pass, secret audit clean; checkpoint plan at Git approval gate |
 | **E.1 (Done)** | Five-round scientific protocol, domain model, state machine & telemetry design | C, D | Authoritative spec in `RESEARCH_SPEC_FIVE_ROUND_AND_FORGETTING_ML.md`, leakage audit & 21 acceptance test definitions |
 | **E.2 (Done)** | Longitudinal persistence schema (`c9d0e1f2a3b4`), state machine & domain service | E.1 | 6 ORM/Alembic tables, missed-R4 follow-up policy, pseudonym/consent contract, `10` acceptance tests & `641 passed` |
-| **E.3–E.5** | Longitudinal APIs/item selector, student UI & pilot readiness | E.2 | `/api/v1/longitudinal/*`, disjoint item selector, UI workflow & independent readiness review |
+| **E.3 (Done)** | Longitudinal APIs, `STRICT_RESEARCH`/`LEARNING_PRACTICE` item selection & telemetry | E.2 | `/api/v1/longitudinal/*`, `LongitudinalQuestionSelector`, `EventRecorderService` integration, `648 passed` |
+| **E.4–E.5** | Student longitudinal UI, scheduling & independent pilot readiness review | E.3 | Compact `StudentViews.ts` checkpoints UI, reminder schedule & readiness gate |
 | **F** | Research dataset construction and leakage-free feature engineering | E | Pseudonymized longitudinal dataset builder + `PointInTimeFeatureExtractor` + `TargetValidityAuditor` checks |
 | **G** | Learning-rate estimation and calibrated forgetting prediction | F | Calibrated ML forgetting models outperforming heuristic baselines under `GroupKFold` |
 | **H** | Personalized revision recommendations and knowledge analytics | G | Calibrated revision scheduling & student analytics backed by validated retention signals |

@@ -107,6 +107,19 @@ class EventRecorderService:
                     hint_used=hint_used,
                 )
 
+                # 3. Auto-record InterventionExposure for active longitudinal cycle (idempotent)
+                if "longitudinal_cycle_id" not in meta:
+                    db.flush()
+                    EventRecorderService._record_active_cycle_intervention(
+                        db=db,
+                        event=event,
+                        student_id=effective_student_id,
+                        topic_id=topic_id,
+                        event_type=event_type,
+                        timestamp=timestamp,
+                        hint_used=hint_used,
+                    )
+
                 if auto_commit:
                     db.commit()
                     db.refresh(event)
@@ -202,3 +215,62 @@ class EventRecorderService:
                 perf.mastery_state = "NOVICE"
 
         return perf
+
+    @staticmethod
+    def _record_active_cycle_intervention(
+        db: Session,
+        *,
+        event: LearningEvent,
+        student_id: str,
+        topic_id: str,
+        event_type: EventType,
+        timestamp: datetime,
+        hint_used: bool,
+    ) -> None:
+        """Link an atomic LearningEvent to any active LongitudinalCycle via InterventionExposure."""
+        from backend.app.domain.longitudinal.state_machine import InterventionType, ensure_utc
+        from backend.app.models.longitudinal_models import InterventionExposure, LongitudinalCycle
+
+        active_cycle = (
+            db.query(LongitudinalCycle)
+            .filter(LongitudinalCycle.active_lock_key == f"{student_id}:{topic_id}")
+            .first()
+        )
+        if not active_cycle:
+            return
+
+        if event_type == EventType.PRACTICE:
+            itype = (
+                InterventionType.GUIDED_PRACTICE.value
+                if (hint_used or active_cycle.current_round == 2)
+                else InterventionType.INDEPENDENT_PRACTICE.value
+            )
+        elif event_type == EventType.REVISION:
+            itype = InterventionType.REVISION_ACTIVITY.value
+        elif event_type == EventType.LEARN:
+            itype = InterventionType.EXPLANATION_EXPOSURE.value
+        elif event_type == EventType.REVIEW:
+            itype = InterventionType.ASSESSMENT_FEEDBACK.value
+        else:
+            itype = InterventionType.INDEPENDENT_PRACTICE.value
+
+        dedup_key = f"{active_cycle.id}:{itype}:event_recorder:{event.id}"[:160]
+        exists = db.query(InterventionExposure).filter(InterventionExposure.dedup_key == dedup_key).first()
+        if exists:
+            return
+
+        db.add(
+            InterventionExposure(
+                cycle_id=active_cycle.id,
+                student_id=student_id,
+                topic_id=topic_id,
+                intervention_type=itype,
+                occurred_at=ensure_utc(timestamp),
+                learning_event_id=event.id,
+                source_system="event_recorder",
+                source_reference_id=event.id,
+                dedup_key=dedup_key,
+                exposure_details_json={"event_type": event_type.value, "hint_used": hint_used},
+            )
+        )
+        db.flush()

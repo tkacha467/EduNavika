@@ -230,13 +230,8 @@ Because EduNavika serves school students (including minors):
 
 ## 12. Proposed API Contracts & Minimal Frontend Integration
 
-### 12.1 Minimal API Surface (`/api/v1/longitudinal/*` — Deferred to Phase E.3)
-- `POST /api/v1/longitudinal/cycles` — Create or resume active cycle for `(student_id, topic_id)` (checks ownership + curriculum eligibility; idempotent).
-- `GET /api/v1/longitudinal/cycles/{cycle_id}` — Retrieve cycle state, round availability windows, and descriptive completed scores.
-- `POST /api/v1/longitudinal/cycles/{cycle_id}/rounds/{round_number}/start` — Start eligible round (`409` if out-of-order or before `available_at`; creates immutable `RoundItemAssignment` without exposing `correct_option`).
-- `POST /api/v1/longitudinal/cycles/{cycle_id}/rounds/{round_number}/save` — Save in-progress item response (supports restart recovery).
-- `POST /api/v1/longitudinal/cycles/{cycle_id}/rounds/{round_number}/submit` — Grade & lock round (`idempotency_key`, row lock, emits `LearningEvent`, returns descriptive score).
-- `GET /api/v1/longitudinal/schedule` — Return student's upcoming R4/R5 availability windows (`AVAILABLE` / `AWAITING_DELAYED_ASSESSMENT`).
+### 12.1 Minimal API Surface (`/api/v1/longitudinal/*` — Implemented in Phase E.3)
+- `POST /api/v1/longitudinal/cycles`, `GET /api/v1/longitudinal/cycles/{cycle_id}`, `GET /api/v1/longitudinal/cycles/{cycle_id}/readiness`, `POST .../rounds/{round_number}/start`, `POST .../save`, `POST .../rounds/2/complete-practice`, `POST .../submit`, `GET /api/v1/longitudinal/schedule`, and `POST .../withdraw` with ownership, curriculum RBAC, `idempotency_key`, `409` state-conflict enforcement, `STRICT_RESEARCH`/`LEARNING_PRACTICE` item selection (`LongitudinalQuestionSelector`), automatic `EventRecorderService` intervention tracking, and zero answer exposure prior to submission.
 
 ### 12.2 Minimal Frontend Workflow (Deferred to Phase E.4)
 - Integrate a compact "Longitudinal Checkpoints" card inside existing `StudentViews.ts` (`studentDashboard` / `studentAssessments` / `studentRevision`) showing: current round (`R1..R5`), plain-language purpose, exact unlock countdown (`available_at`), descriptive completed scores, and an explicit notice that ML forgetting predictions remain unavailable until Phase G validation.

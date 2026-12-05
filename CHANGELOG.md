@@ -2,6 +2,13 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase E.3 Longitudinal APIs, Question Selection & Telemetry Integration
+### APIs, Selection Policies & Telemetry
+- Added `/api/v1/longitudinal/*` router (`backend/app/api/v1/endpoints/longitudinal.py`) and Pydantic v2 contracts (`backend/app/schemas/longitudinal.py`) enforcing authentication, student ownership, curriculum boundaries, idempotency, server UTC timing, and zero answer-key leakage.
+- Implemented `LongitudinalQuestionSelector` (`backend/app/services/longitudinal_question_selector.py`) supporting `STRICT_RESEARCH` (pre-enrollment unseen capacity gate, disjoint item selection, R2 reserved-item protection, zero competitive-question mixing) and `LEARNING_PRACTICE` (tracked repeated-item fallback marked non-research-eligible), plus explicit `language_provenance = "UNVERIFIED_NO_ITEM_LANGUAGE_COLUMN"`.
+- Integrated `EventRecorderService.record_event` (`backend/app/services/event_recorder.py`) to idempotently record active-cycle `InterventionExposure` rows and updated `LongitudinalAssessmentService.refresh_cycle_expirations` so interrupted/partially-viewed expired R4 rounds record `r4_retrieval_occurred = True` + `R4_EXPIRED_AFTER_PARTIAL_EXPOSURE`.
+- Added Batch 1–3 test suites (`test_phase_e3_batch1_api.py`, `test_phase_e3_batch2_selection.py`, `test_phase_e3_batch3_telemetry.py`, `7/7` passing).
+
 ## [Unreleased] — Phase E.2 Longitudinal Assessment Persistence & State Machine
 ### Persistence, Domain Contracts & Validation
 - Added `backend/app/models/longitudinal_models.py` and Alembic migration `c9d0e1f2a3b4` (`down_revision = b8c9d0e1f2a3`) creating `assessment_protocols`, `longitudinal_cycles`, `longitudinal_round_records`, `round_item_assignments`, `intervention_exposures`, and `research_pseudonyms` (`38` ORM tables total).

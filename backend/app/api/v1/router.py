@@ -15,12 +15,16 @@ from backend.app.api.v1.endpoints import (
     auth,
     retrieval,
     competitive,
+    longitudinal,
 )
 
 api_router = APIRouter()
 
 # Competitive Examination & Assessment Engine
 api_router.include_router(competitive.router)
+
+# Longitudinal Five-Round Assessment Engine (Phase E.3)
+api_router.include_router(longitudinal.router)
 
 # Curriculum Retrieval
 api_router.include_router(retrieval.router, tags=["Curriculum Retrieval"])
