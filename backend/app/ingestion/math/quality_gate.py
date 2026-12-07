@@ -31,6 +31,9 @@ class MathQualityGate:
         re.compile(r'[\u2212\u221a\u2248\u2260\u2264\u2265]'), # Math Unicode symbols often isolated
         re.compile(r'\b[a-zA-Z]_\d+\b'),                      # Extracted raw LaTeX subscript
         re.compile(r'\b[a-zA-Z]\^\d+\b'),                      # Extracted raw LaTeX power
+        re.compile(r'=\s*[+\-*/×÷]'),                          # Collapsed operator after '=' (e.g. 'at= +')
+        re.compile(r'[\uf8e0-\uf8ff\u0275\u02c6]'),             # Garbled PUA or vector hat glyphs from CFF Type1 fonts
+        re.compile(r'\b\d+\s+\d+\s+[a-zA-Z]\b'),               # Collapsed leading fraction/subscript digits
     ]
 
     def analyze(self, text: str) -> Dict[str, Any]:
@@ -81,10 +84,12 @@ class MathQualityGate:
             reasons.append(f"corruption_patterns_hit_{corruption_hits}")
 
         is_math_heavy = math_score >= 0.35
-        needs_recovery = math_score >= 0.45 or (is_math_heavy and corruption_hits > 0)
+        has_corruption = corruption_hits > 0
+        needs_recovery = math_score >= 0.45 or has_corruption
 
         return {
             "is_math_heavy": is_math_heavy,
+            "has_corruption": has_corruption,
             "needs_recovery": needs_recovery,
             "math_score": round(min(math_score, 1.0), 3),
             "reasons": reasons,

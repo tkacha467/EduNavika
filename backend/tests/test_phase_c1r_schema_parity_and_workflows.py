@@ -59,7 +59,7 @@ def test_c1r_01_single_head_and_fresh_schema_matches_orm(monkeypatch):
     cfg = Config(ALEMBIC_INI)
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["d0e1f2a3b4c5"]
+    assert heads == ["f2a3b4c5d6e7"]
 
     db_path = _new_temp_db()
     try:
@@ -70,7 +70,7 @@ def test_c1r_01_single_head_and_fresh_schema_matches_orm(monkeypatch):
 
         conn = sqlite3.connect(db_path)
         c = conn.cursor()
-        assert c.execute("SELECT version_num FROM alembic_version").fetchall() == [("d0e1f2a3b4c5",)]
+        assert c.execute("SELECT version_num FROM alembic_version").fetchall() == [("f2a3b4c5d6e7",)]
         assert c.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         c.execute("PRAGMA foreign_keys = ON")
         assert c.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -117,7 +117,7 @@ def test_c1r_02_historical_clone_preserves_learning_quests_and_roles(monkeypatch
         command.upgrade(acfg, "head")
 
         post_conn = sqlite3.connect(db_path)
-        assert post_conn.execute("SELECT version_num FROM alembic_version").fetchall() == [("d0e1f2a3b4c5",)]
+        assert post_conn.execute("SELECT version_num FROM alembic_version").fetchall() == [("f2a3b4c5d6e7",)]
         assert post_conn.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert post_conn.execute("PRAGMA foreign_key_check").fetchall() == []
         post_quests = post_conn.execute(

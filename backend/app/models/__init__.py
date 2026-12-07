@@ -73,6 +73,12 @@ from backend.app.models.longitudinal_models import (
     InterventionExposure,
     ResearchPseudonym,
 )
+from backend.app.models.textbook_models import (
+    TextbookVolume,
+    TextbookPageRecord,
+    CurriculumConcept,
+    TextbookRegionRecord,
+)
 
 __all__ = [
     "Base",
@@ -129,5 +135,9 @@ __all__ = [
     "RoundItemAssignment",
     "InterventionExposure",
     "ResearchPseudonym",
+    "TextbookVolume",
+    "TextbookPageRecord",
+    "CurriculumConcept",
+    "TextbookRegionRecord",
 ]
 

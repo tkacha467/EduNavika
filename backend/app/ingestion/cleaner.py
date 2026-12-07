@@ -23,7 +23,8 @@ class DeterministicCleaner:
         self.suppress_headers_footers = suppress_headers_footers
         # Default header/footer heuristic patterns in GSEB textbooks
         self.header_patterns = header_patterns or [
-            r"^(?:SCIENCE|MATHEMATICS|SOCIAL SCIENCE|ENGLISH|PHYSICS|CHEMISTRY|BIOLOGY)\s*$",
+            r"^(?:SCIENCE|MATHEMATICS|SOCIAL SCIENCE|ENGLISH|PHYSICS|CHEMISTRY|BIOLOGY)\s*\d*\s*$",
+            r"^\d+\s*(?:SCIENCE|MATHEMATICS|SOCIAL SCIENCE|ENGLISH|PHYSICS|CHEMISTRY|BIOLOGY)\s*$",
             r"^(?:STANDARD|STD\.?)\s*(?:9|10|11|12|IX|X|XI|XII)\b.*$",
         ]
         self.footer_patterns = footer_patterns or [
@@ -67,6 +68,12 @@ class DeterministicCleaner:
         removed_footer = None
 
         if self.suppress_headers_footers:
+            # Strip printer crop marks (e.g. "C K" at top of NCERT/GSEB pages)
+            while lines and re.match(r"^C\s*K$", lines[0], re.IGNORECASE):
+                lines.pop(0)
+            while lines and re.match(r"^C\s*K$", lines[-1], re.IGNORECASE):
+                lines.pop()
+
             # Check if first line matches known header pattern or is very short book title
             if lines:
                 first_line = lines[0]
@@ -116,16 +123,37 @@ class DeterministicCleaner:
 
         return cleaned_text, removed_header, removed_footer
 
+    @staticmethod
+    def _infer_printed_page_number(
+        existing: Optional[int],
+        removed_header: Optional[str],
+        removed_footer: Optional[str],
+    ) -> Optional[int]:
+        if existing is not None:
+            return existing
+        for candidate in (removed_header, removed_footer):
+            if not candidate:
+                continue
+            m = re.search(r"(\d{1,4})\s*$", candidate.strip()) or re.match(r"^\s*(\d{1,4})\b", candidate.strip())
+            if m:
+                val = int(m.group(1))
+                if 1 <= val <= 1000:
+                    return val
+        return None
+
     def clean_page(self, page: ExtractedPage) -> CleanedPage:
         """
         Cleans an ExtractedPage into a CleanedPage while keeping raw data untouched.
         """
         cleaned_text, removed_header, removed_footer = self.clean_text(page.raw_text)
+        printed_page = self._infer_printed_page_number(
+            page.printed_page_number, removed_header, removed_footer
+        )
 
         return CleanedPage(
             document_id=page.document_id,
             pdf_page_number=page.pdf_page_number,
-            printed_page_number=page.printed_page_number,
+            printed_page_number=printed_page,
             cleaned_text=cleaned_text,
             quality_status=page.quality_status,
             removed_header=removed_header,

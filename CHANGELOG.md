@@ -2,6 +2,13 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phases CE.2 & CE.2R Scientific Textbook Understanding, Region Recovery & Quality Verification
+### Extraction Repairs, Versioned Textbook Schema & Downstream Safety
+- Added `fonttools>=4.50.0,<5.0.0` to `requirements.txt` (eliminating `pypdf` CFF Type1 font warnings) and repaired `DeterministicCleaner` (crop-mark stripping, running header suppression, printed page inference), `StructureParser` (NCERT spaced `C H A P T E R` TOC, multi-line titles, `EXERCISES` boundary), and `MathQualityGate` (`has_corruption` + NCERT collapsed-operator/PUA/vector-hat patterns).
+- Added `backend/app/models/textbook_models.py` and Alembic migrations `e1f2a3b4c5d6` (`textbook_volumes`, `textbook_pages`, `curriculum_concepts`) and `f2a3b4c5d6e7` (`textbook_regions`), preserving all existing Grade 10 / GSEB data.
+- Implemented idempotent `TextbookPilotIngestor` (`backend/app/ingestion/textbook_pilot_service.py`) and resumable `ScientificRecoveryService` (`backend/app/ingestion/scientific_recovery_service.py`) combining spatial coordinate reconstruction, `CanonicalLaTeXNormalizer`, and local CPU `RapidOCR`, while quarantining `196` 2D stacked-math/PUA-glyph regions (`QUARANTINED`) from safe retrieval and question generation.
+- Added `test_phase_ce2_batch1_extraction.py`, `test_phase_ce2_batch2_batch3_pilot.py`, and `test_phase_ce2r_recovery_and_safety.py`.
+
 ## [Unreleased] — Phase F Research Dataset Engineering, Target Validation & Leakage-Free Feature Extraction
 ### Longitudinal Dataset Contracts, Point-in-Time Pipeline & Partition Validation
 - Added `backend/app/domain/prediction/longitudinal_contracts.py` (`DATASET_SCHEMA_VERSION = "1.0.0"`, `FEATURE_SPEC_VERSION = "1.0.0"`, `TARGET_DEFINITION_VERSION = "v1.0-r4-recall-failure"`) strictly separating `MODEL_FEATURE_COLUMNS`, `LongitudinalTargetSet`, `LongitudinalResearchMetadata`, `LongitudinalGovernanceInfo`, and `LongitudinalGroupingIds`.
