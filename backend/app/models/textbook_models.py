@@ -42,6 +42,7 @@ class TextbookVolume(BaseModelMixin, Base):
     local_file_path = Column(String(500), nullable=True)
     document_sha256 = Column(String(64), nullable=False, index=True)
     page_count = Column(Integer, nullable=False)
+    publication_stage = Column(String(40), nullable=False, default="EXTRACTED")
     is_active = Column(Boolean, default=True, nullable=False)
 
     subject = relationship("Subject")

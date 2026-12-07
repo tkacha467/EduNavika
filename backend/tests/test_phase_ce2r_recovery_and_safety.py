@@ -174,7 +174,7 @@ def test_bounded_resumable_107_page_recovery_and_safe_retrieval(db_session):
         db_session, textbook_id=tb_id, include_quarantined=False
     )
     full_corpus = ScientificRecoveryService.build_safe_retrieval_corpus(
-        db_session, textbook_id=tb_id, include_quarantined=True
+        db_session, textbook_id=tb_id, include_quarantined=True, reviewer_authorized=True
     )
     assert len(full_corpus) > len(safe_corpus)
     assert all(

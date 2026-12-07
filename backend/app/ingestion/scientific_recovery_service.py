@@ -17,6 +17,14 @@ import uuid
 import pymupdf
 from sqlalchemy.orm import Session
 
+from backend.app.ingestion.content_eligibility import (
+    ContentEligibilityPolicy,
+    ContentUsagePurpose,
+)
+from backend.app.ingestion.math.formula_recognizer import (
+    FormulaRecognitionProvider,
+    RapidLaTeXOCRProvider,
+)
 from backend.app.ingestion.math.normalizer import CanonicalLaTeXNormalizer
 from backend.app.ingestion.math.quality_gate import MathQualityGate
 from backend.app.ingestion.math.region_detector import MathRegionDetector
@@ -79,22 +87,21 @@ class ScientificRecoveryService:
     PROCESSING_VERSION = "ce2r-v1.0"
 
     @staticmethod
-    def is_region_eligible_for_question_generation(region: TextbookRegionRecord) -> bool:
+    def is_region_eligible_for_question_generation(
+        region: TextbookRegionRecord,
+        *,
+        purpose: ContentUsagePurpose = ContentUsagePurpose.QUESTION_GENERATION_SOURCE,
+        reviewer_authorized: bool = False,
+    ) -> bool:
         """
         Strict gate: quarantined, failed, recovered-unverified, and unreviewed
-        diagrams/graphs must never enter automatic question generation.
+        diagrams/graphs/math must never enter automatic question generation.
         """
-        if region.processing_status in (
-            RegionProcessingStatus.QUARANTINED,
-            RegionProcessingStatus.FAILED,
-            RegionProcessingStatus.RECOVERED_UNVERIFIED,
-        ):
-            return False
-        if region.region_type in (RegionType.DIAGRAM, RegionType.GRAPH):
-            return region.processing_status == RegionProcessingStatus.HUMAN_REVIEWED
-        return region.processing_status in (
-            RegionProcessingStatus.AUTOMATICALLY_VALIDATED,
-            RegionProcessingStatus.HUMAN_REVIEWED,
+        return ContentEligibilityPolicy.check_region_eligibility(
+            region_type=region.region_type,
+            processing_status=region.processing_status,
+            purpose=purpose,
+            reviewer_authorized=reviewer_authorized,
         )
 
     @staticmethod
@@ -103,15 +110,26 @@ class ScientificRecoveryService:
         *,
         textbook_id: str,
         include_quarantined: bool = False,
+        purpose: Optional[ContentUsagePurpose] = None,
+        reviewer_authorized: bool = False,
     ) -> List[Dict[str, Any]]:
         """
         Returns retrieval-ready text entries with full edition/page/region provenance.
-        By default excludes QUARANTINED and FAILED regions so fallback retrieval
-        cannot silently bypass quality restrictions.
+        Enforces ContentEligibilityPolicy so quarantined, unverified math/OCR, blank,
+        and raw-page fallbacks cannot bypass region restrictions.
         """
+        effective_purpose = purpose or (
+            ContentUsagePurpose.INTERNAL_ACADEMIC_REVIEW
+            if include_quarantined
+            else ContentUsagePurpose.STUDENT_LEARNING_RETRIEVAL
+        )
+        if effective_purpose == ContentUsagePurpose.INTERNAL_ACADEMIC_REVIEW and not reviewer_authorized:
+            raise PermissionError("Reviewer/admin authorization required for internal academic review corpus.")
+
         tb = db.query(TextbookVolume).filter(TextbookVolume.id == textbook_id).first()
         if not tb:
             return []
+        tb_stage = getattr(tb, "publication_stage", None)
         pages = (
             db.query(TextbookPageRecord)
             .filter(TextbookPageRecord.textbook_id == textbook_id)
@@ -130,12 +148,21 @@ class ScientificRecoveryService:
         docs: List[Dict[str, Any]] = []
         for p in pages:
             p_regions = regions_by_page.get(p.id, [])
+            is_blank_page = p.page_classification == "BLANK" or p.verification_status in (
+                "BLANK",
+                "BLANK_OR_NON_SUBSTANTIVE",
+            )
             if p_regions:
                 for reg in p_regions:
-                    if not include_quarantined and reg.processing_status in (
-                        RegionProcessingStatus.QUARANTINED,
-                        RegionProcessingStatus.FAILED,
-                    ):
+                    eligible = ContentEligibilityPolicy.check_region_eligibility(
+                        region_type=reg.region_type,
+                        processing_status=reg.processing_status,
+                        purpose=effective_purpose,
+                        reviewer_authorized=reviewer_authorized,
+                        textbook_stage=tb_stage,
+                        is_blank=is_blank_page,
+                    )
+                    if not eligible:
                         continue
                     text = reg.recovered_representation or reg.original_representation
                     if text and text.strip():
@@ -145,28 +172,48 @@ class ScientificRecoveryService:
                                 "metadata": {
                                     "textbook_id": tb.id,
                                     "edition": tb.edition,
+                                    "textbook_stage": tb_stage,
                                     "pdf_page_number": p.pdf_page_number,
                                     "printed_page_number": p.printed_page_number,
                                     "chapter_id": p.chapter_id,
                                     "region_id": reg.id,
                                     "region_type": reg.region_type,
                                     "processing_status": reg.processing_status,
+                                    "page_verification_status": p.verification_status,
+                                    "usage_purpose": effective_purpose.value,
+                                    "eligibility_policy_version": ContentEligibilityPolicy.POLICY_VERSION,
                                 },
                             }
                         )
-            elif p.verification_status == "EXTRACTED_NO_CORRUPTION_DETECTED" and p.cleaned_text.strip():
+            elif (
+                not is_blank_page
+                and p.verification_status == "EXTRACTED_NO_CORRUPTION_DETECTED"
+                and p.cleaned_text.strip()
+                and ContentEligibilityPolicy.check_region_eligibility(
+                    region_type=RegionType.DIAGRAM if p.has_diagrams else RegionType.TEXT,
+                    processing_status=RegionProcessingStatus.EXTRACTED,
+                    purpose=effective_purpose,
+                    reviewer_authorized=reviewer_authorized,
+                    textbook_stage=tb_stage,
+                    is_blank=False,
+                )
+            ):
                 docs.append(
                     {
                         "text": p.cleaned_text,
                         "metadata": {
                             "textbook_id": tb.id,
                             "edition": tb.edition,
+                            "textbook_stage": tb_stage,
                             "pdf_page_number": p.pdf_page_number,
                             "printed_page_number": p.printed_page_number,
                             "chapter_id": p.chapter_id,
                             "region_id": None,
                             "region_type": RegionType.TEXT,
                             "processing_status": RegionProcessingStatus.EXTRACTED,
+                            "page_verification_status": p.verification_status,
+                            "usage_purpose": effective_purpose.value,
+                            "eligibility_policy_version": ContentEligibilityPolicy.POLICY_VERSION,
                         },
                     }
                 )
@@ -388,4 +435,91 @@ class ScientificRecoveryService:
             "remaining_pending_pages": max(0, remaining),
             "region_status_counts": dict(status_counts),
             "region_type_counts": dict(type_counts),
+        }
+
+    @classmethod
+    def recover_quarantined_sample(
+        cls,
+        db: Session,
+        *,
+        textbook_id: str,
+        pdf_path: Path,
+        sample_limit: int = 12,
+        provider: Optional[FormulaRecognitionProvider] = None,
+    ) -> Dict[str, Any]:
+        """
+        Bounded 2D formula recognition on a sample of QUARANTINED regions.
+        Preserves original_representation; promotes to RECOVERED_UNVERIFIED only
+        when non-empty LaTeX is produced without PUA/corrupted glyphs.
+        """
+        quarantined = (
+            db.query(TextbookRegionRecord)
+            .filter(
+                TextbookRegionRecord.textbook_id == textbook_id,
+                TextbookRegionRecord.processing_status == RegionProcessingStatus.QUARANTINED,
+                TextbookRegionRecord.bbox_json.isnot(None),
+            )
+            .order_by(TextbookRegionRecord.pdf_page_number.asc(), TextbookRegionRecord.region_index.asc())
+            .limit(sample_limit)
+            .all()
+        )
+        if not quarantined:
+            return {"sampled": 0, "promoted_to_recovered_unverified": 0, "remained_quarantined": 0, "details": []}
+
+        rec_provider = provider or RapidLaTeXOCRProvider()
+        doc = pymupdf.open(str(pdf_path))
+        promoted = 0
+        remained = 0
+        details: List[Dict[str, Any]] = []
+
+        for reg in quarantined:
+            bbox = tuple(reg.bbox_json)
+            pix = doc[reg.pdf_page_number - 1].get_pixmap(clip=pymupdf.Rect(bbox), dpi=200)
+            res = rec_provider.recognize_image_bytes(
+                pix.tobytes("png"),
+                source_document_id=textbook_id,
+                pdf_page_number=reg.pdf_page_number,
+                bbox=bbox,
+            )
+            latex_txt = res.recognized_latex or ""
+            # Reject obviously malformed / PUA / empty / single-token noise
+            is_plausible = bool(
+                latex_txt
+                and len(latex_txt) >= 3
+                and not _PUA_OR_GARBLED_RE.search(latex_txt)
+                and res.verification_status != RegionProcessingStatus.FAILED
+            )
+            if is_plausible:
+                reg.recovery_method = f"{res.provider_name}:{res.model_version}"
+                reg.recovered_representation = latex_txt
+                reg.processing_status = RegionProcessingStatus.RECOVERED_UNVERIFIED
+                reg.error_reason = None
+                reg.verification_evidence_json = {
+                    **(reg.verification_evidence_json or {}),
+                    "formula_ocr_duration_s": res.processing_duration_s,
+                    "provider": res.provider_name,
+                    "model_version": res.model_version,
+                }
+                promoted += 1
+            else:
+                reg.error_reason = res.error_reason or "FORMULA_OCR_UNRESOLVED_KEPT_QUARANTINED"
+                remained += 1
+
+            details.append(
+                {
+                    "region_id": reg.id,
+                    "pdf_page_number": reg.pdf_page_number,
+                    "status": reg.processing_status,
+                    "duration_s": res.processing_duration_s,
+                    "recognized_latex": latex_txt[:120],
+                }
+            )
+
+        doc.close()
+        db.commit()
+        return {
+            "sampled": len(quarantined),
+            "promoted_to_recovered_unverified": promoted,
+            "remained_quarantined": remained,
+            "details": details,
         }

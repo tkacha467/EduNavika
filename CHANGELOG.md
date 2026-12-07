@@ -2,6 +2,12 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase CE.3A Specialized Mathematical Recognition & Controlled Curriculum Staging
+### Retrieval Safety, 2D Formula Recognition & Staging Contracts
+- Added centralized `ContentEligibilityPolicy` (`backend/app/ingestion/content_eligibility.py`) enforcing `INTERNAL_ACADEMIC_REVIEW` (requires explicit reviewer auth), `STUDENT_LEARNING_RETRIEVAL` (excludes `RECOVERED_UNVERIFIED`, `QUARANTINED`, `FAILED`, `BLANK`, and unreviewed diagrams), `QUESTION_GENERATION_SOURCE`, and `FORMAL_RESEARCH_ASSESSMENT`, wired into `ScientificRecoveryService` and `RetrievalService` (preventing cached BM25/FAISS bypass).
+- Added provider-independent `FormulaRecognitionProvider` and `RapidLaTeXOCRProvider` (`backend/app/ingestion/math/formula_recognizer.py`, MIT ONNX CPU via `rapid_latex_ocr>=0.0.9`), plus `60`-region benchmark and bounded `6`-region quarantined 2D recovery (`6/6` promoted to `RECOVERED_UNVERIFIED`, never auto-verified).
+- Added `publication_stage` lifecycle column to `TextbookVolume` (Alembic migration `g3b4c5d6e7f8`), `BatchIngestionCoordinator` (`backend/app/ingestion/batch_staging_service.py`), `13`-textbook staging manifest, `Std-11_Maths_EnglishMedium.pdf` (`376` pages) controlled staging test, and dependency/IP license inventory.
+
 ## [Unreleased] — Phases CE.2 & CE.2R Scientific Textbook Understanding, Region Recovery & Quality Verification
 ### Extraction Repairs, Versioned Textbook Schema & Downstream Safety
 - Added `fonttools>=4.50.0,<5.0.0` to `requirements.txt` (eliminating `pypdf` CFF Type1 font warnings) and repaired `DeterministicCleaner` (crop-mark stripping, running header suppression, printed page inference), `StructureParser` (NCERT spaced `C H A P T E R` TOC, multi-line titles, `EXERCISES` boundary), and `MathQualityGate` (`has_corruption` + NCERT collapsed-operator/PUA/vector-hat patterns).

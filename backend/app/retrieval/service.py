@@ -1,6 +1,10 @@
 from typing import List, Dict, Any, Optional
 from pydantic import BaseModel
-from backend.app.retrieval.hybrid import HybridRetriever
+from backend.app.ingestion.content_eligibility import (
+    ContentEligibilityPolicy,
+    ContentUsagePurpose,
+)
+from backend.app.retrieval.hybrid import HybridRetriever  # noqa: F401
 
 class RetrievalResult(BaseModel):
     chunk_id: str
@@ -23,20 +27,33 @@ class RetrievalService:
         """
         self.retriever = retriever
 
-    def retrieve(self, query: str, filters: Optional[Dict[str, Any]] = None, top_k: int = 5) -> List[RetrievalResult]:
+    def retrieve(
+        self,
+        query: str,
+        filters: Optional[Dict[str, Any]] = None,
+        top_k: int = 5,
+        purpose: Optional[ContentUsagePurpose] = None,
+        reviewer_authorized: bool = False,
+    ) -> List[RetrievalResult]:
         """
-        Retrieve relevant chunks based on a query and optional filters.
+        Retrieve relevant chunks based on a query, optional filters, and optional
+        purpose-specific ContentEligibilityPolicy enforcement.
         """
-        raw_results = self.retriever.search(query, top_k=top_k, filters=filters)
-        
+        fetch_k = top_k * 3 if purpose is not None else top_k
+        raw_results = self.retriever.search(query, top_k=fetch_k, filters=filters)
+
         results = []
-        for rank, res in enumerate(raw_results, start=1):
+        for res in raw_results:
             meta = res.get("metadata", {})
-            
+            if purpose is not None and not ContentEligibilityPolicy.is_metadata_eligible(
+                meta, purpose, reviewer_authorized=reviewer_authorized
+            ):
+                continue
+
             result = RetrievalResult(
-                chunk_id=res["chunk_id"],
+                chunk_id=res.get("chunk_id") or meta.get("region_id") or f"doc_{len(results)}",
                 score=res["score"],
-                rank=rank,
+                rank=len(results) + 1,
                 content=meta.get("content", ""),
                 standard=meta.get("standard"),
                 subject=meta.get("subject"),
@@ -45,8 +62,10 @@ class RetrievalService:
                 source_document=meta.get("source_document"),
                 source_page=meta.get("source_page"),
                 source_reference=meta.get("source_reference"),
-                retrieval_method=res.get("retrieval_method", "hybrid")
+                retrieval_method=res.get("retrieval_method", "hybrid"),
             )
             results.append(result)
-            
+            if len(results) >= top_k:
+                break
+
         return results

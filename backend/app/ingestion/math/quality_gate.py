@@ -44,6 +44,7 @@ class MathQualityGate:
         if not text or len(text.strip()) < 5:
             return {
                 "is_math_heavy": False,
+                "has_corruption": False,
                 "needs_recovery": False,
                 "math_score": 0.0,
                 "reasons": ["empty_or_too_short"],

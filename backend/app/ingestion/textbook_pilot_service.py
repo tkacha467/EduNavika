@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.domain.enums import ContentType
 from backend.app.ingestion.cleaner import DeterministicCleaner
+from backend.app.ingestion.content_eligibility import TextbookLifecycleStage
 from backend.app.ingestion.math.quality_gate import MathQualityGate
 from backend.app.ingestion.pdf_extractor import PDFExtractor
 from backend.app.ingestion.schemas import CleanedPage, PageQualityStatus
@@ -263,6 +264,11 @@ class TextbookPilotIngestor:
                         )
 
         db.flush()
+        tb.publication_stage = (
+            TextbookLifecycleStage.QUALITY_ASSESSED.value
+            if status_counts.get("NEEDS_MATH_REVIEW", 0) + status_counts.get("NEEDS_OCR", 0) > 0
+            else TextbookLifecycleStage.STAGED_FOR_REVIEW.value
+        )
 
         # Idempotent CurriculumConcept creation per Topic
         concepts_created = 0
@@ -295,6 +301,7 @@ class TextbookPilotIngestor:
         db.commit()
         return {
             "textbook_id": tb.id,
+            "publication_stage": tb.publication_stage,
             "document_sha256": doc_sha,
             "total_pages_processed": len(pages),
             "chapters_reconciled": len(chapter_by_num),
