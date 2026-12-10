@@ -290,7 +290,13 @@ class StructureParser:
         # If TOC chapters were found, sort by chapter number and align page ranges
         if chapters:
             chapters.sort(key=lambda c: c.chapter_number)
-            self._align_toc_chapters_to_pdf_pages(chapters, early_pages, back_matter_printed_page=back_matter_printed_page)
+            last_toc_pdf_page = max((early_pages[idx].pdf_page_number for idx in toc_page_indices), default=0)
+            self._align_toc_chapters_to_pdf_pages(
+                chapters,
+                early_pages,
+                back_matter_printed_page=back_matter_printed_page,
+                min_content_pdf_page=last_toc_pdf_page + 1,
+            )
 
         return chapters
 
@@ -299,49 +305,68 @@ class StructureParser:
         chapters: List[ChapterCandidate],
         pages: List[CleanedPage],
         back_matter_printed_page: Optional[int] = None,
+        min_content_pdf_page: int = 2,
     ):
         """
-        Calibrates TOC printed page numbers to physical PDF page numbers by detecting
-        where the first chapter actually appears, then offsets subsequent chapters.
+        Calibrates TOC printed page numbers to physical PDF page numbers using:
+        1. Multi-anchor consensus between printed_page_number and pdf_page_number on body pages.
+        2. Multi-chapter heading/title matching in top lines across all TOC chapters.
+        Rejects impossible negative or pre-TOC offsets.
         """
         if not chapters:
             return
 
-        first_ch = chapters[0]
-        # Search for first chapter heading/title in early pages beyond TOC (pages 5 to 40)
-        detected_offset = 0
-        search_words = [w.lower() for w in first_ch.chapter_title.split() if len(w) > 3]
+        candidate_offsets: List[int] = []
 
+        # Signal 1: direct printed_page_number vs pdf_page_number on body pages
         for p in pages:
-            if 5 < p.pdf_page_number <= 45 and p.cleaned_text:
-                p_text_lower = p.cleaned_text.lower()
-                if "contents" in p_text_lower[:200]:
-                    continue
-                has_ch_hdr = bool(re.search(r"\bchapter\s+(?:1|one)\b", p_text_lower[:200]))
-                matches = sum(1 for w in search_words if w in p_text_lower)
-                if has_ch_hdr and matches >= max(1, len(search_words) - 1):
-                    detected_offset = p.pdf_page_number - first_ch.start_pdf_page
-                    break
+            if p.pdf_page_number >= min_content_pdf_page and p.printed_page_number is not None:
+                off = p.pdf_page_number - p.printed_page_number
+                if 0 <= off <= 80:
+                    candidate_offsets.append(off)
 
-        if detected_offset == 0:
+        # Signal 2: multi-chapter title/heading anchors in top lines of body pages
+        for ch in chapters:
+            search_words = [w.lower() for w in re.findall(r"[A-Za-z]{4,}", ch.chapter_title)]
+            if not search_words:
+                search_words = [w.lower() for w in ch.chapter_title.split() if len(w) >= 3]
+            if not search_words:
+                continue
             for p in pages:
-                if p.pdf_page_number > 5 and p.cleaned_text:
-                    p_text_lower = p.cleaned_text.lower()
-                    if "contents" in p_text_lower[:200]:
-                        continue
-                    matches = sum(1 for w in search_words if w in p_text_lower)
-                    if matches >= max(1, len(search_words) - 1):
-                        detected_offset = p.pdf_page_number - first_ch.start_pdf_page
+                if p.pdf_page_number < min_content_pdf_page or not p.cleaned_text:
+                    continue
+                top_lines = "\n".join(p.cleaned_text.split("\n")[:8]).lower()
+                if "contents" in top_lines[:150]:
+                    continue
+                has_ch_hdr = bool(re.search(rf"\b(?:chapter\s+{ch.chapter_number}|{ch.chapter_number}\.\s+{re.escape(search_words[0])})\b", top_lines))
+                matches = sum(1 for w in search_words if w in top_lines)
+                if (has_ch_hdr or len(search_words) >= 2) and matches == len(search_words):
+                    off = p.pdf_page_number - ch.start_pdf_page
+                    if 0 <= off <= 80:
+                        candidate_offsets.append(off)
                         break
 
-        # Apply offset to all chapters
+        if candidate_offsets:
+            # Consensus (mode, breaking ties by median)
+            from collections import Counter
+            counts = Counter(candidate_offsets)
+            max_freq = max(counts.values())
+            modes = sorted(k for k, v in counts.items() if v == max_freq)
+            detected_offset = modes[len(modes) // 2]
+        else:
+            detected_offset = max(0, min_content_pdf_page - chapters[0].start_pdf_page)
+
+        # Apply offset to all chapters and enforce strict monotonic boundaries
         max_page = pages[-1].pdf_page_number if pages else 999
         for ch in chapters:
-            ch.start_pdf_page = min(max_page, max(1, ch.start_pdf_page + detected_offset))
+            ch.start_pdf_page = min(max_page, max(min_content_pdf_page, ch.start_pdf_page + detected_offset))
 
         for i in range(len(chapters)):
             if i < len(chapters) - 1:
                 next_start = chapters[i + 1].start_pdf_page
+                if next_start <= chapters[i].start_pdf_page:
+                    chapters[i + 1].start_pdf_page = min(max_page, chapters[i].start_pdf_page + 1)
+                    next_start = chapters[i + 1].start_pdf_page
                 chapters[i].end_pdf_page = max(chapters[i].start_pdf_page, next_start - 1)
             else:
                 if back_matter_printed_page is not None:

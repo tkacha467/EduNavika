@@ -15,6 +15,7 @@ import re
 from typing import Any, Dict, List, Optional
 import uuid
 
+import pymupdf
 import pypdfium2  # noqa: F401
 from sqlalchemy.orm import Session
 
@@ -116,18 +117,28 @@ class TextbookPilotIngestor:
         page_to_topic: Dict[int, Topic] = {}
 
         for ch_cand in chapters_cand:
+            target_ch_num = ch_cand.chapter_number
             ch = (
                 db.query(Chapter)
-                .filter(Chapter.subject_id == subj.id, Chapter.chapter_number == ch_cand.chapter_number)
+                .filter(Chapter.subject_id == subj.id, Chapter.chapter_number == target_ch_num)
                 .first()
             )
+            if ch and ch.source_reference and title not in ch.source_reference:
+                max_ch = (
+                    db.query(Chapter.chapter_number)
+                    .filter(Chapter.subject_id == subj.id)
+                    .order_by(Chapter.chapter_number.desc())
+                    .first()
+                )
+                target_ch_num = (max_ch[0] if max_ch else 0) + 1
+                ch = None
             if not ch:
                 ch = Chapter(
                     id=str(uuid.uuid4()),
                     subject_id=subj.id,
-                    chapter_number=ch_cand.chapter_number,
+                    chapter_number=target_ch_num,
                     title=ch_cand.chapter_title,
-                    source_reference=ch_cand.source_reference or f"{title} Ch {ch_cand.chapter_number}",
+                    source_reference=f"{title} | Ch {ch_cand.chapter_number}: {ch_cand.source_reference or ch_cand.chapter_title}",
                 )
                 db.add(ch)
                 db.flush()
@@ -168,6 +179,7 @@ class TextbookPilotIngestor:
         topic_pages: Dict[str, List[int]] = {}
         topic_figs: Dict[str, List[str]] = {}
 
+        doc_fitz = pymupdf.open(str(pdf_path))
         for raw_p, clean_p in zip(pages, cleaned_pages, strict=True):
             pnum = raw_p.pdf_page_number
             ch = page_to_chapter.get(pnum)
@@ -182,7 +194,10 @@ class TextbookPilotIngestor:
             ex_items = cls._EXERCISE_ITEM_RE.findall(txt) if in_ex else []
 
             if raw_p.quality_status == PageQualityStatus.NEEDS_OCR or len(txt.strip()) < 10:
-                if raw_p.quality_status == PageQualityStatus.NEEDS_OCR:
+                fitz_p = doc_fitz[pnum - 1]
+                has_imgs = len(fitz_p.get_images(full=False)) > 0
+                has_vector_content = has_imgs or len(fitz_p.get_drawings()) > 5
+                if raw_p.quality_status == PageQualityStatus.NEEDS_OCR or has_vector_content:
                     p_class = "SCANNED_IMAGE"
                     v_status = "NEEDS_OCR"
                 else:
@@ -263,6 +278,7 @@ class TextbookPilotIngestor:
                             )
                         )
 
+        doc_fitz.close()
         db.flush()
         tb.publication_stage = (
             TextbookLifecycleStage.QUALITY_ASSESSED.value

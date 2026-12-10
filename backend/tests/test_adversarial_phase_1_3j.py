@@ -138,6 +138,7 @@ def test_adv_03_cookie_header_mismatch(client, test_student_1):
 def test_adv_04_forged_random_csrf_token(client, test_student_1):
     auth = _login_user(client, test_student_1.email, "ValidPass1234!")
     forged = "forged_completely_random_token_1234567890abcdef"
+    client.cookies.clear()
     client.cookies.set("edunavika_refresh", auth["refresh_token"])
     client.cookies.set("edunavika_csrf", forged)
     res = client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": forged})

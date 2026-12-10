@@ -2,6 +2,12 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Phase CE.3B Complete Standard 11–12 Curriculum Ingestion & Security Regression Closure
+### Security Closure, Parser Generalization & 13-Book Controlled Staging
+- Fixed refresh-replay family revocation in `AuthenticationService.validate_csrf` (`backend/app/services/authentication_service.py`: replaying a superseded refresh token with its bound CSRF token now triggers `revoke_family` before returning `None`) and isolated `TestClient` cookies in `test_adv_04_forged_random_csrf_token` and `test_12_replay_superseded_token_triggers_family_revocation` (`75/75` security+migration gate passing).
+- Fixed blank vs. vector/scanned page classification in `TextbookPilotIngestor` (reclassifying `121` low-text `Std-11_Maths` pages with visuals from `BLANK` to `NEEDS_OCR`, leaving `1` genuine `BLANK`) and multi-anchor TOC-to-PDF offset consensus in `StructureParser` (correcting `Std-11_Maths` Ch 1 from PDF p. `164` to p. `14`) plus multi-part subject-sharing collision guards.
+- Staged all `13` Standard 11–12 Science textbooks (`2,803` physical pages, `99` chapters, `464` topics/concepts, `598` regions) sequentially into isolated `data/ce3b_staging.db` via `scripts/run_ce3b_corpus_staging.py` with `13/13` grounded BM25 retrieval checks and `ce3b_13_books_corpus_manifest.json`.
+
 ## [Unreleased] — Phase CE.3A Specialized Mathematical Recognition & Controlled Curriculum Staging
 ### Retrieval Safety, 2D Formula Recognition & Staging Contracts
 - Added centralized `ContentEligibilityPolicy` (`backend/app/ingestion/content_eligibility.py`) enforcing `INTERNAL_ACADEMIC_REVIEW` (requires explicit reviewer auth), `STUDENT_LEARNING_RETRIEVAL` (excludes `RECOVERED_UNVERIFIED`, `QUARANTINED`, `FAILED`, `BLANK`, and unreviewed diagrams), `QUESTION_GENERATION_SOURCE`, and `FORMAL_RESEARCH_ASSESSMENT`, wired into `ScientificRecoveryService` and `RetrievalService` (preventing cached BM25/FAISS bypass).

@@ -189,7 +189,13 @@ class AuthenticationService:
         ).first()
         if not session:
             return None
-        if session.revoked_at is not None or _ensure_utc(session.expires_at) <= now():
+        if session.revoked_at is not None:
+            # Replay of a superseded/revoked token with its bound CSRF token must
+            # trigger full family revocation even before rotate() is reached.
+            if session.csrf_digest and secrets.compare_digest(session.csrf_digest, digest(raw_csrf)):
+                self.revoke_family(session.family_id)
+            return None
+        if _ensure_utc(session.expires_at) <= now():
             return None
         if not session.csrf_digest or not session.csrf_expires_at or _ensure_utc(session.csrf_expires_at) <= now():
             return None

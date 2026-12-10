@@ -26,6 +26,7 @@ class DeterministicCleaner:
             r"^(?:SCIENCE|MATHEMATICS|SOCIAL SCIENCE|ENGLISH|PHYSICS|CHEMISTRY|BIOLOGY)\s*\d*\s*$",
             r"^\d+\s*(?:SCIENCE|MATHEMATICS|SOCIAL SCIENCE|ENGLISH|PHYSICS|CHEMISTRY|BIOLOGY)\s*$",
             r"^(?:STANDARD|STD\.?)\s*(?:9|10|11|12|IX|X|XI|XII)\b.*$",
+            r"^[A-Z][A-Z\s,\-–]{3,45}\s+\d{1,4}\s*$",
         ]
         self.footer_patterns = footer_patterns or [
             r"^\d+\s*$",  # Page number on its own line

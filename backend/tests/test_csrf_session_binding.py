@@ -322,12 +322,14 @@ def test_12_replay_superseded_token_triggers_family_revocation(client, test_user
     csrf_2 = res1.cookies.get("edunavika_csrf")
 
     # Replay old ref_1 with csrf_1
+    client.cookies.clear()
     client.cookies.set("edunavika_refresh", ref_1)
     client.cookies.set("edunavika_csrf", csrf_1)
     res_replay = client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": csrf_1})
     assert res_replay.status_code in (401, 403)
 
     # Now current ref_2 is also dead because the family was revoked!
+    client.cookies.clear()
     client.cookies.set("edunavika_refresh", ref_2)
     client.cookies.set("edunavika_csrf", csrf_2)
     res_dead = client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": csrf_2})
