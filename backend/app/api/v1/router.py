@@ -15,6 +15,7 @@ from backend.app.api.v1.endpoints import (
     auth,
     retrieval,
     competitive,
+    exams,
     longitudinal,
 )
 
@@ -22,6 +23,9 @@ api_router = APIRouter()
 
 # Competitive Examination & Assessment Engine
 api_router.include_router(competitive.router)
+
+# Student Chapter & Combined-Chapter Examination Engine (Sprint 1)
+api_router.include_router(exams.router)
 
 # Longitudinal Five-Round Assessment Engine (Phase E.3)
 api_router.include_router(longitudinal.router)

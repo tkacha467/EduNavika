@@ -5,6 +5,7 @@ import {
   renderKnowledgeCheckpointsCard,
   renderLongitudinalScheduleCard,
 } from './LongitudinalCheckpoints';
+import { renderStudentExamWorkspace } from './ExamWorkspace';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
   statBlock,
@@ -2646,36 +2647,7 @@ export function studentAssignments(): string {
 
 /* ---------- Exams ---------- */
 export function studentExams(): string {
-  const exams: any[] = [];
-  return `
-  <div class="page">
-    ${pageHead('Exams', 'Your exam schedule', 'Board exams, internal assessments and unit tests this term.')}
-    <div class="grid g-3 mb-6">
-      ${exams.length === 0 ? `
-        <div class="card pad-lg" style="grid-column:1/-1;text-align:center;color:var(--text-3);padding:36px 24px">
-          No scheduled exam sessions. Offline milestones and adaptive practice checks can be started anytime.
-        </div>
-      ` : exams.map(e => `
-        <div class="card pad">
-          <div class="flex-b mb-3"><span class="badge ${e.c}">${e.w} left</span>${icon('award', 'ic-sm')}</div>
-          <div class="h4 mb-2" style="line-height:1.35">${e.t}</div>
-          <div class="tiny">${e.d}</div>
-        </div>`).join('')}
-    </div>
-    <div class="card">
-      <div class="card-h"><h3>Full schedule</h3></div>
-      <table class="tbl">
-        <thead><tr><th>Exam</th><th>Date</th><th>Duration</th><th>Pattern</th><th>Syllabus</th></tr></thead>
-        <tbody>
-          <tr>
-            <td colspan="5" style="text-align:center;padding:36px;color:var(--text-3)">
-              No examination schedules published at this time.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>`;
+  return renderStudentExamWorkspace();
 }
 
 /* ---------- Timetable ---------- */

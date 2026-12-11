@@ -1,0 +1,686 @@
+"""
+Unified Chapter & Combined-Chapter Examination Service (Sprint 1 — Batches 2 & 5).
+
+Reuses CompetitiveAssessmentSession, CompetitiveAssessmentResponse,
+CompetitiveScoringEngine, and EventRecorderService without introducing a
+redundant assessment table.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional, Sequence
+import uuid
+
+from sqlalchemy.orm import Session
+
+from backend.app.domain.enums import EventType, QuestionStatus
+from backend.app.models.assessment_models import MCQQuestion
+from backend.app.models.competitive_models import (
+    CompetitiveAssessmentResponse,
+    CompetitiveAssessmentSession,
+    Question,
+)
+from backend.app.models.curriculum_models import Chapter, Subject, Topic
+from backend.app.models.textbook_models import CurriculumConcept
+from backend.app.services.competitive_assessment_service import (
+    LATENCY_GRACE_PERIOD_SECONDS,
+    CompetitiveScoringEngine,
+)
+
+
+DIFFICULTY_BANDS = (
+    "EASY",
+    "EASY_MEDIUM",
+    "MEDIUM",
+    "MEDIUM_HARD",
+    "HARD",
+    "ADVANCED",
+)
+
+
+class InsufficientQuestionCapacityError(ValueError):
+    def __init__(self, message: str, diagnostics: Dict[str, Any]):
+        super().__init__(message)
+        self.diagnostics = diagnostics
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _normalize_difficulty_band(raw: Any) -> str:
+    val = str(getattr(raw, "value", raw) or "MEDIUM").strip().upper()
+    if val in DIFFICULTY_BANDS:
+        return val
+    return "MEDIUM"
+
+
+class ChapterExamService:
+    """Blueprint-driven chapter, combined-chapter, and full-subject CBT service."""
+
+    MIN_EVIDENCE_ITEMS_FOR_WEAKNESS = 3
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def _collect_eligible_pool(
+        self,
+        *,
+        chapter_ids: Sequence[str],
+        student_id: str,
+    ) -> Dict[str, Any]:
+        topics = self.db.query(Topic).filter(Topic.chapter_id.in_(list(chapter_ids))).all()
+        topic_ids = [t.id for t in topics]
+        topic_map = {t.id: t for t in topics}
+        ch_map = {
+            c.id: c
+            for c in self.db.query(Chapter).filter(Chapter.id.in_(list(chapter_ids))).all()
+        }
+        subj_map = {
+            s.id: s
+            for s in self.db.query(Subject).filter(Subject.id.in_([c.subject_id for c in ch_map.values()])).all()
+        }
+
+        if not topic_ids:
+            return {"candidates": [], "unseen": [], "seen_ids": set(), "chapter_counts": {}}
+
+        # Prior student exposure from CompetitiveAssessmentResponse
+        seen_ids = {
+            r[0]
+            for r in self.db.query(CompetitiveAssessmentResponse.question_id)
+            .join(
+                CompetitiveAssessmentSession,
+                CompetitiveAssessmentSession.id == CompetitiveAssessmentResponse.session_id,
+            )
+            .filter(CompetitiveAssessmentSession.student_id == student_id)
+            .all()
+        }
+
+        candidates: List[Dict[str, Any]] = []
+        chapter_counts: Dict[str, Dict[str, int]] = {
+            cid: {"eligible_total": 0, "unseen_available": 0} for cid in chapter_ids
+        }
+
+        # 1. Competitive Question records (CLEAN + ELIGIBLE_FOR_SCORING)
+        comp_qs = (
+            self.db.query(Question)
+            .filter(
+                Question.topic_id.in_(topic_ids),
+                Question.quarantine_status == "CLEAN",
+                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+                Question.publish_permission != "FORBIDDEN",
+            )
+            .order_by(Question.created_at.asc(), Question.id.asc())
+            .all()
+        )
+        for q in comp_qs:
+            tp = topic_map.get(q.topic_id)
+            ch = ch_map.get(tp.chapter_id) if tp else None
+            su = subj_map.get(ch.subject_id) if ch else None
+            is_unseen = q.id not in seen_ids
+            if ch and ch.id in chapter_counts:
+                chapter_counts[ch.id]["eligible_total"] += 1
+                if is_unseen:
+                    chapter_counts[ch.id]["unseen_available"] += 1
+            candidates.append(
+                {
+                    "question_id": q.id,
+                    "source_model": "Question",
+                    "question_type": q.question_type,
+                    "question_text": q.question_text,
+                    "diagram_asset_url": q.diagram_asset_url,
+                    "options": [
+                        {
+                            "option_key": o.option_key,
+                            "option_text": o.option_text,
+                            "diagram_asset_url": o.diagram_asset_url,
+                        }
+                        for o in q.options
+                    ],
+                    "topic_id": q.topic_id,
+                    "topic_title": tp.title if tp else "General",
+                    "chapter_id": ch.id if ch else None,
+                    "chapter_title": ch.title if ch else "Unknown",
+                    "subject_name": su.name if su else "Science",
+                    "is_unseen": is_unseen,
+                    "_difficulty_band": _normalize_difficulty_band(q.difficulty_tier),
+                    "_correct_answer_raw": q.correct_answer_raw,
+                    "_correct_options": [o.option_key for o in q.options if o.is_correct],
+                    "_min_val": q.numerical_min_val,
+                    "_max_val": q.numerical_max_val,
+                    "_epsilon": q.numerical_tolerance_epsilon,
+                    "_solution": q.solution_text,
+                    "_ncert_citation": q.ncert_citation,
+                }
+            )
+
+        # 2. Approved/Published MCQQuestion records
+        mcq_qs = (
+            self.db.query(MCQQuestion)
+            .filter(
+                MCQQuestion.topic_id.in_(topic_ids),
+                MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+            )
+            .order_by(MCQQuestion.created_at.asc(), MCQQuestion.id.asc())
+            .all()
+        )
+        for m in mcq_qs:
+            tp = topic_map.get(m.topic_id)
+            ch = ch_map.get(tp.chapter_id) if tp else None
+            su = subj_map.get(ch.subject_id) if ch else None
+            is_unseen = m.id not in seen_ids
+            if ch and ch.id in chapter_counts:
+                chapter_counts[ch.id]["eligible_total"] += 1
+                if is_unseen:
+                    chapter_counts[ch.id]["unseen_available"] += 1
+            corr_key = m.correct_option.value if hasattr(m.correct_option, "value") else str(m.correct_option)
+            candidates.append(
+                {
+                    "question_id": m.id,
+                    "source_model": "MCQQuestion",
+                    "question_type": "SCQ",
+                    "question_text": m.question_text,
+                    "diagram_asset_url": None,
+                    "options": [
+                        {"option_key": "A", "option_text": m.option_a, "diagram_asset_url": None},
+                        {"option_key": "B", "option_text": m.option_b, "diagram_asset_url": None},
+                        {"option_key": "C", "option_text": m.option_c, "diagram_asset_url": None},
+                        {"option_key": "D", "option_text": m.option_d, "diagram_asset_url": None},
+                    ],
+                    "topic_id": m.topic_id,
+                    "topic_title": tp.title if tp else "General",
+                    "chapter_id": ch.id if ch else None,
+                    "chapter_title": ch.title if ch else "Unknown",
+                    "subject_name": su.name if su else "Science",
+                    "is_unseen": is_unseen,
+                    "_difficulty_band": _normalize_difficulty_band(m.difficulty),
+                    "_correct_answer_raw": corr_key,
+                    "_correct_options": [corr_key],
+                    "_min_val": None,
+                    "_max_val": None,
+                    "_epsilon": None,
+                    "_solution": m.explanation,
+                    "_ncert_citation": None,
+                }
+            )
+
+        unseen = [c for c in candidates if c["is_unseen"]]
+        return {
+            "candidates": candidates,
+            "unseen": unseen,
+            "seen_ids": seen_ids,
+            "chapter_counts": chapter_counts,
+        }
+
+    def check_availability(self, *, chapter_ids: Sequence[str], student_id: str) -> Dict[str, Any]:
+        pool = self._collect_eligible_pool(chapter_ids=chapter_ids, student_id=student_id)
+        return {
+            "chapter_ids": list(chapter_ids),
+            "eligible_total": len(pool["candidates"]),
+            "unseen_available": len(pool["unseen"]),
+            "chapter_breakdown": pool["chapter_counts"],
+        }
+
+    def start_exam(
+        self,
+        *,
+        student_id: str,
+        exam_code: str = "NCERT_CHAPTER",
+        mode: str = "SINGLE_CHAPTER",
+        chapter_ids: Sequence[str],
+        question_count: int = 10,
+        duration_minutes: int = 30,
+        allow_repeat: bool = False,
+        paper_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        if not chapter_ids:
+            raise ValueError("At least one chapter_id must be selected.")
+
+        pool = self._collect_eligible_pool(chapter_ids=chapter_ids, student_id=student_id)
+        unseen = pool["unseen"]
+        all_candidates = pool["candidates"]
+
+        if len(unseen) >= question_count:
+            selected = unseen[:question_count]
+            freshness_note = "ALL_FRESH_UNSEEN"
+        elif allow_repeat and len(all_candidates) >= question_count:
+            seen_part = [c for c in all_candidates if not c["is_unseen"]]
+            selected = (unseen + seen_part)[:question_count]
+            freshness_note = "MIXED_WITH_PRIOR_EXPOSURE"
+        else:
+            raise InsufficientQuestionCapacityError(
+                (
+                    f"Insufficient eligible questions: requested {question_count}, "
+                    f"unseen={len(unseen)}, eligible_total={len(all_candidates)}."
+                ),
+                diagnostics={
+                    "requested": question_count,
+                    "unseen_available": len(unseen),
+                    "eligible_total": len(all_candidates),
+                    "allow_repeat": allow_repeat,
+                    "chapter_breakdown": pool["chapter_counts"],
+                },
+            )
+
+        now = datetime.now(timezone.utc)
+        duration_seconds = duration_minutes * 60
+        expires_at = now + timedelta(seconds=duration_seconds)
+        session_id = str(uuid.uuid4())
+
+        snapshot: List[Dict[str, Any]] = []
+        for idx, item in enumerate(selected, start=1):
+            snap = dict(item)
+            snap["order"] = idx
+            snapshot.append(snap)
+
+        session = CompetitiveAssessmentSession(
+            id=session_id,
+            student_id=student_id,
+            exam_code=exam_code,
+            mode=mode,
+            chapter_id=chapter_ids[0] if len(chapter_ids) == 1 else None,
+            paper_id=paper_id,
+            started_at=now,
+            expires_at=expires_at,
+            duration_seconds=duration_seconds,
+            status="IN_PROGRESS",
+            question_snapshot=snapshot,
+        )
+        self.db.add(session)
+        for q in snapshot:
+            self.db.add(
+                CompetitiveAssessmentResponse(
+                    session_id=session_id,
+                    question_id=q["question_id"],
+                    question_order=q["order"],
+                    selected_options=[],
+                    status="UNANSWERED",
+                    time_spent_seconds=0,
+                )
+            )
+        self.db.commit()
+        self.db.refresh(session)
+
+        payload = self.format_client_session(session)
+        payload["freshness_note"] = freshness_note
+        payload["selected_chapter_ids"] = list(chapter_ids)
+        return payload
+
+    def get_session_for_student(self, session_id: str) -> CompetitiveAssessmentSession:
+        sess = (
+            self.db.query(CompetitiveAssessmentSession)
+            .filter(CompetitiveAssessmentSession.id == session_id)
+            .first()
+        )
+        if not sess:
+            raise ValueError("Exam session not found.")
+        return sess
+
+    def format_client_session(self, session: CompetitiveAssessmentSession) -> Dict[str, Any]:
+        now = datetime.now(timezone.utc)
+        expires = _ensure_utc(session.expires_at)
+        remaining = max(0, int((expires - now).total_seconds())) if session.status == "IN_PROGRESS" else 0
+
+        # Auto-finalize if expired beyond grace period
+        if session.status == "IN_PROGRESS" and now > expires + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS):
+            return self.submit_exam(session.id, auto_timed_out=True)
+
+        resp_map = {
+            r.question_id: r
+            for r in self.db.query(CompetitiveAssessmentResponse)
+            .filter(CompetitiveAssessmentResponse.session_id == session.id)
+            .all()
+        }
+
+        # Strip ALL secret/internal fields (_correct_*, _solution, _difficulty_band, etc.)
+        public_questions = []
+        for q in session.question_snapshot:
+            r = resp_map.get(q["question_id"])
+            public_questions.append(
+                {
+                    "question_id": q["question_id"],
+                    "order": q["order"],
+                    "question_type": q["question_type"],
+                    "question_text": q["question_text"],
+                    "diagram_asset_url": q.get("diagram_asset_url"),
+                    "options": q["options"],
+                    "topic_id": q.get("topic_id"),
+                    "topic_title": q.get("topic_title"),
+                    "chapter_id": q.get("chapter_id"),
+                    "chapter_title": q.get("chapter_title"),
+                    "subject_name": q.get("subject_name"),
+                    "saved_response": {
+                        "selected_options": r.selected_options if r else [],
+                        "numerical_value": r.numerical_value if r else None,
+                        "status": r.status if r else "UNANSWERED",
+                        "time_spent_seconds": r.time_spent_seconds if r else 0,
+                    },
+                }
+            )
+
+        return {
+            "session_id": session.id,
+            "exam_code": session.exam_code,
+            "mode": session.mode,
+            "status": session.status,
+            "started_at": _ensure_utc(session.started_at).isoformat(),
+            "expires_at": expires.isoformat(),
+            "duration_seconds": session.duration_seconds,
+            "time_remaining_seconds": remaining,
+            "total_questions": len(public_questions),
+            "questions": public_questions,
+        }
+
+    def save_response(
+        self,
+        *,
+        session_id: str,
+        question_id: str,
+        selected_options: Optional[List[str]] = None,
+        numerical_value: Optional[float] = None,
+        status: str = "ANSWERED",
+        time_spent_seconds: int = 0,
+    ) -> Dict[str, Any]:
+        sess = self.get_session_for_student(session_id)
+        if sess.status != "IN_PROGRESS":
+            raise ValueError(f"Cannot modify response: session status is {sess.status}.")
+
+        now = datetime.now(timezone.utc)
+        expires = _ensure_utc(sess.expires_at)
+        if now > expires + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS):
+            self.submit_exam(session_id, auto_timed_out=True)
+            raise ValueError("Examination deadline exceeded; session has been finalized.")
+
+        resp = (
+            self.db.query(CompetitiveAssessmentResponse)
+            .filter(
+                CompetitiveAssessmentResponse.session_id == session_id,
+                CompetitiveAssessmentResponse.question_id == question_id,
+            )
+            .first()
+        )
+        if not resp:
+            raise ValueError("Question not assigned to this exam session.")
+
+        resp.selected_options = [s.strip().upper() for s in (selected_options or []) if s]
+        resp.numerical_value = numerical_value
+        resp.status = status
+        resp.time_spent_seconds = max(0, int(time_spent_seconds))
+        self.db.commit()
+        return {
+            "success": True,
+            "session_id": session_id,
+            "question_id": question_id,
+            "status": resp.status,
+            "selected_options": resp.selected_options,
+            "numerical_value": resp.numerical_value,
+            "saved_at_utc": datetime.now(timezone.utc).isoformat(),
+        }
+
+    def _evaluate_question_response(
+        self,
+        q: Dict[str, Any],
+        r: Optional[CompetitiveAssessmentResponse],
+        exam_code: str,
+    ) -> tuple[float, bool, bool]:
+        """Evaluate a single snapshot question against a saved response."""
+        sel_opts = (r.selected_options or []) if r else []
+        num_val = r.numerical_value if r else None
+        has_answer = bool(sel_opts) or (num_val is not None)
+        if not has_answer or (r and r.status == "UNANSWERED"):
+            return 0.0, False, False
+
+        qtype = q["question_type"]
+        if qtype == "SCQ":
+            pts, is_corr = CompetitiveScoringEngine.evaluate_scq(
+                sel_opts[0] if sel_opts else None,
+                q.get("_correct_answer_raw"),
+                exam_code=exam_code,
+            )
+        elif qtype == "MCQ_MULTIPLE":
+            pts, is_corr = CompetitiveScoringEngine.evaluate_mcq_multiple(
+                sel_opts, q.get("_correct_options", [])
+            )
+        else:
+            pts, is_corr = CompetitiveScoringEngine.evaluate_numerical(
+                num_val,
+                q.get("_correct_answer_raw"),
+                min_val=q.get("_min_val"),
+                max_val=q.get("_max_val"),
+                epsilon=q.get("_epsilon"),
+            )
+        return pts, is_corr, True
+
+    def submit_exam(self, session_id: str, *, auto_timed_out: bool = False) -> Dict[str, Any]:
+        sess = self.get_session_for_student(session_id)
+        if sess.status in ("SUBMITTED", "EXPIRED"):
+            return self.get_exam_results(session_id)
+
+        now = datetime.now(timezone.utc)
+        responses = {
+            r.question_id: r
+            for r in self.db.query(CompetitiveAssessmentResponse)
+            .filter(CompetitiveAssessmentResponse.session_id == session_id)
+            .all()
+        }
+
+        total_score = 0.0
+        max_score = 0.0
+        correct_count = 0
+        incorrect_count = 0
+        unattempted_count = 0
+
+        eval_by_qid: Dict[str, bool] = {}
+
+        for q in sess.question_snapshot:
+            qid = q["question_id"]
+            r = responses.get(qid)
+            max_pts = 4.0 if sess.exam_code != "JEE_ADVANCED" else 3.0
+            max_score += max_pts
+
+            pts, is_corr, attempted = self._evaluate_question_response(q, r, sess.exam_code)
+            eval_by_qid[qid] = is_corr
+            if not attempted:
+                unattempted_count += 1
+                continue
+
+            total_score += pts
+            if is_corr:
+                correct_count += 1
+            else:
+                incorrect_count += 1
+
+        sess.status = "EXPIRED" if auto_timed_out else "SUBMITTED"
+        sess.submission_payload = {
+            **(sess.submission_payload or {}),
+            "submitted_at": now.isoformat(),
+            "total_score": round(total_score, 2),
+            "max_possible_score": round(max_score, 2),
+            "correct_count": correct_count,
+            "incorrect_count": incorrect_count,
+            "unattempted_count": unattempted_count,
+        }
+        self.db.commit()
+
+        # Record ordinary LearningEvents (strictly separate from longitudinal R4 ground truth)
+        from backend.app.services.event_recorder import EventRecorderService
+
+        recorder = EventRecorderService
+        for q in sess.question_snapshot:
+            qid = q["question_id"]
+            tp_id = q.get("topic_id")
+            r = responses.get(qid)
+            if not tp_id or not r:
+                continue
+            has_answer = bool(r.selected_options) or (r.numerical_value is not None)
+            if not has_answer or r.status == "UNANSWERED":
+                continue
+            is_corr = eval_by_qid.get(qid, False)
+            try:
+                recorder.record_event(
+                    db=self.db,
+                    student_id=sess.student_id,
+                    topic_id=tp_id,
+                    event_type=EventType.MCQ_ATTEMPT,
+                    correctness=is_corr,
+                    score=100.0 if is_corr else 0.0,
+                    response_time_ms=int((r.time_spent_seconds or 0) * 1000),
+                    session_id=sess.id,
+                    event_metadata={"source": "sprint1_chapter_exam", "exam_code": sess.exam_code},
+                    auto_commit=True,
+                )
+            except Exception:
+                pass
+
+        return self.get_exam_results(session_id)
+
+    def get_exam_results(self, session_id: str) -> Dict[str, Any]:
+        sess = self.get_session_for_student(session_id)
+        if sess.status == "IN_PROGRESS":
+            raise ValueError("Results are unavailable until the examination is submitted.")
+
+        responses = {
+            r.question_id: r
+            for r in self.db.query(CompetitiveAssessmentResponse)
+            .filter(CompetitiveAssessmentResponse.session_id == session_id)
+            .all()
+        }
+
+        ch_stats: Dict[str, Dict[str, Any]] = defaultdict(
+            lambda: {"chapter_id": None, "chapter_title": "Unknown", "attempted": 0, "correct": 0}
+        )
+        concept_stats: Dict[str, Dict[str, Any]] = defaultdict(
+            lambda: {"topic_id": None, "concept_title": "Unknown", "attempted": 0, "correct": 0}
+        )
+        total_time_s = 0
+        review_items = []
+
+        # Lookup CurriculumConcept titles where mapped
+        topic_ids = [q["topic_id"] for q in sess.question_snapshot if q.get("topic_id")]
+        concepts_by_topic = {
+            c.topic_id: c.title
+            for c in self.db.query(CurriculumConcept).filter(CurriculumConcept.topic_id.in_(topic_ids)).all()
+        } if topic_ids else {}
+
+        for q in sess.question_snapshot:
+            qid = q["question_id"]
+            r = responses.get(qid)
+            sel = (r.selected_options or []) if r else []
+            num_v = r.numerical_value if r else None
+            pts, is_corr, attempted = self._evaluate_question_response(q, r, sess.exam_code)
+            total_time_s += (r.time_spent_seconds or 0) if r else 0
+
+            cid = q.get("chapter_id") or "unassigned"
+            ch_stats[cid]["chapter_id"] = q.get("chapter_id")
+            ch_stats[cid]["chapter_title"] = q.get("chapter_title") or "Unknown"
+            if attempted:
+                ch_stats[cid]["attempted"] += 1
+                if is_corr:
+                    ch_stats[cid]["correct"] += 1
+
+            tid = q.get("topic_id")
+            if tid:
+                concept_stats[tid]["topic_id"] = tid
+                concept_stats[tid]["concept_title"] = concepts_by_topic.get(tid) or q.get("topic_title") or "Topic"
+                if attempted:
+                    concept_stats[tid]["attempted"] += 1
+                    if is_corr:
+                        concept_stats[tid]["correct"] += 1
+
+            review_items.append(
+                {
+                    "order": q["order"],
+                    "question_id": qid,
+                    "question_text": q["question_text"],
+                    "options": q["options"],
+                    "chapter_title": q.get("chapter_title"),
+                    "topic_title": q.get("topic_title"),
+                    "selected_options": sel,
+                    "numerical_value": num_v,
+                    "correct_answer": q.get("_correct_answer_raw"),
+                    "is_correct": is_corr,
+                    "points_awarded": round(pts, 2),
+                    "solution": q.get("_solution"),
+                    "ncert_citation": q.get("_ncert_citation"),
+                }
+            )
+
+        chapter_performance = []
+        recommendations = []
+        for entry in ch_stats.values():
+            att = entry["attempted"]
+            acc = round(entry["correct"] / att, 4) if att > 0 else None
+            if att < self.MIN_EVIDENCE_ITEMS_FOR_WEAKNESS:
+                ev_status = "INSUFFICIENT_EVIDENCE"
+            elif acc is not None and acc < 0.60:
+                ev_status = "NEEDS_PRACTICE"
+                if entry["chapter_id"]:
+                    recommendations.append(
+                        f"Practice more questions in '{entry['chapter_title']}' (observed {entry['correct']}/{att} correct)."
+                    )
+            else:
+                ev_status = "ADEQUATE_OBSERVED_PERFORMANCE"
+            chapter_performance.append(
+                {
+                    **entry,
+                    "accuracy": acc,
+                    "evidence_status": ev_status,
+                }
+            )
+
+        concept_performance = []
+        for entry in concept_stats.values():
+            att = entry["attempted"]
+            acc = round(entry["correct"] / att, 4) if att > 0 else None
+            ev_status = (
+                "INSUFFICIENT_EVIDENCE"
+                if att < self.MIN_EVIDENCE_ITEMS_FOR_WEAKNESS
+                else ("NEEDS_PRACTICE" if (acc is not None and acc < 0.60) else "ADEQUATE_OBSERVED_PERFORMANCE")
+            )
+            concept_performance.append({**entry, "accuracy": acc, "evidence_status": ev_status})
+
+        sub_meta = sess.submission_payload or {}
+        correct_cnt = int(sub_meta.get("correct_count", sum(1 for item in review_items if item["is_correct"])))
+        incorrect_cnt = int(
+            sub_meta.get(
+                "incorrect_count",
+                sum(
+                    1
+                    for item in review_items
+                    if (item["selected_options"] or item["numerical_value"] is not None)
+                    and not item["is_correct"]
+                ),
+            )
+        )
+        unattempted_cnt = int(sub_meta.get("unattempted_count", len(review_items) - correct_cnt - incorrect_cnt))
+        total_sc = float(sub_meta.get("total_score", sum(item["points_awarded"] for item in review_items)))
+        max_sc = float(
+            sub_meta.get(
+                "max_possible_score",
+                len(review_items) * (4.0 if sess.exam_code != "JEE_ADVANCED" else 3.0),
+            )
+        )
+        attempted_total = correct_cnt + incorrect_cnt
+        return {
+            "session_id": sess.id,
+            "status": sess.status,
+            "exam_code": sess.exam_code,
+            "mode": sess.mode,
+            "submitted_at": sub_meta.get("submitted_at"),
+            "total_score": round(total_sc, 2),
+            "max_possible_score": round(max_sc, 2),
+            "correct_count": correct_cnt,
+            "incorrect_count": incorrect_cnt,
+            "unattempted_count": unattempted_cnt,
+            "accuracy": round(correct_cnt / attempted_total, 4) if attempted_total > 0 else None,
+            "time_consumed_seconds": total_time_s,
+            "chapter_performance": chapter_performance,
+            "concept_performance": concept_performance,
+            "recommendations": recommendations,
+            "question_review": review_items,
+            "analytics_note": "Observed examination performance only; not a calibrated mastery or forgetting probability.",
+        }

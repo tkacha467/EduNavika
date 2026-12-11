@@ -2,6 +2,14 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Accelerated Product Development Sprint 1 (Vertical Slice: Curriculum Activation, Chapter/Combined CBT & PYQ Manifest)
+### Runtime Promotion, Unified Examination Engine, Frontend CBT Workspace & 2015–2026 PYQ Manifest
+- Added `CurriculumPromotionService` (`backend/app/services/curriculum_promotion_service.py`) and `GET /api/v1/curriculum/catalog` (`backend/app/api/v1/endpoints/curriculum.py`) to idempotently promote Standard 11–12 curriculum structure (`8` subjects, `13` textbooks, `99` chapters, `464` topics/concepts) into `data/edunavika_runtime.db` while keeping `1,715` unverified `LearningContent` rows isolated and Standard 10 intact.
+- Added `ChapterExamService` (`backend/app/services/chapter_exam_service.py`) and `/api/v1/exams/*` router (`backend/app/api/v1/endpoints/exams.py`) supporting `SINGLE_CHAPTER`, `COMBINED_CHAPTERS`, and `FULL_SUBJECT` timed CBT sessions with unseen-first question freshness, explicit `422` capacity diagnostics, server-authoritative UTC deadlines, idempotent scoring, ordinary `LearningEvent` telemetry, and chapter/concept observed performance (`INSUFFICIENT_EVIDENCE` / `NEEDS_PRACTICE` / `ADEQUATE_OBSERVED_PERFORMANCE`).
+- Added Pure DOM `ExamWorkspace` (`frontend/src/features/student/ExamWorkspace.ts`) and `chapterExamService` (`frontend/src/services/chapterExamService.ts`) wired to `student/exams`, with server-synced countdown, Question Palette, explicit save indicator, reload recovery, results & mistake review (`49/49` Vitest passing, `tsc` 0 errors, `vite build` PASS).
+- Added `pyq_manifest_service.py` (`backend/app/services/pyq_manifest_service.py`) generating `data/processed/reports/sprint1_pyq_acquisition_manifest.json` (`48` slots across NEET UG, JEE Main P1, JEE Advanced P1/P2 for 2015–2026) and idempotent `NEET_2021_M4` reconciliation (`test_sprint1_batch4_pyq_manifest.py`).
+- Added and passed full-stack Playwright browser E2E suite `backend/tests/browser_e2e_sprint1_exams.py` across desktop (`1280x800`), tablet (`768x1024`), and mobile (`390x844`) viewports (`689 passed, 4 skipped, 0 failed` full backend suite).
+
 ## [Unreleased] — Phase CE.3B Complete Standard 11–12 Curriculum Ingestion & Security Regression Closure
 ### Security Closure, Parser Generalization & 13-Book Controlled Staging
 - Fixed refresh-replay family revocation in `AuthenticationService.validate_csrf` (`backend/app/services/authentication_service.py`: replaying a superseded refresh token with its bound CSRF token now triggers `revoke_family` before returning `None`) and isolated `TestClient` cookies in `test_adv_04_forged_random_csrf_token` and `test_12_replay_superseded_token_triggers_family_revocation` (`75/75` security+migration gate passing).

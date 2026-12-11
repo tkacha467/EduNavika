@@ -49,6 +49,7 @@ import {
   loadLongitudinalOverview,
   bindLongitudinalEvents,
 } from '../features/student/LongitudinalCheckpoints';
+import { bindExamWorkspaceEvents } from '../features/student/ExamWorkspace';
 import {
   teacherDashboard,
   teacherClasses,
@@ -295,6 +296,7 @@ export function renderCurrentRoute(): void {
   bindShellInteractions();
   if (user && user.role === 'student') {
     bindLongitudinalEvents(() => renderCurrentRoute());
+    bindExamWorkspaceEvents(() => renderCurrentRoute());
   }
 }
 

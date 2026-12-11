@@ -1,7 +1,7 @@
 # EduNavika Project Status (Living Document)
 
-**Last Updated:** 2026-12-06  
-**Branch / Baseline Commit:** `feat/longitudinal-assessment-engine` (at `7c2e7a7`, branched from `chore/phase-d-foundation-checkpoint` @ `289ba2a`)
+**Last Updated:** 2026-12-11  
+**Branch / Baseline Commit:** `feat/longitudinal-assessment-engine` (Sprint 1 complete on top of `56e67e1`, branched from `chore/phase-d-foundation-checkpoint` @ `289ba2a`)
 
 ## 1. Subsystem Readiness
 | Subsystem | Status | Notes |
@@ -18,10 +18,11 @@
 | Longitudinal Research Dataset Pipeline (Phase F) | **`DATASET_ENGINEERING_PASS / TRAINING_NOT_READY`** | `longitudinal_contracts.py` + `longitudinal_pipeline.py` (`LongitudinalObservationBuilder`, `LongitudinalFeatureExtractor`, `LongitudinalDatasetDiagnosticsBuilder`, `LongitudinalPartitionValidator`, `LongitudinalDatasetExporter`); **`SCIENTIFIC_MODEL_TRAINING_READINESS: NOT_READY`** (0 real consented observations) |
 | Std 11–12 NCERT & Competitive Exam Corpus Discovery (Phase CE.1) | **`PARTIAL / DISCOVERY_COMPLETE`** | `13` Std 11–12 Science PDFs + `64` JEE/NEET PDFs (`2007–2025`) inventoried in `data/processed/reports/ce1_corpus_inventory.json`; `edunavika.db` (`80` Std 10 MCQs, `272` PYQs) audited; **Missing**: `2026` JEE Adv, **all** JEE Main (2015–2026), NEET `2015`/`2025`/`2026`, and standalone official answer keys |
 | Textbook Extraction, Region Recovery, 2D Formula OCR & Controlled Staging (Phases CE.2, CE.2R, CE.3A & CE.3B) | **`SECURITY_PASS / STAGING_COMPLETE`** | Resolved CSRF/replay security regressions (`75/75` security+migration tests pass); fixed `Std-11_Maths` blank vs vector/scanned classification (`121` reclassified `NEEDS_OCR`, `1` genuine `BLANK`) & multi-anchor TOC alignment (`Ch 1` at p. `14`); staged all **`13` Std 11–12 textbooks (`2,803` physical pages, `99` chapters, `464` topics/concepts, `598` regions)** into isolated `data/ce3b_staging.db` (`ce3b_13_books_corpus_manifest.json`); **`SCIENTIFIC_CONTENT_VERIFICATION: NOT_READY`**, **`STUDENT_CONTENT_PUBLICATION: NOT_READY`**, **`QUESTION_GENERATION_READINESS: NOT_READY`** |
+| Student Chapter & Combined-Chapter CBT Vertical Slice (Sprint 1) | **`ENGINEERING_PASS / CONTENT_PENDING`** | `CurriculumPromotionService` promoted Std 11–12 structure (`8` subjects, `13` textbooks, `99` chapters, `464` topics/concepts) into `data/edunavika_runtime.db` while keeping `1,715` unverified `LearningContent` rows isolated; `GET /api/v1/curriculum/catalog`, `ChapterExamService` + `/api/v1/exams/*`, `ExamWorkspace` Pure DOM UI (`student/exams`), and `sprint1_pyq_acquisition_manifest.json` (`48` slots 2015–2026: `31` local PDFs, `17` missing, `1` key-verified `NEET_2021_M4`); `browser_e2e_sprint1_exams.py` PASS |
 
-## 2. Historical, Foundation & Phase E.5 Regression Baselines
+## 2. Historical, Foundation & Sprint 1 Regression Baselines
 - **Historical Protected Asset (`edunavika.db`):** Preserved unchanged at Alembic `b2c3d4e5f6a7` (`5,541,888` bytes, SHA-256 `FF2D36575122BDC1C90EE63390E3DBD8BA5A854EE30FF9EF56FBFAC8E226A3F0`).
 - **Latest Validated Foundation (`chore/phase-d-foundation-checkpoint` @ `289ba2a`):** Alembic `b8c9d0e1f2a3` (`32` ORM tables); Backend `631 passed, 4 skipped, 0 failed`; Frontend `41 passed`, `tsc` `0` errors, `vite build` PASS, Playwright E2E PASS, `pip-audit`/`npm audit` `0` CVEs.
-- **Current Phase E.5 (`feat/longitudinal-assessment-engine`):** Alembic head `d0e1f2a3b4c5` (`38` ORM tables); Backend `652 passed, 4 skipped, 0 failed`; Frontend `45 passed` (`3` Vitest files), `tsc` `0` errors, `vite build` PASS, `browser_e2e_longitudinal.py` (full R1–R5) & `browser_e2e_suite.py` PASS.
+- **Current Sprint 1 (`feat/longitudinal-assessment-engine`):** Alembic head `g3b4c5d6e7f8` (`42` ORM tables); Backend **`689 passed, 4 skipped, 0 failed`**; Frontend **`49 passed`** (`4` Vitest files), `tsc` `0` errors, `vite build` PASS, `browser_e2e_sprint1_exams.py` PASS (desktop/tablet/mobile).
 - **Remaining Skips (4):** `test_retrieval_embeddings` (`sentence-transformers` optional package absent), `test_ingestion_scanner::test_full_corpus_pdf_discovery_and_reconciliation_86_books` (31/86 PDFs in `GSEB-Dataset`), `test_ocr_and_structure_auditors` x2 (missing `First Flight` PDF / 31/86 PDFs).
-- **Frontend:** `npm run typecheck` (`0` errors), `npm test -- --run` (`41/41` passed across `2` test files), `npm run build` (`PASS`).
+- **Frontend:** `npm run typecheck` (`0` errors), `npm test -- --run` (`49/49` passed across `4` test files), `npm run build` (`PASS`).

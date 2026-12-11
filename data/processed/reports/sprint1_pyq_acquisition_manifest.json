@@ -1,0 +1,802 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-11T08:51:54.336867+00:00",
+  "target_period": "2015-2026",
+  "summary": {
+    "total_expected_slots": 48,
+    "local_pdf_available_slots": 31,
+    "missing_slots": 17,
+    "official_key_verified_slots": 1
+  },
+  "entries": [
+    {
+      "exam_family": "NEET_UG",
+      "year": 2015,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2015,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2015,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2015_1.pdf",
+          "sha256": "9c6d7185c48e195c3da76fed4229a4fb552795f5f68553a63b46c7f4bfba478f",
+          "page_count": 29
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2015,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2015_2.pdf",
+          "sha256": "eea767abd87818f30fee413455dfeddde206671e14a3a64fd14d6ffd35055837",
+          "page_count": 29
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2016,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2016.pdf",
+          "sha256": "72511c97a413b6461ba38104da5057103dc65e1697330c3509615630edb92106",
+          "page_count": 19
+        },
+        {
+          "filename": "neet2-2016.pdf",
+          "sha256": "5b1b356bbb475c1f46d3961a415f942d7ea91456f1255d554ad90de78bc60333",
+          "page_count": 19
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2016,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2016,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2016_1.pdf",
+          "sha256": "9fee74444cc8c5ece55b4c8a9c8b2013de37bdc3b230314b0fa43f9861739c1b",
+          "page_count": 29
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2016,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2016_2.pdf",
+          "sha256": "de782262250ee997d05db5f7720427ae3788dccffcb11deb58b6031d4e152e60",
+          "page_count": 29
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2017,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2017.pdf",
+          "sha256": "6b4c3b8cd57d4a72567244cb59306cbbc7e8bdbfd6bc3b164bb516a665a68d16",
+          "page_count": 21
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2017,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2017,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2017_1.pdf",
+          "sha256": "f230dc1dc1eb006fffca0de8a9d026c2c65360e514b2562398a3a94c13ad1962",
+          "page_count": 32
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2017,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2017_2.pdf",
+          "sha256": "624e95110d7b7cfcca7a199989bda9ff8516bc6e7b7e26d40e89d0a981eaf47c",
+          "page_count": 32
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2018,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2018.pdf",
+          "sha256": "4d243d47f2f6d162c406d2c95eba7cb13b0a64d56586a003d21bca83b2b11ed8",
+          "page_count": 44
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2018,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2018,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2018_1.pdf",
+          "sha256": "aec96af9d9e03b865a799ba09ef859834edb852b43d40b84abfabed3ae152e3c",
+          "page_count": 32
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2018,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2018_2.pdf",
+          "sha256": "18ba400526a46d56e12e347effb701c89514f8336c2c28ebe0f6e8f3d9ab11ef",
+          "page_count": 33
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2019,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2019.pdf",
+          "sha256": "19c4f1ebb2ff66bf011ded0bf295f12d190a8d0799b3a4be41ee6c2351693680",
+          "page_count": 44
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2019,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2019,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2019_1_English.pdf",
+          "sha256": "c93299dddcdb2f0d90b86888e0143cbdefbbcc5aa48caa66d8568003df499ee5",
+          "page_count": 28
+        },
+        {
+          "filename": "2019_1_Hindi.pdf",
+          "sha256": "8b5167727ed2c648b89f16b42e10bb127cc3fb34160dfe0fd69c2f211a4e575d",
+          "page_count": 30
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2019,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2019_2_English.pdf",
+          "sha256": "6082e197772b7b715c1dc7e063e8b3f23797c07f9479f9bd695bd3d31752ae16",
+          "page_count": 31
+        },
+        {
+          "filename": "2019_2_Hindi.pdf",
+          "sha256": "6f0b33b30a3dcad6a13676abc4d538d88176e420703cae7adda19102fc22c849",
+          "page_count": 33
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2020,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2020.pdf",
+          "sha256": "44c28ebe28cb9465dca039790c3a5403d57415948e2bdef06b2ea04e675a04e1",
+          "page_count": 21
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2020,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2020,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2020_1_English.pdf",
+          "sha256": "2307b19c142793f32442342977e6f17a8b71cb725067e97d86bb1feddbe14407",
+          "page_count": 24
+        },
+        {
+          "filename": "2020_1_Hindi.pdf",
+          "sha256": "b8327cd3cb9d1df1ca1b6a60d9a2848516d4784dbcea3985e9e46074d475652e",
+          "page_count": 27
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2020,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2020_2_English.pdf",
+          "sha256": "667aa908e281ddeaa0d2ed2515ff22cd13203350cc938fbb0b36f9614580ed64",
+          "page_count": 22
+        },
+        {
+          "filename": "2020_2_Hindi.pdf",
+          "sha256": "9e94582a59f5429f5cfd632d707599f397241851d446188fd2e2906a95767f8b",
+          "page_count": 24
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2021,
+      "paper_or_shift": "Booklet M4",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2021.pdf",
+          "sha256": "e9acdfb29dfcff0a3a186819f7336330af4ce51855990d1081c78637b338587a",
+          "page_count": 28
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": true,
+      "reconciliation_source": "data\\processed\\neet_2021_quality_audit.json"
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2021,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2021,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2021_1_English.pdf",
+          "sha256": "513d0c9bd4bb602f4326d343edb2ab66a2bbe91f269b90381a99924b2d24fd40",
+          "page_count": 29
+        },
+        {
+          "filename": "2021_1_Hindi.pdf",
+          "sha256": "7b44a1f432ef43f629ebfdf935a87a44eada44a8755a1cbf0a41486b995edced",
+          "page_count": 33
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2021,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2021_2_English.pdf",
+          "sha256": "7c0efd42ce0ebc374a49c1de61b65da7aef67ec7e1d229a41519cdbfd96c55d6",
+          "page_count": 29
+        },
+        {
+          "filename": "2021_2_Hindi.pdf",
+          "sha256": "85e0104f5caead9b925300fd4afc14470a41a16a0c93a26bf74cc9a3269ddfa3",
+          "page_count": 34
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2022,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2022.pdf",
+          "sha256": "a1453cbc8dd292119598e5b682e6f72dbdc7f5e81fdef56059ea531e005e05bf",
+          "page_count": 26
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2022,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2022,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2022_1_English.pdf",
+          "sha256": "ff67ab84597e45dd99450ec61ec33d181e6c58570b0061ed7e8ff9ca73f8af58",
+          "page_count": 31
+        },
+        {
+          "filename": "2022_1_Hindi.pdf",
+          "sha256": "18c3dfc8db5cfce97fcf8800de549e2dafc9dce4fa73b01d6f6e07954f1af1f1",
+          "page_count": 31
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2022,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2022_2_English.pdf",
+          "sha256": "19fb87de938f6e45c1d6dfb5d482b83d02bec1130ae2ab0b7a834c301d969fe2",
+          "page_count": 26
+        },
+        {
+          "filename": "2022_2_Hindi.pdf",
+          "sha256": "746585af9ba6abfa9b8d7cb2e1cf1b863487613fe09955e469ffc290a4d3673a",
+          "page_count": 29
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2023,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-023.pdf",
+          "sha256": "abb6075d1e357deebd6ffa849bd3cd9b4de058e43c81c44aef60d8492a93be71",
+          "page_count": 47
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2023,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2023,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2023_1_English.pdf",
+          "sha256": "7823ad451ebd269ffc1dcb36e2c29f2dff506a50a4a0f663f98b99864fa955be",
+          "page_count": 30
+        },
+        {
+          "filename": "2023_1_Hindi.pdf",
+          "sha256": "ac5916f05cc768c8065bf54d4b1cbb07688881a5734303c68b7639796c21c963",
+          "page_count": 31
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2023,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2023_2_English.pdf",
+          "sha256": "cef4c09da7aeebaaba90735ddf683b55d8dc76b146356bdba6b4b291aa20b210",
+          "page_count": 31
+        },
+        {
+          "filename": "2023_2_Hindi.pdf",
+          "sha256": "ca8bcf4c1f946def902a8df13f036e1be7b6282cfc280e553f63774323ab68df",
+          "page_count": 32
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2024,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "neet-2024.pdf",
+          "sha256": "8c417b14a0a6fd58c3336fc1e318af722e4de8464249d3eee04092d35626feaf",
+          "page_count": 50
+        }
+      ],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2024,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2024,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2024_1_English.pdf",
+          "sha256": "d0f3ffd739772b80a06f7c65e9b161905a314853e79e0ea3f3994aa7c2d5c525",
+          "page_count": 30
+        },
+        {
+          "filename": "2024_1_Hindi.pdf",
+          "sha256": "495ee32085e1b45f5cff6446872486a024b9de340fc8e57f63924d36f6dab696",
+          "page_count": 34
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2024,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2024_2_English.pdf",
+          "sha256": "2f01767b18f95ff9dd520879ae139afd0ea824d95c41f885db618db1f4326b4b",
+          "page_count": 26
+        },
+        {
+          "filename": "2024_2_Hindi.pdf",
+          "sha256": "ca399e4f91e0e4f0cc78f0bd383a00d1b2d4fd6a40b44e01874efc45ec17e8ac",
+          "page_count": 26
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2025,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2025,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2025,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2025_1_English.pdf",
+          "sha256": "563a68ebca24815d1bee98c1025bc91437ccb96695bc5f1b6da1d6193567b920",
+          "page_count": 31
+        },
+        {
+          "filename": "2025_1_Hindi.pdf",
+          "sha256": "eb95db7039553cf5cc3b3b8c0ffc29861b5c60bad98db3e35a898b08af91c345",
+          "page_count": 36
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2025,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "LOCAL_PDF_AVAILABLE",
+      "local_files": [
+        {
+          "filename": "2025_2_English.pdf",
+          "sha256": "bdc7e174f608718a8e409e52bdfee43b22b74be8a01b6291761fdc0adf930bac",
+          "page_count": 21
+        },
+        {
+          "filename": "2025_2_Hindi.pdf",
+          "sha256": "a3401a31c97eddee354f1c86f2255324846a49957eb42371e2d5fa353748c734",
+          "page_count": 24
+        }
+      ],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "NEET_UG",
+      "year": 2026,
+      "paper_or_shift": "Single Paper",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://neet.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_MAIN",
+      "year": 2026,
+      "paper_or_shift": "Paper 1 (All Shifts)",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeemain.nta.nic.in/",
+      "fallback_archive_url": "https://nta.gov.in/documents/",
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2026,
+      "paper_or_shift": "Paper 1",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    },
+    {
+      "exam_family": "JEE_ADVANCED",
+      "year": 2026,
+      "paper_or_shift": "Paper 2",
+      "availability_status": "MISSING_FROM_LOCAL_CORPUS",
+      "local_files": [],
+      "official_source_url": "https://jeeadv.ac.in/archive.html",
+      "fallback_archive_url": null,
+      "official_answer_key_verified": false,
+      "reconciliation_source": null
+    }
+  ]
+}

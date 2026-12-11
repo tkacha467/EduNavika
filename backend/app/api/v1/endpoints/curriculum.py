@@ -2,7 +2,18 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models import Standard, Subject, Chapter, Topic, ExamTopic
+from backend.app.domain.enums import QuestionStatus
+from backend.app.models import (
+    Chapter,
+    CurriculumConcept,
+    ExamTopic,
+    LearningContent,
+    MCQQuestion,
+    Question,
+    Standard,
+    Subject,
+    Topic,
+)
 from backend.app.schemas.curriculum import (
     StandardCreate,
     StandardResponse,
@@ -463,6 +474,113 @@ def get_ai_runtime_status():
             else "GGUF model file is present on device. Native execution is protected by Windows Application Control; verified deterministic curriculum engine is active with zero external network calls."
         ),
     }
+
+
+@router.get("/curriculum/catalog", summary="Authenticated student curriculum catalog with honest availability states")
+def get_student_curriculum_catalog(
+    standard_id: Optional[str] = Query(None, description="Optional standard UUID filter"),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    stds_q = db.query(Standard).filter(Standard.is_active == True)
+    if standard_id:
+        stds_q = stds_q.filter(Standard.id == standard_id)
+        verify_curriculum_standard_access(current_user, db, standard_id=standard_id)
+    standards = stds_q.order_by(Standard.grade_number.asc()).all()
+
+    catalog = []
+    for st in standards:
+        try:
+            verify_curriculum_standard_access(current_user, db, standard_id=st.id)
+        except HTTPException:
+            continue
+
+        subjects_out = []
+        subjs = (
+            db.query(Subject)
+            .filter(Subject.standard_id == st.id, Subject.is_active == True)
+            .order_by(Subject.name.asc())
+            .all()
+        )
+        for su in subjs:
+            chs = (
+                db.query(Chapter)
+                .filter(Chapter.subject_id == su.id, Chapter.is_active == True)
+                .order_by(Chapter.chapter_number.asc())
+                .all()
+            )
+            chapters_out = []
+            subj_approved_qs = 0
+            for ch in chs:
+                t_ids = [t.id for t in db.query(Topic.id).filter(Topic.chapter_id == ch.id).all()]
+                concept_cnt = (
+                    db.query(CurriculumConcept).filter(CurriculumConcept.topic_id.in_(t_ids)).count()
+                    if t_ids
+                    else 0
+                )
+                approved_mcq_cnt = (
+                    db.query(MCQQuestion)
+                    .filter(
+                        MCQQuestion.topic_id.in_(t_ids),
+                        MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+                    )
+                    .count()
+                    if t_ids
+                    else 0
+                )
+                approved_comp_cnt = (
+                    db.query(Question)
+                    .filter(
+                        Question.topic_id.in_(t_ids),
+                        Question.quarantine_status == "CLEAN",
+                        Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+                    )
+                    .count()
+                    if t_ids
+                    else 0
+                )
+                lc_cnt = (
+                    db.query(LearningContent).filter(LearningContent.topic_id.in_(t_ids)).count()
+                    if t_ids
+                    else 0
+                )
+                total_approved = approved_mcq_cnt + approved_comp_cnt
+                subj_approved_qs += total_approved
+                chapters_out.append(
+                    {
+                        "chapter_id": ch.id,
+                        "chapter_number": ch.chapter_number,
+                        "title": ch.title,
+                        "topic_count": len(t_ids),
+                        "concept_count": concept_cnt,
+                        "approved_question_count": total_approved,
+                        "validated_learning_content_count": lc_cnt,
+                        "content_publication_status": (
+                            "QUESTIONS_AVAILABLE"
+                            if total_approved > 0
+                            else "STRUCTURE_ACTIVE_CONTENT_PENDING_REVIEW"
+                        ),
+                    }
+                )
+            subjects_out.append(
+                {
+                    "subject_id": su.id,
+                    "name": su.name,
+                    "code": su.code,
+                    "chapter_count": len(chapters_out),
+                    "approved_question_count": subj_approved_qs,
+                    "chapters": chapters_out,
+                }
+            )
+        catalog.append(
+            {
+                "standard_id": st.id,
+                "grade_number": st.grade_number,
+                "name": st.name,
+                "subjects": subjects_out,
+            }
+        )
+    return {"standards": catalog}
 
 
 

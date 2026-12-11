@@ -1,0 +1,223 @@
+// Typed API Service for EduNavika Unified Chapter & Combined-Chapter Examination Engine (Sprint 1)
+
+import { request } from './api';
+
+export interface CatalogChapterItem {
+  chapter_id: string;
+  chapter_number: number;
+  title: string;
+  topic_count: number;
+  concept_count: number;
+  approved_question_count: number;
+  validated_learning_content_count: number;
+  content_publication_status: string;
+}
+
+export interface CatalogSubjectItem {
+  subject_id: string;
+  name: string;
+  code: string;
+  chapter_count: number;
+  approved_question_count: number;
+  chapters: CatalogChapterItem[];
+}
+
+export interface CatalogStandardItem {
+  standard_id: string;
+  grade_number: number;
+  name: string;
+  subjects: CatalogSubjectItem[];
+}
+
+export interface CurriculumCatalogResponse {
+  standards: CatalogStandardItem[];
+}
+
+export interface ExamAvailabilityResponse {
+  chapter_ids: string[];
+  eligible_total?: number;
+  unseen_available?: number;
+  total_eligible_questions?: number;
+  unseen_questions?: number;
+  previously_attempted_questions?: number;
+  insufficient_capacity_reason?: string | null;
+}
+
+export interface ExamQuestionOption {
+  option_key?: string;
+  option_text?: string;
+  key?: string;
+  text?: string;
+  diagram_asset_url?: string | null;
+}
+
+export interface ExamSavedResponseState {
+  selected_options: string[];
+  numerical_value: number | null;
+  status: string;
+  time_spent_seconds: number;
+}
+
+export interface ExamPublicQuestion {
+  question_id: string;
+  order: number;
+  question_type: 'SCQ' | 'MCQ_MULTIPLE' | 'NUMERICAL' | string;
+  question_text: string;
+  diagram_asset_url?: string | null;
+  options: ExamQuestionOption[];
+  topic_id?: string | null;
+  topic_title?: string | null;
+  chapter_id?: string | null;
+  chapter_title?: string | null;
+  subject_name?: string | null;
+  saved_response: ExamSavedResponseState;
+}
+
+export interface ExamSessionResponse {
+  session_id: string;
+  exam_code: string;
+  mode: string;
+  status: 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | string;
+  started_at: string;
+  expires_at: string;
+  duration_seconds: number;
+  time_remaining_seconds: number;
+  total_questions: number;
+  questions: ExamPublicQuestion[];
+}
+
+export interface ExamSessionSummary {
+  session_id: string;
+  exam_code: string;
+  mode: string;
+  status: string;
+  total_questions: number;
+  total_score: number | null;
+  max_possible_score: number | null;
+  started_at: string | null;
+}
+
+export interface SaveExamAnswerPayload {
+  question_id: string;
+  selected_options?: string[] | null;
+  numerical_value?: number | null;
+  status: 'ANSWERED' | 'MARKED_FOR_REVIEW' | 'ANSWERED_AND_MARKED' | 'UNANSWERED' | string;
+  time_spent_seconds: number;
+}
+
+export interface SaveExamAnswerResponse {
+  success: boolean;
+  session_id: string;
+  question_id: string;
+  status: string;
+  selected_options: string[];
+  numerical_value: number | null;
+  saved_at_utc: string;
+}
+
+export interface ChapterPerformanceItem {
+  chapter_id: string | null;
+  chapter_title: string;
+  attempted: number;
+  correct: number;
+  accuracy: number | null;
+  evidence_status: 'INSUFFICIENT_EVIDENCE' | 'NEEDS_PRACTICE' | 'ADEQUATE_OBSERVED_PERFORMANCE' | string;
+}
+
+export interface ConceptPerformanceItem {
+  topic_id: string | null;
+  concept_title: string;
+  attempted: number;
+  correct: number;
+  accuracy: number | null;
+  evidence_status: 'INSUFFICIENT_EVIDENCE' | 'NEEDS_PRACTICE' | 'ADEQUATE_OBSERVED_PERFORMANCE' | string;
+}
+
+export interface QuestionReviewItem {
+  order: number;
+  question_id: string;
+  question_text: string;
+  options: ExamQuestionOption[];
+  chapter_title: string | null;
+  topic_title: string | null;
+  selected_options: string[];
+  numerical_value: number | null;
+  correct_answer: string | null;
+  is_correct: boolean;
+  points_awarded: number;
+  solution: string | null;
+  ncert_citation: string | null;
+}
+
+export interface ExamResultsResponse {
+  session_id: string;
+  status: string;
+  exam_code: string;
+  mode: string;
+  submitted_at: string | null;
+  total_score: number;
+  max_possible_score: number;
+  correct_count: number;
+  incorrect_count: number;
+  unattempted_count: number;
+  accuracy: number | null;
+  time_consumed_seconds: number;
+  chapter_performance: ChapterPerformanceItem[];
+  concept_performance: ConceptPerformanceItem[];
+  recommendations: string[];
+  question_review: QuestionReviewItem[];
+  analytics_note: string;
+}
+
+export interface StartExamPayload {
+  exam_code: string;
+  mode: 'SINGLE_CHAPTER' | 'COMBINED_CHAPTERS' | 'FULL_SUBJECT' | string;
+  chapter_ids: string[];
+  question_count: number;
+  duration_minutes: number;
+  allow_repeat?: boolean;
+}
+
+export const chapterExamService = {
+  getCurriculumCatalog(standardId?: string): Promise<CurriculumCatalogResponse> {
+    const qs = standardId ? `?standard_id=${encodeURIComponent(standardId)}` : '';
+    return request<CurriculumCatalogResponse>(`/curriculum/catalog${qs}`);
+  },
+
+  checkAvailability(chapterIds: string[]): Promise<ExamAvailabilityResponse> {
+    const params = chapterIds.map((id) => `chapter_ids=${encodeURIComponent(id)}`).join('&');
+    return request<ExamAvailabilityResponse>(`/exams/availability?${params}`);
+  },
+
+  startExam(payload: StartExamPayload): Promise<ExamSessionResponse> {
+    return request<ExamSessionResponse>('/exams/start', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  listSessions(): Promise<ExamSessionSummary[]> {
+    return request<ExamSessionSummary[]>('/exams/sessions');
+  },
+
+  getSession(sessionId: string): Promise<ExamSessionResponse> {
+    return request<ExamSessionResponse>(`/exams/${encodeURIComponent(sessionId)}`);
+  },
+
+  saveResponse(sessionId: string, payload: SaveExamAnswerPayload): Promise<SaveExamAnswerResponse> {
+    return request<SaveExamAnswerResponse>(`/exams/${encodeURIComponent(sessionId)}/save`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  submitExam(sessionId: string): Promise<ExamResultsResponse> {
+    return request<ExamResultsResponse>(`/exams/${encodeURIComponent(sessionId)}/submit`, {
+      method: 'POST',
+    });
+  },
+
+  getResults(sessionId: string): Promise<ExamResultsResponse> {
+    return request<ExamResultsResponse>(`/exams/${encodeURIComponent(sessionId)}/results`);
+  },
+};
