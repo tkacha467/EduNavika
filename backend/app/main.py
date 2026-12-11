@@ -18,7 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.core.config import settings
-from backend.app.core.database import engine, Base, SessionLocal
+from backend.app.core.database import engine, Base, SessionLocal  # noqa: F401
 import backend.app.models  # noqa: F401
 from backend.app.api.v1.router import api_router
 
@@ -31,13 +31,44 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
+import asyncio
+import contextlib
+
 @app.on_event("startup")
-def on_startup():
+async def on_startup():
     if settings.ENV == "testing" or os.getenv("ENV") == "testing":
         return
-    # Migrations, data synchronization, and administrator bootstrap are explicit
-    # operational jobs; serving the API must not mutate a configured database.
-    return
+    # Restart-safe unattended sweep for any expired IN_PROGRESS CBT sessions
+    try:
+        from backend.app.services.chapter_exam_service import ChapterExamService
+
+        with SessionLocal() as db:
+            ChapterExamService.finalize_expired_sessions_batch(db, batch_size=50)
+    except Exception:
+        pass
+
+    async def _periodic_exam_finalizer():
+        from backend.app.services.chapter_exam_service import ChapterExamService
+
+        while True:
+            await asyncio.sleep(60)
+            try:
+                with SessionLocal() as db:
+                    ChapterExamService.finalize_expired_sessions_batch(db, batch_size=50)
+            except Exception:
+                pass
+
+    if os.getenv("DISABLE_BACKGROUND_FINALIZER", "0") != "1":
+        app.state.exam_finalizer_task = asyncio.create_task(_periodic_exam_finalizer())
+
+
+@app.on_event("shutdown")
+async def on_shutdown():
+    task = getattr(app.state, "exam_finalizer_task", None)
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
 
 # CORS
 app.add_middleware(

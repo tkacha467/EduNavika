@@ -5,6 +5,7 @@ import { icon } from '../../utils/icons';
 import { pageHead, toast } from '../../components/common';
 import { getCurrentUser } from '../../services/authService';
 import { competitiveService } from '../../services/competitiveService';
+import { renderAcademicContentReviewPanel } from './AcademicContentReviewPanel';
 
 declare const window: any;
 
@@ -158,6 +159,7 @@ export function teacherReviewerView(): string {
       </div>
 
     </div>
+    ${renderAcademicContentReviewPanel()}
   </div>
   `;
 }

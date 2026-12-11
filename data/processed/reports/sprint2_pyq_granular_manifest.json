@@ -1,9 +1,10 @@
 {
   "schema_version": "2.0.0",
-  "generated_at_utc": "2026-12-11T09:37:32.235240+00:00",
+  "generated_at_utc": "2026-12-11T10:19:41.710322+00:00",
   "target_period": "2015-2026",
   "summary": {
     "total_granular_records": 71,
+    "unique_examination_events": 57,
     "complete_verified_count": 1,
     "local_pdf_only_count": 45,
     "missing_count": 25,
@@ -28,6 +29,7 @@
   "records": [
     {
       "record_id": "NEET_UG_2015_MISSING",
+      "event_key": "NEET_UG_2015_1",
       "year": 2015,
       "exam_family": "NEET_UG",
       "examination_authority": "CBSE",
@@ -55,6 +57,7 @@
     },
     {
       "record_id": "JEE_MAIN_2015_S1",
+      "event_key": "JEE_MAIN_2015_S1",
       "year": 2015,
       "exam_family": "JEE_MAIN",
       "examination_authority": "CBSE",
@@ -82,6 +85,7 @@
     },
     {
       "record_id": "JEE_ADV_2015_P1_EN",
+      "event_key": "JEE_ADV_2015_P1",
       "year": 2015,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -110,6 +114,7 @@
     },
     {
       "record_id": "JEE_ADV_2015_P2_EN",
+      "event_key": "JEE_ADV_2015_P2",
       "year": 2015,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -138,6 +143,7 @@
     },
     {
       "record_id": "NEET_UG_2016_1",
+      "event_key": "NEET_UG_2016_1",
       "year": 2016,
       "exam_family": "NEET_UG",
       "examination_authority": "CBSE",
@@ -165,6 +171,7 @@
     },
     {
       "record_id": "NEET_UG_2016_2",
+      "event_key": "NEET_UG_2016_2",
       "year": 2016,
       "exam_family": "NEET_UG",
       "examination_authority": "CBSE",
@@ -192,6 +199,7 @@
     },
     {
       "record_id": "JEE_MAIN_2016_S1",
+      "event_key": "JEE_MAIN_2016_S1",
       "year": 2016,
       "exam_family": "JEE_MAIN",
       "examination_authority": "CBSE",
@@ -219,6 +227,7 @@
     },
     {
       "record_id": "JEE_ADV_2016_P1_EN",
+      "event_key": "JEE_ADV_2016_P1",
       "year": 2016,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -247,6 +256,7 @@
     },
     {
       "record_id": "JEE_ADV_2016_P2_EN",
+      "event_key": "JEE_ADV_2016_P2",
       "year": 2016,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -275,6 +285,7 @@
     },
     {
       "record_id": "NEET_UG_2017_1",
+      "event_key": "NEET_UG_2017_1",
       "year": 2017,
       "exam_family": "NEET_UG",
       "examination_authority": "CBSE",
@@ -302,6 +313,7 @@
     },
     {
       "record_id": "JEE_MAIN_2017_S1",
+      "event_key": "JEE_MAIN_2017_S1",
       "year": 2017,
       "exam_family": "JEE_MAIN",
       "examination_authority": "CBSE",
@@ -329,6 +341,7 @@
     },
     {
       "record_id": "JEE_ADV_2017_P1_EN",
+      "event_key": "JEE_ADV_2017_P1",
       "year": 2017,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -357,6 +370,7 @@
     },
     {
       "record_id": "JEE_ADV_2017_P2_EN",
+      "event_key": "JEE_ADV_2017_P2",
       "year": 2017,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -385,6 +399,7 @@
     },
     {
       "record_id": "NEET_UG_2018_1",
+      "event_key": "NEET_UG_2018_1",
       "year": 2018,
       "exam_family": "NEET_UG",
       "examination_authority": "CBSE",
@@ -412,6 +427,7 @@
     },
     {
       "record_id": "JEE_MAIN_2018_S1",
+      "event_key": "JEE_MAIN_2018_S1",
       "year": 2018,
       "exam_family": "JEE_MAIN",
       "examination_authority": "CBSE",
@@ -439,6 +455,7 @@
     },
     {
       "record_id": "JEE_ADV_2018_P1_EN",
+      "event_key": "JEE_ADV_2018_P1",
       "year": 2018,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -467,6 +484,7 @@
     },
     {
       "record_id": "JEE_ADV_2018_P2_EN",
+      "event_key": "JEE_ADV_2018_P2",
       "year": 2018,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -495,6 +513,7 @@
     },
     {
       "record_id": "NEET_UG_2019_1",
+      "event_key": "NEET_UG_2019_1",
       "year": 2019,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -522,6 +541,7 @@
     },
     {
       "record_id": "JEE_MAIN_2019_S1",
+      "event_key": "JEE_MAIN_2019_S1",
       "year": 2019,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -549,6 +569,7 @@
     },
     {
       "record_id": "JEE_MAIN_2019_S2",
+      "event_key": "JEE_MAIN_2019_S2",
       "year": 2019,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -576,6 +597,7 @@
     },
     {
       "record_id": "JEE_ADV_2019_P1_EN",
+      "event_key": "JEE_ADV_2019_P1",
       "year": 2019,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -604,6 +626,7 @@
     },
     {
       "record_id": "JEE_ADV_2019_P1_HI",
+      "event_key": "JEE_ADV_2019_P1",
       "year": 2019,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -632,6 +655,7 @@
     },
     {
       "record_id": "JEE_ADV_2019_P2_EN",
+      "event_key": "JEE_ADV_2019_P2",
       "year": 2019,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -660,6 +684,7 @@
     },
     {
       "record_id": "JEE_ADV_2019_P2_HI",
+      "event_key": "JEE_ADV_2019_P2",
       "year": 2019,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -688,6 +713,7 @@
     },
     {
       "record_id": "NEET_UG_2020_1",
+      "event_key": "NEET_UG_2020_1",
       "year": 2020,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -715,6 +741,7 @@
     },
     {
       "record_id": "JEE_MAIN_2020_S1",
+      "event_key": "JEE_MAIN_2020_S1",
       "year": 2020,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -742,6 +769,7 @@
     },
     {
       "record_id": "JEE_MAIN_2020_S2",
+      "event_key": "JEE_MAIN_2020_S2",
       "year": 2020,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -769,6 +797,7 @@
     },
     {
       "record_id": "JEE_ADV_2020_P1_EN",
+      "event_key": "JEE_ADV_2020_P1",
       "year": 2020,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -797,6 +826,7 @@
     },
     {
       "record_id": "JEE_ADV_2020_P1_HI",
+      "event_key": "JEE_ADV_2020_P1",
       "year": 2020,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -825,6 +855,7 @@
     },
     {
       "record_id": "JEE_ADV_2020_P2_EN",
+      "event_key": "JEE_ADV_2020_P2",
       "year": 2020,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -853,6 +884,7 @@
     },
     {
       "record_id": "JEE_ADV_2020_P2_HI",
+      "event_key": "JEE_ADV_2020_P2",
       "year": 2020,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -881,6 +913,7 @@
     },
     {
       "record_id": "NEET_UG_2021_1",
+      "event_key": "NEET_UG_2021_1",
       "year": 2021,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -908,6 +941,7 @@
     },
     {
       "record_id": "JEE_MAIN_2021_S1",
+      "event_key": "JEE_MAIN_2021_S1",
       "year": 2021,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -935,6 +969,7 @@
     },
     {
       "record_id": "JEE_MAIN_2021_S2",
+      "event_key": "JEE_MAIN_2021_S2",
       "year": 2021,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -962,6 +997,7 @@
     },
     {
       "record_id": "JEE_ADV_2021_P1_EN",
+      "event_key": "JEE_ADV_2021_P1",
       "year": 2021,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -990,6 +1026,7 @@
     },
     {
       "record_id": "JEE_ADV_2021_P1_HI",
+      "event_key": "JEE_ADV_2021_P1",
       "year": 2021,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1018,6 +1055,7 @@
     },
     {
       "record_id": "JEE_ADV_2021_P2_EN",
+      "event_key": "JEE_ADV_2021_P2",
       "year": 2021,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1046,6 +1084,7 @@
     },
     {
       "record_id": "JEE_ADV_2021_P2_HI",
+      "event_key": "JEE_ADV_2021_P2",
       "year": 2021,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1074,6 +1113,7 @@
     },
     {
       "record_id": "NEET_UG_2022_1",
+      "event_key": "NEET_UG_2022_1",
       "year": 2022,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -1101,6 +1141,7 @@
     },
     {
       "record_id": "JEE_MAIN_2022_S1",
+      "event_key": "JEE_MAIN_2022_S1",
       "year": 2022,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1128,6 +1169,7 @@
     },
     {
       "record_id": "JEE_MAIN_2022_S2",
+      "event_key": "JEE_MAIN_2022_S2",
       "year": 2022,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1155,6 +1197,7 @@
     },
     {
       "record_id": "JEE_ADV_2022_P1_EN",
+      "event_key": "JEE_ADV_2022_P1",
       "year": 2022,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1183,6 +1226,7 @@
     },
     {
       "record_id": "JEE_ADV_2022_P1_HI",
+      "event_key": "JEE_ADV_2022_P1",
       "year": 2022,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1211,6 +1255,7 @@
     },
     {
       "record_id": "JEE_ADV_2022_P2_EN",
+      "event_key": "JEE_ADV_2022_P2",
       "year": 2022,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1239,6 +1284,7 @@
     },
     {
       "record_id": "JEE_ADV_2022_P2_HI",
+      "event_key": "JEE_ADV_2022_P2",
       "year": 2022,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1267,6 +1313,7 @@
     },
     {
       "record_id": "NEET_UG_2023_1",
+      "event_key": "NEET_UG_2023_1",
       "year": 2023,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -1294,6 +1341,7 @@
     },
     {
       "record_id": "JEE_MAIN_2023_S1",
+      "event_key": "JEE_MAIN_2023_S1",
       "year": 2023,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1321,6 +1369,7 @@
     },
     {
       "record_id": "JEE_MAIN_2023_S2",
+      "event_key": "JEE_MAIN_2023_S2",
       "year": 2023,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1348,6 +1397,7 @@
     },
     {
       "record_id": "JEE_ADV_2023_P1_EN",
+      "event_key": "JEE_ADV_2023_P1",
       "year": 2023,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1376,6 +1426,7 @@
     },
     {
       "record_id": "JEE_ADV_2023_P1_HI",
+      "event_key": "JEE_ADV_2023_P1",
       "year": 2023,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1404,6 +1455,7 @@
     },
     {
       "record_id": "JEE_ADV_2023_P2_EN",
+      "event_key": "JEE_ADV_2023_P2",
       "year": 2023,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1432,6 +1484,7 @@
     },
     {
       "record_id": "JEE_ADV_2023_P2_HI",
+      "event_key": "JEE_ADV_2023_P2",
       "year": 2023,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1460,6 +1513,7 @@
     },
     {
       "record_id": "NEET_UG_2024_1",
+      "event_key": "NEET_UG_2024_1",
       "year": 2024,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -1487,6 +1541,7 @@
     },
     {
       "record_id": "JEE_MAIN_2024_S1",
+      "event_key": "JEE_MAIN_2024_S1",
       "year": 2024,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1514,6 +1569,7 @@
     },
     {
       "record_id": "JEE_MAIN_2024_S2",
+      "event_key": "JEE_MAIN_2024_S2",
       "year": 2024,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1541,6 +1597,7 @@
     },
     {
       "record_id": "JEE_ADV_2024_P1_EN",
+      "event_key": "JEE_ADV_2024_P1",
       "year": 2024,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1569,6 +1626,7 @@
     },
     {
       "record_id": "JEE_ADV_2024_P1_HI",
+      "event_key": "JEE_ADV_2024_P1",
       "year": 2024,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1597,6 +1655,7 @@
     },
     {
       "record_id": "JEE_ADV_2024_P2_EN",
+      "event_key": "JEE_ADV_2024_P2",
       "year": 2024,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1625,6 +1684,7 @@
     },
     {
       "record_id": "JEE_ADV_2024_P2_HI",
+      "event_key": "JEE_ADV_2024_P2",
       "year": 2024,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1653,6 +1713,7 @@
     },
     {
       "record_id": "NEET_UG_2025_MISSING",
+      "event_key": "NEET_UG_2025_1",
       "year": 2025,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -1680,6 +1741,7 @@
     },
     {
       "record_id": "JEE_MAIN_2025_S1",
+      "event_key": "JEE_MAIN_2025_S1",
       "year": 2025,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1707,6 +1769,7 @@
     },
     {
       "record_id": "JEE_MAIN_2025_S2",
+      "event_key": "JEE_MAIN_2025_S2",
       "year": 2025,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1734,6 +1797,7 @@
     },
     {
       "record_id": "JEE_ADV_2025_P1_EN",
+      "event_key": "JEE_ADV_2025_P1",
       "year": 2025,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1762,6 +1826,7 @@
     },
     {
       "record_id": "JEE_ADV_2025_P1_HI",
+      "event_key": "JEE_ADV_2025_P1",
       "year": 2025,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1790,6 +1855,7 @@
     },
     {
       "record_id": "JEE_ADV_2025_P2_EN",
+      "event_key": "JEE_ADV_2025_P2",
       "year": 2025,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1818,6 +1884,7 @@
     },
     {
       "record_id": "JEE_ADV_2025_P2_HI",
+      "event_key": "JEE_ADV_2025_P2",
       "year": 2025,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1846,6 +1913,7 @@
     },
     {
       "record_id": "NEET_UG_2026_MISSING",
+      "event_key": "NEET_UG_2026_1",
       "year": 2026,
       "exam_family": "NEET_UG",
       "examination_authority": "NTA",
@@ -1873,6 +1941,7 @@
     },
     {
       "record_id": "JEE_MAIN_2026_S1",
+      "event_key": "JEE_MAIN_2026_S1",
       "year": 2026,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1900,6 +1969,7 @@
     },
     {
       "record_id": "JEE_MAIN_2026_S2",
+      "event_key": "JEE_MAIN_2026_S2",
       "year": 2026,
       "exam_family": "JEE_MAIN",
       "examination_authority": "NTA",
@@ -1927,6 +1997,7 @@
     },
     {
       "record_id": "JEE_ADV_2026_P1_MISSING",
+      "event_key": "JEE_ADV_2026_P1",
       "year": 2026,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -1955,6 +2026,7 @@
     },
     {
       "record_id": "JEE_ADV_2026_P2_MISSING",
+      "event_key": "JEE_ADV_2026_P2",
       "year": 2026,
       "exam_family": "JEE_ADVANCED",
       "examination_authority": "IIT Joint Admission Board (JAB)",

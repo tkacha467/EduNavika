@@ -244,6 +244,10 @@ export const chapterExamService = {
   getConceptPerformanceMap(): Promise<ConceptPerformanceMapResponse> {
     return request<ConceptPerformanceMapResponse>('/exams/concept-performance-map');
   },
+
+  getConceptLab(topicId: string): Promise<ConceptLabResponse> {
+    return request<ConceptLabResponse>(`/exams/concept-lab/${encodeURIComponent(topicId)}`);
+  },
 };
 
 export interface PyqPaperRecord {
@@ -330,4 +334,32 @@ export interface ConceptPerformanceMapResponse {
   concepts: ConceptMapItem[];
   recommendations: string[];
   governance_note: string;
+}
+
+export interface ConceptLabResponse {
+  topic_id: string;
+  topic_title: string;
+  chapter_id: string | null;
+  chapter_title: string;
+  subject_name: string;
+  learning_objective: string | null;
+  formulas: string[];
+  content_status: 'APPROVED_CONTENT_AVAILABLE' | 'CONTENT_PENDING_REVIEW' | string;
+  approved_explanations: Array<{
+    content_id: string;
+    title: string;
+    content_text: string;
+    source_document: string | null;
+    source_page: number | null;
+  }>;
+  verified_pyq_count: number;
+  verified_pyqs_preview: Array<{ question_id: string; question_text: string }>;
+  eligible_practice_count: number;
+  observed_performance: {
+    attempt_count: number;
+    correct_count: number;
+    observed_accuracy: number | null;
+    evidence_status: string;
+  };
+  recommended_next_action: string;
 }

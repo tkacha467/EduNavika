@@ -2,6 +2,14 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Accelerated Product Development Sprint 3 (CBT Reliability, Reviewer UI, Concept Lab & ML Foundation)
+### Unattended Finalization, Content Delivery, Template Registry, Concept Lab & Baseline ML Infrastructure
+- **Batch 1 (CBT Reliability):** Added atomic conditional status claim in `ChapterExamService.submit_exam` (preventing concurrent duplicate scoring/`LearningEvent`s) and unattended `finalize_expired_sessions_batch` wired into `backend/app/main.py` startup/background sweep (`test_sprint3_batch1_cbt_reliability.py`).
+- **Batch 2 (PYQ Corpus & Reviewer UI):** Added `event_key` language-edition deduplication (`57` unique events across `71` records), processed `NEET_2021_M4` (`200` items -> `187` verified, `13` pending) into `data/edunavika_runtime.db`, added `GET /api/v1/exams/operational-status`, hardened `AcademicReviewService` (`409` stale version + `422` unresolved quarantine guard), fixed `/auth/login` role serialization for `REVIEWER`/`ADMIN`, and built `AcademicContentReviewPanel.ts` in `ReviewerView.ts`.
+- **Batch 3 (Templates & Exposure-Aware Blueprints):** Added `TEMPLATE_REGISTRY` (`8` versioned Physics/Math/Chemistry/Biology templates), PYQ-linked `DRAFT` candidate generation, and `_compose_exposure_aware_selection` (chapter diversity + hidden progressive difficulty).
+- **Batch 4 (Concept Lab & Simulations):** Added `GET /api/v1/exams/concept-lab/{topic_id}`, `ConceptLab.ts` (`#/student/concept-lab`) with `3` deterministic SVG/math simulations (Ohm's Law circuit, 1D Kinematics, Quadratic Explorer), and accessible list view in `ConceptPerformanceMap.ts`.
+- **Batch 5 (Core ML Engineering Foundation):** Added `backend/app/domain/ml/training_pipeline.py` (`MedianStandardScaler`, `MajorityDummyClassifier`, `LogisticRegressionBaseline`, `DeterministicDecayBaseline`, `evaluate_binary_classifier`, SHA-256 JSON `ModelArtifactManifest` forcing `SYNTHETIC_SOFTWARE_FIXTURE` to `TEST_ONLY`, fail-closed `EmptyAuthorizedDatasetError`); `698 passed, 4 skipped, 0 failed` backend, `55/55` Vitest, `browser_e2e_sprint3_full_workflows.py` PASS.
+
 ## [Unreleased] — Accelerated Product Development Sprint 2 (PYQ Intelligence, Academic Review, Draft Q-Gen & Concept Performance Map)
 ### Granular PYQ Corpus, Reviewer Workflow, Concept Mapping, PYQ Workspace & Evidence Map
 - **Batch 1 (Foundation Integrity):** Hardened `ChapterExamService` & `exams.py` with `finalize_if_expired` across `GET /results` and `GET /sessions`, `VALID_RESPONSE_STATUSES` validation, `Question.answer_verification_status == "VERIFIED"` guard, and regression test `test_snapshot_immutability_disconnect_deadline_and_no_leakage`.

@@ -141,8 +141,16 @@ class AcademicReviewService:
             )
 
         total = len(items)
+        backlog_stats = {
+            "total": total,
+            "pending": sum(1 for i in items if i["verification_status"] == "PENDING_ACADEMIC_REVIEW"),
+            "approved": sum(1 for i in items if i["verification_status"] == "HUMAN_APPROVED"),
+            "rejected": sum(1 for i in items if i["verification_status"] == "REJECTED"),
+            "correction_requested": sum(1 for i in items if i["verification_status"] == "CORRECTION_REQUESTED"),
+        }
         return {
             "total": total,
+            "backlog_stats": backlog_stats,
             "items": items[offset : offset + limit],
         }
 
@@ -154,6 +162,7 @@ class AcademicReviewService:
         decision: str,
         notes: str = "",
         corrected_text: Optional[str] = None,
+        expected_version: Optional[int] = None,
         student_learning: bool = False,
         operational_practice: bool = False,
         question_generation: bool = False,
@@ -172,6 +181,31 @@ class AcademicReviewService:
         prev_rev = dict(meta.get("academic_review") or {})
         prev_status = prev_rev.get("status", "PENDING_ACADEMIC_REVIEW")
         prev_version = int(prev_rev.get("content_version", 1))
+        if expected_version is not None and prev_version != expected_version:
+            raise RuntimeError(
+                f"Stale content version: expected {expected_version}, current {prev_version}."
+            )
+
+        if dec_upper == "APPROVE" and lc.source_page is not None and not (corrected_text and corrected_text.strip()):
+            # Prevent approving unresolved quarantined scientific regions without explicit correction
+            topic = self.db.query(Topic).filter(Topic.id == lc.topic_id).first()
+            ch = self.db.query(Chapter).filter(Chapter.id == topic.chapter_id).first() if topic else None
+            if ch:
+                q_regs = (
+                    self.db.query(TextbookRegionRecord)
+                    .join(TextbookPageRecord, TextbookPageRecord.id == TextbookRegionRecord.textbook_page_id)
+                    .join(TextbookVolume, TextbookVolume.id == TextbookPageRecord.textbook_id)
+                    .filter(
+                        TextbookVolume.subject_id == ch.subject_id,
+                        TextbookPageRecord.pdf_page_number == lc.source_page,
+                        TextbookRegionRecord.processing_status == RegionProcessingStatus.QUARANTINED,
+                    )
+                    .count()
+                )
+                if q_regs > 0:
+                    raise ValueError(
+                        "Cannot approve content with unresolved QUARANTINED scientific regions without providing corrected_text."
+                    )
         history = list(prev_rev.get("history") or [])
 
         if dec_upper == "APPROVE":

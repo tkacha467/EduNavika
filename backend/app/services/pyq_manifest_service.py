@@ -208,6 +208,7 @@ def build_granular_pyq_manifest(
                 records.append(
                     {
                         "record_id": f"NEET_UG_{year}_{idx}",
+                        "event_key": f"NEET_UG_{year}_{idx}",
                         "year": year,
                         "exam_family": "NEET_UG",
                         "examination_authority": neet_auth,
@@ -233,6 +234,7 @@ def build_granular_pyq_manifest(
             records.append(
                 {
                     "record_id": f"NEET_UG_{year}_MISSING",
+                    "event_key": f"NEET_UG_{year}_1",
                     "year": year,
                     "exam_family": "NEET_UG",
                     "examination_authority": neet_auth,
@@ -262,6 +264,7 @@ def build_granular_pyq_manifest(
             records.append(
                 {
                     "record_id": f"JEE_MAIN_{year}_S{s_idx}",
+                    "event_key": f"JEE_MAIN_{year}_S{s_idx}",
                     "year": year,
                     "exam_family": "JEE_MAIN",
                     "examination_authority": jm_auth,
@@ -300,6 +303,7 @@ def build_granular_pyq_manifest(
                     records.append(
                         {
                             "record_id": f"JEE_ADV_{year}_P{paper_num}_{lang}",
+                            "event_key": f"JEE_ADV_{year}_P{paper_num}",
                             "year": year,
                             "exam_family": "JEE_ADVANCED",
                             "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -325,6 +329,7 @@ def build_granular_pyq_manifest(
                 records.append(
                     {
                         "record_id": f"JEE_ADV_{year}_P{paper_num}_MISSING",
+                        "event_key": f"JEE_ADV_{year}_P{paper_num}",
                         "year": year,
                         "exam_family": "JEE_ADVANCED",
                         "examination_authority": "IIT Joint Admission Board (JAB)",
@@ -349,6 +354,7 @@ def build_granular_pyq_manifest(
 
     summary = {
         "total_granular_records": len(records),
+        "unique_examination_events": len({r["event_key"] for r in records}),
         "complete_verified_count": sum(1 for r in records if r["availability_status"] == "COMPLETE_VERIFIED"),
         "local_pdf_only_count": sum(1 for r in records if r["availability_status"] == "LOCAL_PDF_ONLY"),
         "missing_count": sum(1 for r in records if r["availability_status"] == "MISSING_FROM_LOCAL_CORPUS"),

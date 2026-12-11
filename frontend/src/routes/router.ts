@@ -52,6 +52,8 @@ import {
 import { bindExamWorkspaceEvents } from '../features/student/ExamWorkspace';
 import { bindPyqWorkspaceEvents } from '../features/student/PyqWorkspace';
 import { bindConceptMapEvents } from '../features/student/ConceptPerformanceMap';
+import { studentConceptLab, bindConceptLabEvents } from '../features/student/ConceptLab';
+import { bindAcademicContentReviewEvents } from '../features/teacher/AcademicContentReviewPanel';
 import {
   teacherDashboard,
   teacherClasses,
@@ -89,6 +91,7 @@ export const ROUTES: Record<string, ViewRenderer> = {
   'student/subjects': studentSubjects,
   'student/revision': studentRevision,
   'student/knowledge': studentKnowledge,
+  'student/concept-lab': studentConceptLab,
   'student/skills': studentSkills,
   'student/practice': studentPractice,
   'student/pyqs': studentPyqs,
@@ -301,6 +304,9 @@ export function renderCurrentRoute(): void {
     bindExamWorkspaceEvents(() => renderCurrentRoute());
     bindPyqWorkspaceEvents(() => renderCurrentRoute());
     bindConceptMapEvents(() => renderCurrentRoute());
+    bindConceptLabEvents(() => renderCurrentRoute());
+  } else if (user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    bindAcademicContentReviewEvents(() => renderCurrentRoute());
   }
 }
 

@@ -210,6 +210,153 @@ def get_student_concept_performance_map(
     )
 
 
+@router.get("/operational-status", summary="Honest operational content & question readiness counts")
+def get_operational_content_status(
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    from backend.app.domain.enums import QuestionStatus
+    from backend.app.models.assessment_models import MCQQuestion
+    from backend.app.models.competitive_models import Question
+    from backend.app.models.curriculum_models import LearningContent
+
+    all_lc = db.query(LearningContent).all()
+    reviewed_lc = sum(1 for lc in all_lc if (lc.content_metadata or {}).get("academic_review"))
+    published_lc = sum(
+        1
+        for lc in all_lc
+        if ((lc.content_metadata or {}).get("academic_review") or {}).get("status") == "HUMAN_APPROVED"
+    )
+    verified_comp_qs = (
+        db.query(Question)
+        .filter(
+            Question.answer_verification_status == "VERIFIED",
+            Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+            Question.quarantine_status == "CLEAN",
+        )
+        .count()
+    )
+    verified_mcqs = (
+        db.query(MCQQuestion)
+        .filter(MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]))
+        .count()
+    )
+    draft_mcqs = db.query(MCQQuestion).filter(MCQQuestion.status == QuestionStatus.DRAFT).count()
+    rejected_mcqs = db.query(MCQQuestion).filter(MCQQuestion.status == QuestionStatus.REJECTED).count()
+
+    pyq_cat = ChapterExamService(db).get_pyq_papers_catalog()
+    complete_papers = sum(1 for p in pyq_cat["papers"] if p["availability_status"] == "COMPLETE_VERIFIED")
+    return {
+        "staged_learning_contents": len(all_lc),
+        "reviewed_learning_contents": reviewed_lc,
+        "published_learning_contents": published_lc,
+        "verified_questions": verified_comp_qs + verified_mcqs,
+        "draft_questions": draft_mcqs,
+        "rejected_questions": rejected_mcqs,
+        "complete_verified_papers": complete_papers,
+    }
+
+
+@router.get("/concept-lab/{topic_id}", summary="Concept Lab payload with approved content only and observed evidence")
+def get_concept_lab_topic(
+    topic_id: str,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    from backend.app.domain.enums import QuestionStatus
+    from backend.app.models.adaptive_models import LearningEvent
+    from backend.app.models.assessment_models import MCQQuestion
+    from backend.app.models.competitive_models import Question
+    from backend.app.models.curriculum_models import LearningContent, Topic
+    from backend.app.models.textbook_models import CurriculumConcept
+
+    topic = db.query(Topic).filter(Topic.id == topic_id).first()
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found.")
+    ch = db.query(Chapter).filter(Chapter.id == topic.chapter_id).first()
+    subj = db.query(Subject).filter(Subject.id == ch.subject_id).first() if ch else None
+    if subj:
+        verify_curriculum_standard_access(current_user, db, standard_id=subj.standard_id)
+
+    student_id = _resolve_student_profile_id(current_user, db)
+    concept = db.query(CurriculumConcept).filter(CurriculumConcept.topic_id == topic_id).first()
+
+    # Only HUMAN_APPROVED + student_learning=True content may be shown to students
+    approved_contents = []
+    for lc in db.query(LearningContent).filter(LearningContent.topic_id == topic_id).all():
+        rev = (lc.content_metadata or {}).get("academic_review") or {}
+        elig = rev.get("purpose_eligibility") or {}
+        if rev.get("status") == "HUMAN_APPROVED" and elig.get("student_learning"):
+            approved_contents.append(
+                {
+                    "content_id": lc.id,
+                    "title": lc.title,
+                    "content_text": lc.content_text,
+                    "source_document": lc.source_document,
+                    "source_page": lc.source_page,
+                }
+            )
+
+    verified_pyqs = (
+        db.query(Question)
+        .filter(
+            Question.topic_id == topic_id,
+            Question.answer_verification_status == "VERIFIED",
+            Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+            Question.quarantine_status == "CLEAN",
+        )
+        .limit(5)
+        .all()
+    )
+    eligible_mcqs = (
+        db.query(MCQQuestion)
+        .filter(
+            MCQQuestion.topic_id == topic_id,
+            MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+        )
+        .count()
+    )
+    evs = (
+        db.query(LearningEvent)
+        .filter(LearningEvent.student_id == student_id, LearningEvent.topic_id == topic_id)
+        .all()
+    )
+    att = sum(1 for e in evs if e.correctness is not None)
+    corr = sum(1 for e in evs if e.correctness is True)
+
+    return {
+        "topic_id": topic.id,
+        "topic_title": topic.title,
+        "chapter_id": ch.id if ch else None,
+        "chapter_title": ch.title if ch else "Unknown",
+        "subject_name": subj.name if subj else "Science",
+        "learning_objective": concept.learning_objective if concept else topic.description,
+        "formulas": concept.math_expressions_json if (concept and concept.math_expressions_json) else [],
+        "content_status": "APPROVED_CONTENT_AVAILABLE" if approved_contents else "CONTENT_PENDING_REVIEW",
+        "approved_explanations": approved_contents,
+        "verified_pyq_count": len(verified_pyqs),
+        "verified_pyqs_preview": [
+            {"question_id": q.id, "question_text": q.question_text[:200]} for q in verified_pyqs
+        ],
+        "eligible_practice_count": eligible_mcqs + len(verified_pyqs),
+        "observed_performance": {
+            "attempt_count": att,
+            "correct_count": corr,
+            "observed_accuracy": round(corr / att, 4) if att > 0 else None,
+            "evidence_status": (
+                "UNASSESSED"
+                if att == 0
+                else ("INSUFFICIENT_EVIDENCE" if att < 3 else ("NEEDS_PRACTICE" if corr / att < 0.6 else "ADEQUATE_OBSERVED_PERFORMANCE"))
+            ),
+        },
+        "recommended_next_action": (
+            "Explore the interactive simulation and attempt chapter practice questions."
+            if (eligible_mcqs + len(verified_pyqs)) > 0
+            else "Review the interactive simulation; verified practice items are pending academic review."
+        ),
+    }
+
+
 @router.get("/{session_id}", summary="Get active exam session (recovery-safe, no answer keys)")
 def get_exam_session(
     session_id: str,

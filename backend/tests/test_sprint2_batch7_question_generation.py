@@ -94,3 +94,35 @@ def test_deterministic_templates_stage_drafts_with_provenance_and_duplicate_guar
             ],
         )
         assert b_res["created_count"] == 1
+
+        # Sprint 3 Batch 3: Template registry + new Physics/Math/Chem templates + exposure-aware ordering
+        from backend.app.services.chapter_exam_service import ChapterExamService
+        from backend.app.services.question_generation_service import get_template_registry
+
+        reg = get_template_registry()
+        assert len(reg) == 8
+        assert {r["subject"] for r in reg} == {"Physics", "Mathematics", "Chemistry", "Biology"}
+
+        for tmpl_id, params in [
+            ("PHYSICS_OHMS_LAW_CIRCUIT", {"voltage": 12, "r1": 2, "r2": 4}),
+            ("PHYSICS_WORK_ENERGY", {"mass": 4, "velocity": 5}),
+            ("MATH_FUNCTION_DERIVATIVE", {"a": 2, "b": 3, "c": -1, "x0": 2}),
+            ("CHEM_STOICHIOMETRY_MOLES", {"mass_g": 36.0, "molar_mass": 18.0}),
+        ]:
+            out = svc.generate_and_stage_drafts(
+                template_id=tmpl_id,
+                topic_id=top.id,
+                source_content_id=lc.id,
+                params_list=[params],
+            )
+            assert out["created_count"] == 1
+
+        ordered = ChapterExamService._compose_exposure_aware_selection(
+            [
+                {"question_id": "q1", "chapter_id": "chA", "_difficulty_band": "HARD"},
+                {"question_id": "q2", "chapter_id": "chA", "_difficulty_band": "EASY"},
+                {"question_id": "q3", "chapter_id": "chB", "_difficulty_band": "MEDIUM"},
+            ],
+            3,
+        )
+        assert [x["_difficulty_band"] for x in ordered] == ["EASY", "MEDIUM", "HARD"]

@@ -234,6 +234,32 @@ class ChapterExamService:
             "chapter_breakdown": pool["chapter_counts"],
         }
 
+    @staticmethod
+    def _compose_exposure_aware_selection(
+        candidates: List[Dict[str, Any]],
+        question_count: int,
+    ) -> List[Dict[str, Any]]:
+        """
+        Select and order items with template/chapter diversity and hidden progressive
+        difficulty (EASY -> ADVANCED) without ever exposing difficulty bands to clients.
+        """
+        diff_rank = {b: idx for idx, b in enumerate(DIFFICULTY_BANDS)}
+        # Interleave across chapters/topics first so combined-chapter tests cover multiple chapters
+        buckets: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        for c in candidates:
+            key = str(c.get("chapter_id") or c.get("topic_id") or "default")
+            buckets[key].append(c)
+
+        diverse: List[Dict[str, Any]] = []
+        bucket_keys = sorted(buckets.keys())
+        while len(diverse) < question_count and any(buckets.values()):
+            for k in bucket_keys:
+                if buckets[k] and len(diverse) < question_count:
+                    diverse.append(buckets[k].pop(0))
+
+        diverse.sort(key=lambda c: diff_rank.get(c.get("_difficulty_band", "MEDIUM"), 2))
+        return diverse
+
     def start_exam(
         self,
         *,
@@ -254,11 +280,11 @@ class ChapterExamService:
         all_candidates = pool["candidates"]
 
         if len(unseen) >= question_count:
-            selected = unseen[:question_count]
+            selected = self._compose_exposure_aware_selection(unseen, question_count)
             freshness_note = "ALL_FRESH_UNSEEN"
         elif allow_repeat and len(all_candidates) >= question_count:
             seen_part = [c for c in all_candidates if not c["is_unseen"]]
-            selected = (unseen + seen_part)[:question_count]
+            selected = self._compose_exposure_aware_selection(unseen + seen_part, question_count)
             freshness_note = "MIXED_WITH_PRIOR_EXPOSURE"
         else:
             raise InsufficientQuestionCapacityError(
@@ -348,7 +374,7 @@ class ChapterExamService:
 
         # Auto-finalize if expired beyond grace period
         if self.finalize_if_expired(session):
-            return self.submit_exam(session.id, auto_timed_out=True)
+            return self.get_exam_results(session.id)
 
         resp_map = {
             r.question_id: r
@@ -518,8 +544,8 @@ class ChapterExamService:
             else:
                 incorrect_count += 1
 
-        sess.status = "EXPIRED" if auto_timed_out else "SUBMITTED"
-        sess.submission_payload = {
+        target_status = "EXPIRED" if auto_timed_out else "SUBMITTED"
+        payload = {
             **(sess.submission_payload or {}),
             "submitted_at": now.isoformat(),
             "total_score": round(total_score, 2),
@@ -528,7 +554,24 @@ class ChapterExamService:
             "incorrect_count": incorrect_count,
             "unattempted_count": unattempted_count,
         }
+        # Atomic conditional claim prevents duplicate scoring & duplicate LearningEvents
+        # across concurrent workers on both SQLite and PostgreSQL.
+        claimed = (
+            self.db.query(CompetitiveAssessmentSession)
+            .filter(
+                CompetitiveAssessmentSession.id == session_id,
+                CompetitiveAssessmentSession.status == "IN_PROGRESS",
+            )
+            .update(
+                {"status": target_status, "submission_payload": payload},
+                synchronize_session=False,
+            )
+        )
         self.db.commit()
+        if claimed == 0:
+            self.db.expire_all()
+            return self.get_exam_results(session_id)
+        self.db.refresh(sess)
 
         # Record ordinary LearningEvents (strictly separate from longitudinal R4 ground truth)
         from backend.app.services.event_recorder import EventRecorderService
@@ -561,6 +604,31 @@ class ChapterExamService:
                 pass
 
         return self.get_exam_results(session_id)
+
+    @classmethod
+    def finalize_expired_sessions_batch(cls, db: Session, *, batch_size: int = 50) -> Dict[str, Any]:
+        """
+        Unattended, restart-safe, bounded finalization sweep for expired IN_PROGRESS sessions.
+        Safe across concurrent workers via atomic conditional status claim in submit_exam.
+        """
+        cutoff = datetime.now(timezone.utc) - timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS)
+        expired_sessions = (
+            db.query(CompetitiveAssessmentSession)
+            .filter(
+                CompetitiveAssessmentSession.status == "IN_PROGRESS",
+                CompetitiveAssessmentSession.expires_at <= cutoff,
+            )
+            .order_by(CompetitiveAssessmentSession.expires_at.asc())
+            .limit(batch_size)
+            .all()
+        )
+        svc = cls(db)
+        finalized_ids: List[str] = []
+        for s in expired_sessions:
+            res = svc.submit_exam(s.id, auto_timed_out=True)
+            if res.get("status") == "EXPIRED":
+                finalized_ids.append(s.id)
+        return {"checked": len(expired_sessions), "finalized_count": len(finalized_ids), "finalized_ids": finalized_ids}
 
     def get_exam_results(self, session_id: str) -> Dict[str, Any]:
         sess = self.get_session_for_student(session_id)

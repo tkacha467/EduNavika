@@ -34,6 +34,7 @@ class ReviewDecisionRequest(BaseModel):
     decision: str = Field(..., description="APPROVE, REJECT, or REQUEST_CORRECTION")
     notes: str = Field(default="", max_length=2000)
     corrected_text: Optional[str] = Field(default=None)
+    expected_version: Optional[int] = Field(default=None, ge=1)
     student_learning: bool = Field(default=False)
     operational_practice: bool = Field(default=False)
     question_generation: bool = Field(default=False)
@@ -75,10 +76,13 @@ def submit_academic_review_decision(
             decision=payload.decision,
             notes=payload.notes,
             corrected_text=payload.corrected_text,
+            expected_version=payload.expected_version,
             student_learning=payload.student_learning,
             operational_practice=payload.operational_practice,
             question_generation=payload.question_generation,
             formal_research=payload.formal_research,
         )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

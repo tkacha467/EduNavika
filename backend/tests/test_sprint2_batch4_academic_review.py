@@ -151,9 +151,18 @@ def test_academic_review_auth_workflow_and_idempotent_promotion(review_client):
     assert r_q.status_code == 200
     data = r_q.json()
     assert data["total"] == 2
+    assert data["backlog_stats"]["pending"] == 2
     lc1_item = next(i for i in data["items"] if i["content_id"] == "lc-1")
     assert lc1_item["has_quarantined_regions"] is True
     assert lc1_item["regions"][0]["recovered_representation"] == "v = u + at"
+
+    # 2b. Approving unresolved QUARANTINED content without corrected_text must fail 422
+    r_unres = client.post(
+        "/api/v1/academic-review/lc-1/decision",
+        json={"decision": "APPROVE", "notes": "Blind approve", "student_learning": True},
+        headers=h_rev,
+    )
+    assert r_unres.status_code == 422
 
     # 3. Request correction keeps eligibility False
     r_corr = client.post(
@@ -186,6 +195,14 @@ def test_academic_review_auth_workflow_and_idempotent_promotion(review_client):
     assert app_data["history_count"] == 2
     assert app_data["purpose_eligibility"]["student_learning"] is True
     assert app_data["purpose_eligibility"]["question_generation"] is False
+
+    # 4b. Stale expected_version must fail with 409 Conflict
+    r_stale = client.post(
+        "/api/v1/academic-review/lc-1/decision",
+        json={"decision": "REJECT", "notes": "Stale attempt", "expected_version": 1},
+        headers=h_rev,
+    )
+    assert r_stale.status_code == 409
 
     # 5. Idempotent promotion into runtime DB (only HUMAN_APPROVED lc-1 promoted; lc-2 skipped)
     with SessionLocal() as st_db, RtSessionLocal() as rt_db:

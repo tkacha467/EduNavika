@@ -119,13 +119,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     # Construct user profile data
     initials = "".join([part[0].upper() for part in user.name.split() if part])[:2] or "U"
 
-    if user_role_str == "teacher":
+    if user_role_str in ("teacher", "reviewer", "admin"):
         user_data = {
             "id": user.id,
             "email": user.email,
             "full_name": user.name,
             "name": user.name,
-            "role": "teacher",
+            "role": user_role_str,
             "initials": initials,
             "grade": "Grade 10",
             "section": "Science",

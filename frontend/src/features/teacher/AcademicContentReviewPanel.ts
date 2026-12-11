@@ -1,0 +1,378 @@
+// Academic Textbook Content Review Panel (Sprint 3 — Batch 2B)
+
+import { request } from '../../services/api';
+import { escapeHtml } from '../../utils/sanitize';
+
+export interface AcademicRegionItem {
+  region_id: string;
+  region_type: string;
+  processing_status: string;
+  original_representation: string;
+  recovered_representation: string | null;
+  error_reason: string | null;
+}
+
+export interface AcademicReviewItem {
+  content_id: string;
+  title: string;
+  content_text: string;
+  source_document: string | null;
+  source_page: number | null;
+  source_reference: string | null;
+  standard_name: string;
+  grade_number: number;
+  subject_name: string;
+  chapter_number: number;
+  chapter_title: string;
+  topic_title: string;
+  verification_status: string;
+  content_version: number;
+  reviewer_id: string | null;
+  reviewed_at: string | null;
+  purpose_eligibility: {
+    student_learning: boolean;
+    operational_practice: boolean;
+    question_generation: boolean;
+    formal_research: boolean;
+  };
+  history: Array<{
+    timestamp: string;
+    reviewer_id: string;
+    previous_status: string;
+    new_status: string;
+    notes: string;
+  }>;
+  regions: AcademicRegionItem[];
+  has_quarantined_regions: boolean;
+}
+
+export const academicReviewState = {
+  loading: false,
+  submitting: false,
+  error: null as string | null,
+  statusFilter: '',
+  subjectFilter: '',
+  backlog: { total: 0, pending: 0, approved: 0, rejected: 0, correction_requested: 0 },
+  items: [] as AcademicReviewItem[],
+  selectedId: null as string | null,
+  correctedTextDraft: '',
+  notesDraft: '',
+  eligStudentLearning: true,
+  eligOperationalPractice: true,
+  eligQuestionGen: false,
+  eligFormalResearch: false,
+};
+
+let acLoadedOnce = false;
+
+export async function loadAcademicReviewQueue(force = false): Promise<void> {
+  if (academicReviewState.loading) return;
+  if (acLoadedOnce && !force && academicReviewState.items.length > 0) return;
+
+  academicReviewState.loading = true;
+  academicReviewState.error = null;
+  try {
+    const qs = academicReviewState.statusFilter
+      ? `?status=${encodeURIComponent(academicReviewState.statusFilter)}`
+      : '';
+    const res = await request<{ total: number; backlog_stats: any; items: AcademicReviewItem[] }>(
+      `/academic-review/queue${qs}`
+    );
+    academicReviewState.items = res.items || [];
+    academicReviewState.backlog = res.backlog_stats || academicReviewState.backlog;
+    if (academicReviewState.items.length > 0 && !academicReviewState.selectedId) {
+      academicReviewState.selectedId = academicReviewState.items[0].content_id;
+      academicReviewState.correctedTextDraft = academicReviewState.items[0].content_text;
+    }
+    acLoadedOnce = true;
+  } catch (err: any) {
+    academicReviewState.error = err?.message || 'Unable to load academic content review queue.';
+  } finally {
+    academicReviewState.loading = false;
+  }
+}
+
+export function renderAcademicContentReviewPanel(): string {
+  const subjects = Array.from(new Set(academicReviewState.items.map((i) => i.subject_name))).sort();
+  const filtered = academicReviewState.subjectFilter
+    ? academicReviewState.items.filter((i) => i.subject_name === academicReviewState.subjectFilter)
+    : academicReviewState.items;
+  const selected =
+    filtered.find((i) => i.content_id === academicReviewState.selectedId) || filtered[0] || null;
+
+  return `
+  <section class="card pad-lg mt-6" id="academicContentReviewPanel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+      <div>
+        <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Staged Textbook Content Governance</div>
+        <h3 class="h3" style="margin:2px 0">Academic Content Review Workspace</h3>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px">
+        <span class="badge grey">Total: ${academicReviewState.backlog.total}</span>
+        <span class="badge amber">Pending: ${academicReviewState.backlog.pending}</span>
+        <span class="badge green">Approved: ${academicReviewState.backlog.approved}</span>
+        <span class="badge coral">Rejected: ${academicReviewState.backlog.rejected}</span>
+      </div>
+    </div>
+
+    ${
+      academicReviewState.error
+        ? `<div class="card pad mb-4" style="border-left:4px solid #dc2626;color:#991b1b;background:#fef2f2">${escapeHtml(
+            academicReviewState.error
+          )}</div>`
+        : ''
+    }
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <select id="acStatusFilter" class="inp" style="max-width:220px">
+        <option value="">All Review States</option>
+        <option value="PENDING_ACADEMIC_REVIEW" ${
+          academicReviewState.statusFilter === 'PENDING_ACADEMIC_REVIEW' ? 'selected' : ''
+        }>Pending Review</option>
+        <option value="HUMAN_APPROVED" ${
+          academicReviewState.statusFilter === 'HUMAN_APPROVED' ? 'selected' : ''
+        }>Human Approved</option>
+        <option value="CORRECTION_REQUESTED" ${
+          academicReviewState.statusFilter === 'CORRECTION_REQUESTED' ? 'selected' : ''
+        }>Correction Requested</option>
+        <option value="REJECTED" ${academicReviewState.statusFilter === 'REJECTED' ? 'selected' : ''}>Rejected</option>
+      </select>
+      <select id="acSubjectFilter" class="inp" style="max-width:200px">
+        <option value="">All Subjects</option>
+        ${subjects
+          .map(
+            (s) =>
+              `<option value="${escapeHtml(s)}" ${
+                academicReviewState.subjectFilter === s ? 'selected' : ''
+              }>${escapeHtml(s)}</option>`
+          )
+          .join('')}
+      </select>
+      <button type="button" class="btn btn-xs btn-outline" id="btnAcRefresh">Refresh Queue</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:16px;align-items:start">
+      <div style="max-height:420px;overflow-y:auto;border:1px solid var(--border-2);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px">
+        ${
+          academicReviewState.loading && filtered.length === 0
+            ? `<div class="tiny" style="padding:12px">Loading staged content...</div>`
+            : filtered.length === 0
+            ? `<div class="tiny" style="padding:12px">No staged records match current filters.</div>`
+            : filtered
+                .map((item) => {
+                  const isSel = selected && selected.content_id === item.content_id;
+                  return `
+                  <button type="button" data-ac-select="${escapeHtml(
+                    item.content_id
+                  )}" style="text-align:left;padding:10px;border-radius:8px;border:1px solid ${
+                    isSel ? 'var(--primary,#4f46e5)' : 'var(--border-2)'
+                  };background:${isSel ? 'rgba(79,70,229,0.06)' : 'var(--surface)'};cursor:pointer">
+                    <div style="font-size:12.5px;font-weight:700">${escapeHtml(item.title)}</div>
+                    <div class="tiny">Class ${item.grade_number} · ${escapeHtml(item.subject_name)} · Ch.${
+                    item.chapter_number
+                  } · p.${item.source_page ?? '—'}</div>
+                    <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+                      <span class="badge ${
+                        item.verification_status === 'HUMAN_APPROVED'
+                          ? 'green'
+                          : item.verification_status === 'REJECTED'
+                          ? 'coral'
+                          : 'amber'
+                      }" style="font-size:10px">${escapeHtml(item.verification_status)}</span>
+                      ${
+                        item.has_quarantined_regions
+                          ? '<span class="badge coral" style="font-size:10px">Quarantined Regions</span>'
+                          : ''
+                      }
+                    </div>
+                  </button>`;
+                })
+                .join('')
+        }
+      </div>
+
+      <div class="card pad" style="border:1px solid var(--border-2)">
+        ${
+          !selected
+            ? `<div class="tiny">Select a staged LearningContent record to inspect source provenance and record a decision.</div>`
+            : `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+            <h4 class="h4" style="margin:0">${escapeHtml(selected.title)}</h4>
+            <span class="badge grey">v${selected.content_version} · Page ${selected.source_page ?? '—'}</span>
+          </div>
+          <div class="tiny mb-3" style="color:var(--text-3)">
+            ${escapeHtml(selected.standard_name)} · ${escapeHtml(selected.subject_name)} · Ch. ${
+                selected.chapter_number
+              }: ${escapeHtml(selected.chapter_title)} · Topic: ${escapeHtml(selected.topic_title)}
+          </div>
+
+          <div class="mb-3">
+            <div class="tiny" style="font-weight:700;margin-bottom:4px">Extracted / Editable Content Text</div>
+            <textarea id="acCorrectedText" class="inp" rows="4" style="width:100%">${escapeHtml(
+              academicReviewState.correctedTextDraft || selected.content_text
+            )}</textarea>
+          </div>
+
+          ${
+            selected.regions.length > 0
+              ? `
+            <div class="mb-3">
+              <div class="tiny" style="font-weight:700;margin-bottom:4px">Page Scientific Regions (${selected.regions.length})</div>
+              <div style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto">
+                ${selected.regions
+                  .map(
+                    (r) => `
+                  <div style="padding:8px;border:1px solid var(--border-2);border-radius:8px;font-size:12px">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+                      <strong>${escapeHtml(r.region_type)}</strong>
+                      <span class="badge ${r.processing_status === 'QUARANTINED' ? 'coral' : 'grey'}">${escapeHtml(
+                      r.processing_status
+                    )}</span>
+                    </div>
+                    <div>Original: <code>${escapeHtml(r.original_representation)}</code></div>
+                    ${
+                      r.recovered_representation
+                        ? `<div>Recovered: <code>${escapeHtml(r.recovered_representation)}</code></div>`
+                        : ''
+                    }
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+            </div>`
+              : ''
+          }
+
+          <div class="mb-3">
+            <div class="tiny" style="font-weight:700;margin-bottom:4px">Purpose-Specific Eligibility (on Approve)</div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px">
+              <label><input type="checkbox" id="acEligLearn" ${academicReviewState.eligStudentLearning ? 'checked' : ''} /> Student Learning</label>
+              <label><input type="checkbox" id="acEligPractice" ${academicReviewState.eligOperationalPractice ? 'checked' : ''} /> Operational Practice</label>
+              <label><input type="checkbox" id="acEligQgen" ${academicReviewState.eligQuestionGen ? 'checked' : ''} /> Question Generation</label>
+              <label><input type="checkbox" id="acEligResearch" ${academicReviewState.eligFormalResearch ? 'checked' : ''} /> Formal Research</label>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="tiny" for="acNotes" style="display:block;font-weight:700;margin-bottom:4px">Reviewer Audit Notes</label>
+            <input id="acNotes" type="text" class="inp" style="width:100%" value="${escapeHtml(
+              academicReviewState.notesDraft
+            )}" placeholder="Enter verification notes or correction details" />
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <button type="button" class="btn btn-sm btn-primary" data-ac-decision="APPROVE" ${
+              academicReviewState.submitting ? 'disabled' : ''
+            }>Approve</button>
+            <button type="button" class="btn btn-sm btn-outline" data-ac-decision="REQUEST_CORRECTION" ${
+              academicReviewState.submitting ? 'disabled' : ''
+            }>Request Correction</button>
+            <button type="button" class="btn btn-sm btn-outline" data-ac-decision="REJECT" ${
+              academicReviewState.submitting ? 'disabled' : ''
+            }>Reject</button>
+          </div>
+
+          ${
+            selected.history.length > 0
+              ? `<div><div class="tiny" style="font-weight:700;margin-bottom:4px">Audit History</div><ul style="margin:0;padding-left:18px">${selected.history
+                  .map(
+                    (h) =>
+                      `<li class="tiny">${escapeHtml(h.timestamp)} · ${escapeHtml(h.previous_status)} → ${escapeHtml(
+                        h.new_status
+                      )} (${escapeHtml(h.notes || 'No notes')})</li>`
+                  )
+                  .join('')}</ul></div>`
+              : ''
+          }
+        `
+        }
+      </div>
+    </div>
+  </section>`;
+}
+
+export function bindAcademicContentReviewEvents(rerender: () => void): void {
+  if (!document.getElementById('academicContentReviewPanel')) return;
+
+  if (!acLoadedOnce && !academicReviewState.loading) {
+    loadAcademicReviewQueue().then(() => rerender());
+    return;
+  }
+
+  const stSel = document.getElementById('acStatusFilter') as HTMLSelectElement | null;
+  if (stSel) {
+    stSel.onchange = async () => {
+      academicReviewState.statusFilter = stSel.value;
+      await loadAcademicReviewQueue(true);
+      rerender();
+    };
+  }
+
+  const subSel = document.getElementById('acSubjectFilter') as HTMLSelectElement | null;
+  if (subSel) {
+    subSel.onchange = () => {
+      academicReviewState.subjectFilter = subSel.value;
+      rerender();
+    };
+  }
+
+  const btnRef = document.getElementById('btnAcRefresh');
+  if (btnRef) {
+    btnRef.onclick = async () => {
+      await loadAcademicReviewQueue(true);
+      rerender();
+    };
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-ac-select]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.getAttribute('data-ac-select');
+      academicReviewState.selectedId = id;
+      const found = academicReviewState.items.find((i) => i.content_id === id);
+      academicReviewState.correctedTextDraft = found ? found.content_text : '';
+      rerender();
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-ac-decision]').forEach((btn) => {
+    btn.onclick = async () => {
+      const decision = btn.getAttribute('data-ac-decision') || '';
+      const selected = academicReviewState.items.find(
+        (i) => i.content_id === academicReviewState.selectedId
+      );
+      if (!selected || academicReviewState.submitting) return;
+
+      const corrEl = document.getElementById('acCorrectedText') as HTMLTextAreaElement | null;
+      const notesEl = document.getElementById('acNotes') as HTMLInputElement | null;
+      const learnEl = document.getElementById('acEligLearn') as HTMLInputElement | null;
+      const pracEl = document.getElementById('acEligPractice') as HTMLInputElement | null;
+      const qgenEl = document.getElementById('acEligQgen') as HTMLInputElement | null;
+      const resEl = document.getElementById('acEligResearch') as HTMLInputElement | null;
+
+      academicReviewState.submitting = true;
+      academicReviewState.error = null;
+      rerender();
+      try {
+        await request(`/academic-review/${encodeURIComponent(selected.content_id)}/decision`, {
+          method: 'POST',
+          body: JSON.stringify({
+            decision,
+            notes: notesEl ? notesEl.value : '',
+            corrected_text: corrEl ? corrEl.value : undefined,
+            expected_version: selected.content_version,
+            student_learning: learnEl ? learnEl.checked : false,
+            operational_practice: pracEl ? pracEl.checked : false,
+            question_generation: qgenEl ? qgenEl.checked : false,
+            formal_research: resEl ? resEl.checked : false,
+          }),
+        });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'Review submission failed.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
+    };
+  });
+}

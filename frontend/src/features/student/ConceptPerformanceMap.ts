@@ -8,6 +8,7 @@ declare const window: any;
 export interface ConceptMapUIState {
   loading: boolean;
   error: string | null;
+  viewMode: 'grid' | 'list';
   subjectFilter: string;
   statusFilter: string;
   selectedTopicId: string | null;
@@ -20,6 +21,7 @@ export interface ConceptMapUIState {
 export const conceptMapState: ConceptMapUIState = {
   loading: false,
   error: null,
+  viewMode: 'grid',
   subjectFilter: 'ALL',
   statusFilter: 'ALL',
   selectedTopicId: null,
@@ -135,6 +137,10 @@ export function renderConceptPerformanceMapCard(): string {
         <option value="ADEQUATE_OBSERVED_PERFORMANCE" ${conceptMapState.statusFilter === 'ADEQUATE_OBSERVED_PERFORMANCE' ? 'selected' : ''}>Adequate Observed</option>
         <option value="UNASSESSED" ${conceptMapState.statusFilter === 'UNASSESSED' ? 'selected' : ''}>Unassessed</option>
       </select>
+      <div style="display:flex;gap:6px" role="group" aria-label="Concept map view mode">
+        <button type="button" id="cpmViewGrid" class="btn btn-xs ${conceptMapState.viewMode === 'grid' ? 'btn-primary' : 'btn-outline'}">Visual Grid</button>
+        <button type="button" id="cpmViewList" class="btn btn-xs ${conceptMapState.viewMode === 'list' ? 'btn-primary' : 'btn-outline'}">Accessible List</button>
+      </div>
     </div>
 
     ${
@@ -142,6 +148,29 @@ export function renderConceptPerformanceMapCard(): string {
         ? `<div class="tiny">Loading observed concept performance map...</div>`
         : filtered.length === 0
         ? `<div class="tiny">No concepts match the current filter.</div>`
+        : conceptMapState.viewMode === 'list'
+        ? `
+      <table class="tbl mb-4" aria-label="Accessible Concept Performance Table">
+        <thead><tr><th>Concept</th><th>Subject</th><th>Observed</th><th>Evidence Status</th><th>PYQs</th><th>Action</th></tr></thead>
+        <tbody>
+          ${filtered
+            .slice(0, 48)
+            .map((c) => {
+              const st = getNodeColors(c.evidence_status);
+              const accLabel =
+                c.observed_accuracy !== null ? `${Math.round(c.observed_accuracy * 100)}%` : 'N/A';
+              return `<tr>
+                <td><strong>${escapeHtml(c.concept_title)}</strong> <span class="tiny">(${escapeHtml(c.chapter_title)})</span></td>
+                <td>${escapeHtml(c.subject_name)} (Cl. ${c.grade_number})</td>
+                <td>${c.correct_count}/${c.attempt_count} (${accLabel})</td>
+                <td>${escapeHtml(st.label)}</td>
+                <td>${c.verified_pyq_count}</td>
+                <td><button type="button" class="btn btn-xs btn-outline" data-open-concept-lab="${escapeHtml(c.topic_id)}">Concept Lab</button></td>
+              </tr>`;
+            })
+            .join('')}
+        </tbody>
+      </table>`
         : `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:16px">
         ${filtered
@@ -192,7 +221,8 @@ export function renderConceptPerformanceMapCard(): string {
           }</strong> · Verified PYQs Linked: <strong>${selected.verified_pyq_count}</strong>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-xs btn-primary" data-go="student/exams">Practice Chapter Exam</button>
+          <button type="button" class="btn btn-xs btn-primary" data-open-concept-lab="${escapeHtml(selected.topic_id)}">Open in Concept Lab</button>
+          <button type="button" class="btn btn-xs btn-outline" data-go="student/exams">Practice Chapter Exam</button>
           ${
             selected.verified_pyq_count > 0
               ? `<button type="button" class="btn btn-xs btn-outline" data-go="student/pyqs">View Linked PYQs</button>`
@@ -236,6 +266,30 @@ export function bindConceptMapEvents(rerender: () => void): void {
       rerender();
     };
   }
+
+  const btnGrid = document.getElementById('cpmViewGrid');
+  if (btnGrid) {
+    btnGrid.onclick = () => {
+      conceptMapState.viewMode = 'grid';
+      rerender();
+    };
+  }
+  const btnList = document.getElementById('cpmViewList');
+  if (btnList) {
+    btnList.onclick = () => {
+      conceptMapState.viewMode = 'list';
+      rerender();
+    };
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-open-concept-lab]').forEach((btn) => {
+    btn.onclick = () => {
+      const tid = btn.getAttribute('data-open-concept-lab') || '';
+      if (tid && typeof window !== 'undefined' && typeof window.navigate === 'function') {
+        window.navigate(`student/concept-lab?topic=${encodeURIComponent(tid)}`);
+      }
+    };
+  });
 
   document.querySelectorAll<HTMLElement>('[data-cpm-topic]').forEach((el) => {
     const activate = () => {
