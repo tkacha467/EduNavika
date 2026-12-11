@@ -50,6 +50,8 @@ import {
   bindLongitudinalEvents,
 } from '../features/student/LongitudinalCheckpoints';
 import { bindExamWorkspaceEvents } from '../features/student/ExamWorkspace';
+import { bindPyqWorkspaceEvents } from '../features/student/PyqWorkspace';
+import { bindConceptMapEvents } from '../features/student/ConceptPerformanceMap';
 import {
   teacherDashboard,
   teacherClasses,
@@ -297,6 +299,8 @@ export function renderCurrentRoute(): void {
   if (user && user.role === 'student') {
     bindLongitudinalEvents(() => renderCurrentRoute());
     bindExamWorkspaceEvents(() => renderCurrentRoute());
+    bindPyqWorkspaceEvents(() => renderCurrentRoute());
+    bindConceptMapEvents(() => renderCurrentRoute());
   }
 }
 

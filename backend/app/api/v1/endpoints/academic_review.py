@@ -1,0 +1,84 @@
+"""
+Academic Content Review & Promotion API Router (Sprint 2 — Batch 4).
+
+Strictly requires REVIEWER or ADMIN role (never STUDENT or unauthorized TEACHER).
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from backend.app.core.database import get_db
+from backend.app.core.security import get_current_user
+from backend.app.models.core_models import User
+from backend.app.services.academic_review_service import AcademicReviewService
+
+
+router = APIRouter(prefix="/academic-review", tags=["Academic Content Review"])
+
+
+def get_current_academic_reviewer(current_user: User = Depends(get_current_user)) -> User:
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() not in ("REVIEWER", "ADMIN"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Academic reviewer or admin authorization required.",
+        )
+    return current_user
+
+
+class ReviewDecisionRequest(BaseModel):
+    decision: str = Field(..., description="APPROVE, REJECT, or REQUEST_CORRECTION")
+    notes: str = Field(default="", max_length=2000)
+    corrected_text: Optional[str] = Field(default=None)
+    student_learning: bool = Field(default=False)
+    operational_practice: bool = Field(default=False)
+    question_generation: bool = Field(default=False)
+    formal_research: bool = Field(default=False)
+
+
+@router.get("/queue", summary="List staged LearningContent items for academic review")
+def list_academic_review_queue(
+    standard_id: Optional[str] = Query(None),
+    subject_id: Optional[str] = Query(None),
+    chapter_id: Optional[str] = Query(None),
+    review_status: Optional[str] = Query(None, alias="status"),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    return AcademicReviewService(db).list_review_queue(
+        standard_id=standard_id,
+        subject_id=subject_id,
+        chapter_id=chapter_id,
+        status=review_status,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post("/{content_id}/decision", summary="Approve, reject, or request correction on LearningContent")
+def submit_academic_review_decision(
+    content_id: str,
+    payload: ReviewDecisionRequest,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    try:
+        return AcademicReviewService(db).submit_review_decision(
+            content_id=content_id,
+            reviewer_id=current_user.id,
+            decision=payload.decision,
+            notes=payload.notes,
+            corrected_text=payload.corrected_text,
+            student_learning=payload.student_learning,
+            operational_practice=payload.operational_practice,
+            question_generation=payload.question_generation,
+            formal_research=payload.formal_research,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

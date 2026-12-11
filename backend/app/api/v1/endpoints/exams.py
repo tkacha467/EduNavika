@@ -13,9 +13,10 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_student, verify_curriculum_standard_access, verify_student_ownership
 from backend.app.models.core_models import StudentProfile, User
-from backend.app.models.curriculum_models import Chapter, Subject
+from backend.app.models.curriculum_models import Chapter, Standard, Subject
 from backend.app.models.competitive_models import CompetitiveAssessmentSession
 from backend.app.services.chapter_exam_service import ChapterExamService, InsufficientQuestionCapacityError
+from backend.app.services.pyq_concept_intelligence_service import PYQConceptIntelligenceService
 
 
 router = APIRouter(prefix="/exams", tags=["Student Chapter Examinations"])
@@ -113,6 +114,10 @@ def list_my_exam_sessions(
         .limit(20)
         .all()
     )
+    svc = ChapterExamService(db)
+    for s in sessions:
+        if s.status == "IN_PROGRESS":
+            svc.finalize_if_expired(s)
     return [
         {
             "session_id": s.id,
@@ -126,6 +131,83 @@ def list_my_exam_sessions(
         }
         for s in sessions
     ]
+
+
+class StartPYQPaperRequest(BaseModel):
+    simulation: bool = Field(default=False)
+    question_count: Optional[int] = Field(default=None, ge=1, le=200)
+    duration_minutes: int = Field(default=60, ge=1, le=240)
+
+
+@router.get("/pyq-papers", summary="List 2015-2026 PYQ papers with honest verification & availability status")
+def list_pyq_papers(
+    exam_family: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return ChapterExamService(db).get_pyq_papers_catalog(exam_family=exam_family)
+
+
+@router.post("/pyq-papers/{paper_identifier}/start", summary="Start verified PYQ practice or complete paper simulation")
+def start_pyq_paper_session(
+    paper_identifier: str,
+    payload: StartPYQPaperRequest,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    student_id = _resolve_student_profile_id(current_user, db)
+    svc = ChapterExamService(db)
+    try:
+        return svc.start_pyq_paper_session(
+            student_id=student_id,
+            paper_identifier=paper_identifier,
+            simulation=payload.simulation,
+            question_count=payload.question_count,
+            duration_minutes=payload.duration_minutes,
+        )
+    except InsufficientQuestionCapacityError as exc:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "success": False,
+                "error": {
+                    "code": "INSUFFICIENT_QUESTION_CAPACITY",
+                    "message": str(exc),
+                    "field": "simulation",
+                    "diagnostics": exc.diagnostics,
+                },
+            },
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.get("/pyq-concept-stats", summary="Normalized historical PYQ concept statistics")
+def get_pyq_concept_stats(
+    exam_code: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    return PYQConceptIntelligenceService(db).compute_historical_concept_stats(exam_code=exam_code)
+
+
+@router.get("/concept-performance-map", summary="Student evidence-based concept performance map")
+def get_student_concept_performance_map(
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    student_id = _resolve_student_profile_id(current_user, db)
+    allowed_grades = []
+    for st in db.query(Standard).filter(Standard.is_active == True).all():
+        try:
+            verify_curriculum_standard_access(current_user, db, standard_id=st.id)
+            allowed_grades.append(st.grade_number)
+        except HTTPException:
+            continue
+    return ChapterExamService(db).get_concept_performance_map(
+        student_id=student_id,
+        allowed_grade_numbers=allowed_grades or [10],
+    )
 
 
 @router.get("/{session_id}", summary="Get active exam session (recovery-safe, no answer keys)")

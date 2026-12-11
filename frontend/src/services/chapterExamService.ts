@@ -220,4 +220,114 @@ export const chapterExamService = {
   getResults(sessionId: string): Promise<ExamResultsResponse> {
     return request<ExamResultsResponse>(`/exams/${encodeURIComponent(sessionId)}/results`);
   },
+
+  getPyqPapers(examFamily?: string): Promise<PyqPapersCatalogResponse> {
+    const qs = examFamily ? `?exam_family=${encodeURIComponent(examFamily)}` : '';
+    return request<PyqPapersCatalogResponse>(`/exams/pyq-papers${qs}`);
+  },
+
+  startPyqPaper(
+    paperIdentifier: string,
+    payload: { simulation: boolean; question_count?: number; duration_minutes: number }
+  ): Promise<ExamSessionResponse> {
+    return request<ExamSessionResponse>(`/exams/pyq-papers/${encodeURIComponent(paperIdentifier)}/start`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPyqConceptStats(examCode?: string): Promise<PyqConceptStatsResponse> {
+    const qs = examCode ? `?exam_code=${encodeURIComponent(examCode)}` : '';
+    return request<PyqConceptStatsResponse>(`/exams/pyq-concept-stats${qs}`);
+  },
+
+  getConceptPerformanceMap(): Promise<ConceptPerformanceMapResponse> {
+    return request<ConceptPerformanceMapResponse>('/exams/concept-performance-map');
+  },
 };
+
+export interface PyqPaperRecord {
+  record_id: string;
+  paper_identifier: string;
+  year: number;
+  exam_family: 'NEET_UG' | 'JEE_MAIN' | 'JEE_ADVANCED' | string;
+  examination_authority: string;
+  session: string;
+  shift: string;
+  paper_number: number;
+  paper_code: string;
+  language: string;
+  expected_question_count: number | null;
+  official_answer_key_version: string | null;
+  official_answer_key_verified: boolean;
+  marking_scheme: { rule?: string };
+  source_url: string;
+  availability_status:
+    | 'COMPLETE_VERIFIED'
+    | 'PARTIALLY_VERIFIED'
+    | 'LOCAL_PDF_ONLY'
+    | 'MISSING_FROM_LOCAL_CORPUS'
+    | string;
+  verified_question_count: number;
+  review_pending_count: number;
+  simulation_eligible: boolean;
+}
+
+export interface PyqPapersCatalogResponse {
+  summary: {
+    total_granular_records: number;
+    complete_verified_count: number;
+    local_pdf_only_count: number;
+    missing_count: number;
+  };
+  papers: PyqPaperRecord[];
+}
+
+export interface PyqConceptStatItem {
+  topic_id: string;
+  topic_title: string;
+  chapter_title: string;
+  subject_name: string;
+  standard_grade: number;
+  verified_question_count: number;
+  covered_paper_count: number;
+  distinct_years: number[];
+  observed_marks_total: number;
+  normalized_questions_per_verified_paper: number;
+}
+
+export interface PyqConceptStatsResponse {
+  total_verified_papers_covered: number;
+  concepts: PyqConceptStatItem[];
+  interpretation_note: string;
+}
+
+export interface ConceptMapItem {
+  topic_id: string;
+  concept_title: string;
+  chapter_id: string;
+  chapter_title: string;
+  subject_name: string;
+  grade_number: number;
+  attempt_count: number;
+  correct_count: number;
+  observed_accuracy: number | null;
+  evidence_status:
+    | 'UNASSESSED'
+    | 'INSUFFICIENT_EVIDENCE'
+    | 'NEEDS_PRACTICE'
+    | 'ADEQUATE_OBSERVED_PERFORMANCE'
+    | string;
+  verified_pyq_count: number;
+}
+
+export interface ConceptPerformanceMapResponse {
+  summary: {
+    total_concepts: number;
+    assessed_concepts: number;
+    unassessed_concepts: number;
+  };
+  concepts: ConceptMapItem[];
+  recommendations: string[];
+  governance_note: string;
+}

@@ -5,7 +5,7 @@
 Browser SPA (Pure DOM TypeScript + Vite)
    │  /api/v1/* (Vite proxy -> 127.0.0.1:8000 in dev)
    ▼
-FastAPI REST API (17 routers, backend/app/api/v1/router.py)
+FastAPI REST API (18 routers, backend/app/api/v1/router.py)
    │  Security Guards (JWT sid+token_version, CSRF, IDOR, Standard 10/11-12 RBAC)
    ▼
 Domain & Application Services (backend/app/services/, backend/app/domain/)
@@ -18,7 +18,7 @@ SQLite (local dev/runtime/test) / PostgreSQL (production target)
 ```
 
 ## 2. Repository Structure
-- `backend/app/api/v1/endpoints/`: 17 REST endpoint modules (`auth`, `users`, `curriculum`, `content`, `mcqs`, `assessments`, `attempts`, `competitive`, `adaptive`, `learning_events`, `performance`, `forgetting_signals`, `revision`, `retrieval`, `teacher_actions`, `longitudinal`, `exams`).
+- `backend/app/api/v1/endpoints/`: 18 REST endpoint modules (`auth`, `users`, `curriculum`, `content`, `mcqs`, `assessments`, `attempts`, `competitive`, `adaptive`, `learning_events`, `performance`, `forgetting_signals`, `revision`, `retrieval`, `teacher_actions`, `longitudinal`, `exams`, `academic_review`).
 - `backend/app/core/`: `config.py` (Pydantic settings + fail-closed production validator), `database.py`, `security.py`.
 - `backend/app/domain/`:
   - `decay_engine/`: `LongitudinalDecayDetector`, `EvidenceStrengthEvaluator`, `SpacedRepetitionScheduler`, `SignalLifecycleStateMachine`, `SignalDeduplicator`.

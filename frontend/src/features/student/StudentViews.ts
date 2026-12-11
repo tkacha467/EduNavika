@@ -6,6 +6,8 @@ import {
   renderLongitudinalScheduleCard,
 } from './LongitudinalCheckpoints';
 import { renderStudentExamWorkspace } from './ExamWorkspace';
+import { renderStudentPyqWorkspace } from './PyqWorkspace';
+import { renderConceptPerformanceMapCard } from './ConceptPerformanceMap';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
   statBlock,
@@ -1313,7 +1315,8 @@ export function studentKnowledge(): string {
 
   return `
   <div class="page">
-    ${pageHead('Knowledge Health', 'How stable is your learning?', 'A model-derived estimate combining your accuracy, response time, revision history and time since last practice.')}
+    ${pageHead('Knowledge Health', 'How stable is your learning?', 'Observed assessment evidence and learning history across your curriculum concepts.')}
+    ${renderConceptPerformanceMapCard()}
 
     <div class="card mb-6">
       <div class="card-b" style="padding:24px">
@@ -4207,107 +4210,7 @@ export function filterPyqs(examCode: string, year?: number): void {
 }
 
 export function studentPyqs(): string {
-  if (pyqsState.papers.length === 0 && !pyqsState.loading) {
-    loadPyqPapers(pyqsState.selectedExam, pyqsState.selectedYear).then(() => {
-      const root = document.getElementById('main');
-      if (root) root.innerHTML = studentPyqs();
-    });
-  }
-
-  const selectedExam = pyqsState.selectedExam || 'JEE_ADVANCED';
-  const papers = pyqsState.selectedYear
-    ? pyqsState.papers.filter(p => p.exam_year === pyqsState.selectedYear)
-    : pyqsState.papers;
-
-  const years = Array.from(new Set(pyqsState.papers.map(p => p.exam_year))).sort((a, b) => b - a);
-
-  return `
-  <div class="page">
-    ${renderActiveExamBanner()}
-    ${pageHead(
-      'Previous-Year Papers (PYQs)',
-      'Authentic JEE Advanced & NEET UG Examination Papers',
-      'Solve full official previous-year papers under authentic exam conditions with server-timed scoring, marking rules, and verified solutions.',
-      `<button class="btn btn-primary" onclick="startCompetitiveTest('FULL_MOCK', undefined, 180, undefined, '${selectedExam}')">${icon('play')} Launch Full Mock</button>`
-    )}
-
-    <!-- EXAM SELECTOR TABS -->
-    <div class="flex gap-2 mb-4 wrap">
-      <button class="btn ${selectedExam === 'JEE_ADVANCED' ? 'btn-primary' : 'btn-outline'}" onclick="filterPyqs('JEE_ADVANCED')">
-        🚀 JEE Advanced (2007–2025)
-      </button>
-      <button class="btn ${selectedExam === 'NEET_UG' ? 'btn-primary' : 'btn-outline'}" onclick="filterPyqs('NEET_UG')">
-        🩺 NEET UG (2013–2024)
-      </button>
-      <button class="btn ${selectedExam === 'JEE_MAIN' ? 'btn-primary' : 'btn-outline'}" onclick="filterPyqs('JEE_MAIN')">
-        🎯 JEE Main (NTA)
-      </button>
-    </div>
-
-    <!-- YEAR FILTER PILLS -->
-    <div class="flex gap-2 mb-6 wrap" style="align-items:center">
-      <span class="tiny" style="color:var(--text-3);font-weight:700;text-transform:uppercase">Year:</span>
-      <button class="btn btn-xs ${!pyqsState.selectedYear ? 'btn-primary' : 'btn-outline'}" onclick="filterPyqs('${selectedExam}', undefined)">
-        All Years
-      </button>
-      ${years.map(y => `
-        <button class="btn btn-xs ${pyqsState.selectedYear === y ? 'btn-primary' : 'btn-outline'}" onclick="filterPyqs('${selectedExam}', ${y})">
-          ${y}
-        </button>
-      `).join('')}
-    </div>
-
-    <!-- PAPERS GRID -->
-    ${pyqsState.loading ? `
-      <div class="card pad-lg text-center" style="padding:48px 20px;color:var(--text-3)">
-        <div style="font-size:32px;margin-bottom:8px">⏳</div>
-        <b>Loading authentic examination papers...</b>
-      </div>
-    ` : papers.length === 0 ? `
-      <div class="card pad-lg text-center" style="padding:48px 20px;color:var(--text-3)">
-        <div style="font-size:32px;margin-bottom:8px">📄</div>
-        <h4>No papers found for selected criteria</h4>
-        <p class="tiny muted">Select another examination or year filter.</p>
-      </div>
-    ` : `
-      <div class="grid g-3 mb-6" style="gap:16px">
-        ${papers.map(p => `
-          <div class="card hoverable" style="border-radius:14px;border:1px solid var(--border);padding:18px;display:flex;flex-direction:column;justify-content:space-between;background:var(--surface)">
-            <div>
-              <div class="flex-b items-center mb-2">
-                <span class="badge ${p.exam_code === 'JEE_ADVANCED' ? 'indigo' : 'teal'}" style="font-size:11px;font-weight:800">
-                  ${p.exam_year} · ${p.session_or_shift}
-                </span>
-                <span class="badge green" style="font-size:10px">✓ Authentic PYQ</span>
-              </div>
-              <h4 style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px">
-                ${p.exam_code.replace('_', ' ')} ${p.exam_year} (${p.session_or_shift})
-              </h4>
-              <p class="tiny muted mb-3" style="line-height:1.4">
-                Conducting Body: <b>${p.exam_code === 'JEE_ADVANCED' ? 'IIT Joint Admission Board' : 'National Testing Agency'}</b><br>
-                Source: Physical Official Examination Dataset Archive
-              </p>
-              <div class="flex gap-2 items-center tiny mb-4" style="color:var(--text-2);background:var(--surface-2);padding:6px 10px;border-radius:8px">
-                <span>📝 <b>${p.total_questions || (p.exam_code === 'NEET_UG' ? 200 : 54)}</b> Questions</span>
-                <span>·</span>
-                <span>⏱️ <b>180</b> Mins</span>
-                <span>·</span>
-                <span>⚖️ <b>Exam-Specific Scoring</b></span>
-              </div>
-            </div>
-            <div class="flex gap-2">
-              <button class="btn btn-sm btn-outline" style="flex:1" onclick="openPaperQuestionsModal('${p.id}', '${p.paper_identifier}')">
-                Inspect Qs
-              </button>
-              <button class="btn btn-sm btn-primary" style="flex:1" onclick="startCompetitiveTest('FULL_MOCK', undefined, 180, '${p.id}', '${p.exam_code}')">
-                ${icon('play')} Take Mock
-              </button>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `}
-  </div>`;
+  return renderStudentPyqWorkspace();
 }
 
 export async function openPaperQuestionsModal(paperId: string, title: string): Promise<void> {

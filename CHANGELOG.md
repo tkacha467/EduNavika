@@ -2,6 +2,13 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Accelerated Product Development Sprint 2 (PYQ Intelligence, Academic Review, Draft Q-Gen & Concept Performance Map)
+### Granular PYQ Corpus, Reviewer Workflow, Concept Mapping, PYQ Workspace & Evidence Map
+- **Batch 1 (Foundation Integrity):** Hardened `ChapterExamService` & `exams.py` with `finalize_if_expired` across `GET /results` and `GET /sessions`, `VALID_RESPONSE_STATUSES` validation, `Question.answer_verification_status == "VERIFIED"` guard, and regression test `test_snapshot_immutability_disconnect_deadline_and_no_leakage`.
+- **Batches 2–3 (Granular PYQ Manifest & Processing Engine):** Extended `pyq_manifest_service.py` (`build_granular_pyq_manifest`, `71` records across 2015–2026: `1` complete verified, `45` local PDFs, `25` missing) and added `PYQProcessingEngine` (`backend/app/services/pyq_processing_engine.py`) with `SCQ`/`MCQ_MULTIPLE`/`NUMERICAL`/`MATCHING` support, `DROPPED`/`BONUS`/`REVISED_KEY` handling, and unverified item quarantine (`test_sprint2_batch2_batch3_pyq.py`).
+- **Batch 4 (Academic Review & Idempotent Promotion):** Added `AcademicReviewService` (`backend/app/services/academic_review_service.py`) and `/api/v1/academic-review/*` (`backend/app/api/v1/endpoints/academic_review.py`) strictly enforcing `REVIEWER`/`ADMIN` authorization (`403` for `STUDENT`/`TEACHER`), purpose-specific eligibility, audit history, and idempotent promotion of human-approved `LearningContent` (`test_sprint2_batch4_academic_review.py`).
+- **Batches 5–8 (Concept Intelligence, PYQ UI, Draft Q-Gen & Concept Performance Map):** Added `PYQConceptIntelligenceService` (`Std 11–12` only, normalized per-paper stats), `/api/v1/exams/pyq-papers*` & `/concept-performance-map`, `PyqWorkspace.ts`, `QuestionGenerationService` (deterministic SymPy templates creating `DRAFT` variants via `QuestionQualityValidator`), and `ConceptPerformanceMap.ts` (`51/51` Vitest, `browser_e2e_sprint2_pyq_and_concept_map.py` PASS, `694 passed, 4 skipped, 0 failed` backend).
+
 ## [Unreleased] — Accelerated Product Development Sprint 1 (Vertical Slice: Curriculum Activation, Chapter/Combined CBT & PYQ Manifest)
 ### Runtime Promotion, Unified Examination Engine, Frontend CBT Workspace & 2015–2026 PYQ Manifest
 - Added `CurriculumPromotionService` (`backend/app/services/curriculum_promotion_service.py`) and `GET /api/v1/curriculum/catalog` (`backend/app/api/v1/endpoints/curriculum.py`) to idempotently promote Standard 11–12 curriculum structure (`8` subjects, `13` textbooks, `99` chapters, `464` topics/concepts) into `data/edunavika_runtime.db` while keeping `1,715` unverified `LearningContent` rows isolated and Standard 10 intact.

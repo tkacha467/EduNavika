@@ -185,3 +185,63 @@ def test_combined_exam_freshness_security_timing_and_concept_analytics(client, d
         headers=h1,
     )
     assert r_late.status_code == 409
+
+
+def test_snapshot_immutability_disconnect_deadline_and_no_leakage(client, db_session):
+    w = _seed_exam_world(db_session)
+    h1 = _auth_headers(db_session, w["u1"])
+
+    r_start = client.post(
+        "/api/v1/exams/start",
+        json={
+            "exam_code": "NCERT_CHAPTER",
+            "mode": "SINGLE_CHAPTER",
+            "chapter_ids": [w["ch1"].id],
+            "question_count": 2,
+            "duration_minutes": 15,
+        },
+        headers=h1,
+    )
+    assert r_start.status_code == 200
+    body = r_start.json()
+    sid = body["session_id"]
+    q1_id = body["questions"][0]["question_id"]
+
+    # 1. No answer-key or difficulty-band leakage on active GET
+    r_get = client.get(f"/api/v1/exams/{sid}", headers=h1)
+    assert r_get.status_code == 200
+    raw_text = r_get.text
+    for forbidden in ("_correct_answer_raw", "_difficulty_band", "correct_option", "_solution"):
+        assert forbidden not in raw_text
+
+    # 2. Invalid response status rejected with 409
+    r_bad_status = client.post(
+        f"/api/v1/exams/{sid}/save",
+        json={"question_id": q1_id, "selected_options": ["A"], "status": "BOGUS_STATE"},
+        headers=h1,
+    )
+    assert r_bad_status.status_code == 409
+
+    # 3. Save valid answer A (currently correct)
+    assert client.post(
+        f"/api/v1/exams/{sid}/save",
+        json={"question_id": q1_id, "selected_options": ["A"], "status": "ANSWERED"},
+        headers=h1,
+    ).status_code == 200
+
+    # 4. Mutate underlying MCQQuestion.correct_option AFTER start_exam -> snapshot must remain immutable
+    q_row = db_session.query(MCQQuestion).filter(MCQQuestion.id == q1_id).first()
+    q_row.correct_option = OptionKey.D
+    db_session.commit()
+
+    # 5. Simulate browser disconnect & expired deadline -> GET /results auto-finalizes
+    sess_row = db_session.query(CompetitiveAssessmentSession).filter(CompetitiveAssessmentSession.id == sid).first()
+    sess_row.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    db_session.commit()
+
+    r_res = client.get(f"/api/v1/exams/{sid}/results", headers=h1)
+    assert r_res.status_code == 200
+    res_data = r_res.json()
+    assert res_data["status"] == "EXPIRED"
+    assert res_data["correct_count"] == 1
+    assert res_data["total_score"] == 4.0

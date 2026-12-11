@@ -1,0 +1,288 @@
+"""
+Academic Review & Content Activation Service (Sprint 2 — Batch 4).
+
+Provides:
+- Filterable review queue over staged LearningContent + TextbookPageRecord + TextbookRegionRecord
+- Trusted reviewer-only Approve / Reject / Request Correction workflow with history & versioning
+- Separate purpose-specific eligibility (student_learning, operational_practice, question_generation, formal_research)
+- Idempotent promotion of ONLY human-approved LearningContent into the active runtime DB
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+import uuid
+
+from sqlalchemy.orm import Session
+
+from backend.app.models.curriculum_models import Chapter, LearningContent, Standard, Subject, Topic
+from backend.app.models.textbook_models import (
+    RegionProcessingStatus,
+    TextbookPageRecord,
+    TextbookRegionRecord,
+    TextbookVolume,
+)
+
+
+VALID_DECISIONS = {"APPROVE", "REJECT", "REQUEST_CORRECTION"}
+
+
+def _get_review_meta(lc: LearningContent) -> Dict[str, Any]:
+    meta = dict(lc.content_metadata or {})
+    return dict(meta.get("academic_review") or {})
+
+
+class AcademicReviewService:
+    """Manages academic review of staged textbook LearningContent and idempotent promotion."""
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def list_review_queue(
+        self,
+        *,
+        standard_id: Optional[str] = None,
+        subject_id: Optional[str] = None,
+        chapter_id: Optional[str] = None,
+        status: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Dict[str, Any]:
+        q = (
+            self.db.query(LearningContent, Topic, Chapter, Subject, Standard)
+            .join(Topic, Topic.id == LearningContent.topic_id)
+            .join(Chapter, Chapter.id == Topic.chapter_id)
+            .join(Subject, Subject.id == Chapter.subject_id)
+            .join(Standard, Standard.id == Subject.standard_id)
+        )
+        if standard_id:
+            q = q.filter(Standard.id == standard_id)
+        if subject_id:
+            q = q.filter(Subject.id == subject_id)
+        if chapter_id:
+            q = q.filter(Chapter.id == chapter_id)
+
+        rows = q.order_by(Standard.grade_number.asc(), Chapter.chapter_number.asc(), LearningContent.source_page.asc()).all()
+
+        items: List[Dict[str, Any]] = []
+        for lc, topic, ch, subj, std in rows:
+            rev = _get_review_meta(lc)
+            rev_status = rev.get("status", "PENDING_ACADEMIC_REVIEW")
+            if status and rev_status != status:
+                continue
+
+            # Lookup matching page & regions if staged
+            regions_out: List[Dict[str, Any]] = []
+            if lc.source_page is not None:
+                tb_pages = (
+                    self.db.query(TextbookPageRecord)
+                    .join(TextbookVolume, TextbookVolume.id == TextbookPageRecord.textbook_id)
+                    .filter(
+                        TextbookVolume.subject_id == subj.id,
+                        TextbookPageRecord.pdf_page_number == lc.source_page,
+                    )
+                    .all()
+                )
+                page_ids = [p.id for p in tb_pages]
+                if page_ids:
+                    regs = (
+                        self.db.query(TextbookRegionRecord)
+                        .filter(TextbookRegionRecord.textbook_page_id.in_(page_ids))
+                        .order_by(TextbookRegionRecord.region_index.asc())
+                        .all()
+                    )
+                    for r in regs:
+                        regions_out.append(
+                            {
+                                "region_id": r.id,
+                                "region_type": r.region_type,
+                                "processing_status": r.processing_status,
+                                "original_representation": r.original_representation,
+                                "recovered_representation": r.recovered_representation,
+                                "error_reason": r.error_reason,
+                                "bbox": r.bbox_json,
+                            }
+                        )
+
+            items.append(
+                {
+                    "content_id": lc.id,
+                    "title": lc.title,
+                    "content_text": lc.content_text,
+                    "source_document": lc.source_document,
+                    "source_page": lc.source_page,
+                    "source_reference": lc.source_reference,
+                    "standard_name": std.name,
+                    "grade_number": std.grade_number,
+                    "subject_name": subj.name,
+                    "chapter_number": ch.chapter_number,
+                    "chapter_title": ch.title,
+                    "topic_title": topic.title,
+                    "verification_status": rev_status,
+                    "content_version": int(rev.get("content_version", 1)),
+                    "reviewer_id": rev.get("reviewer_id"),
+                    "reviewed_at": rev.get("reviewed_at"),
+                    "purpose_eligibility": rev.get(
+                        "purpose_eligibility",
+                        {
+                            "student_learning": False,
+                            "operational_practice": False,
+                            "question_generation": False,
+                            "formal_research": False,
+                        },
+                    ),
+                    "history": rev.get("history", []),
+                    "regions": regions_out,
+                    "has_quarantined_regions": any(
+                        r["processing_status"] == RegionProcessingStatus.QUARANTINED for r in regions_out
+                    ),
+                }
+            )
+
+        total = len(items)
+        return {
+            "total": total,
+            "items": items[offset : offset + limit],
+        }
+
+    def submit_review_decision(
+        self,
+        *,
+        content_id: str,
+        reviewer_id: str,
+        decision: str,
+        notes: str = "",
+        corrected_text: Optional[str] = None,
+        student_learning: bool = False,
+        operational_practice: bool = False,
+        question_generation: bool = False,
+        formal_research: bool = False,
+    ) -> Dict[str, Any]:
+        dec_upper = decision.strip().upper()
+        if dec_upper not in VALID_DECISIONS:
+            raise ValueError(f"Unsupported decision '{decision}'. Must be one of {sorted(VALID_DECISIONS)}.")
+
+        lc = self.db.query(LearningContent).filter(LearningContent.id == content_id).first()
+        if not lc:
+            raise ValueError("LearningContent record not found.")
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        meta = dict(lc.content_metadata or {})
+        prev_rev = dict(meta.get("academic_review") or {})
+        prev_status = prev_rev.get("status", "PENDING_ACADEMIC_REVIEW")
+        prev_version = int(prev_rev.get("content_version", 1))
+        history = list(prev_rev.get("history") or [])
+
+        if dec_upper == "APPROVE":
+            new_status = "HUMAN_APPROVED"
+            elig = {
+                "student_learning": bool(student_learning),
+                "operational_practice": bool(operational_practice),
+                "question_generation": bool(question_generation),
+                "formal_research": bool(formal_research),
+            }
+        elif dec_upper == "REJECT":
+            new_status = "REJECTED"
+            elig = {
+                "student_learning": False,
+                "operational_practice": False,
+                "question_generation": False,
+                "formal_research": False,
+            }
+        else:
+            new_status = "CORRECTION_REQUESTED"
+            elig = {
+                "student_learning": False,
+                "operational_practice": False,
+                "question_generation": False,
+                "formal_research": False,
+            }
+
+        history.append(
+            {
+                "timestamp": now_iso,
+                "reviewer_id": reviewer_id,
+                "previous_status": prev_status,
+                "new_status": new_status,
+                "notes": notes,
+                "previous_text_snapshot": lc.content_text if corrected_text is not None else None,
+            }
+        )
+
+        if corrected_text is not None and corrected_text.strip():
+            lc.content_text = corrected_text.strip()
+
+        new_version = prev_version + 1
+        meta["academic_review"] = {
+            "status": new_status,
+            "reviewer_id": reviewer_id,
+            "reviewed_at": now_iso,
+            "content_version": new_version,
+            "notes": notes,
+            "purpose_eligibility": elig,
+            "history": history,
+        }
+        lc.content_metadata = meta
+        self.db.commit()
+        self.db.refresh(lc)
+
+        return {
+            "content_id": lc.id,
+            "verification_status": new_status,
+            "content_version": new_version,
+            "reviewer_id": reviewer_id,
+            "reviewed_at": now_iso,
+            "purpose_eligibility": elig,
+            "history_count": len(history),
+        }
+
+
+def promote_approved_learning_content(
+    *,
+    staging_db: Session,
+    runtime_db: Session,
+) -> Dict[str, int]:
+    """
+    Idempotently promote ONLY HUMAN_APPROVED LearningContent (with student_learning=True)
+    from staging into the active runtime database. Never promotes unreviewed or rejected rows.
+    """
+    staged_rows = staging_db.query(LearningContent).all()
+    stats = {"promoted": 0, "updated": 0, "skipped_unapproved": 0, "skipped_missing_topic": 0}
+
+    for row in staged_rows:
+        rev = _get_review_meta(row)
+        elig = rev.get("purpose_eligibility") or {}
+        if rev.get("status") != "HUMAN_APPROVED" or not elig.get("student_learning"):
+            stats["skipped_unapproved"] += 1
+            continue
+
+        rt_topic = runtime_db.query(Topic).filter(Topic.id == row.topic_id).first()
+        if not rt_topic:
+            stats["skipped_missing_topic"] += 1
+            continue
+
+        existing = runtime_db.query(LearningContent).filter(LearningContent.id == row.id).first()
+        if existing:
+            existing.content_text = row.content_text
+            existing.content_metadata = row.content_metadata
+            stats["updated"] += 1
+        else:
+            runtime_db.add(
+                LearningContent(
+                    id=row.id or str(uuid.uuid4()),
+                    topic_id=row.topic_id,
+                    content_type=row.content_type,
+                    title=row.title,
+                    content_text=row.content_text,
+                    source_document=row.source_document,
+                    source_page=row.source_page,
+                    source_reference=row.source_reference,
+                    chunk_identifier=row.chunk_identifier,
+                    content_metadata=row.content_metadata,
+                )
+            )
+            stats["promoted"] += 1
+
+    runtime_db.commit()
+    return stats

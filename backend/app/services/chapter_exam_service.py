@@ -16,13 +16,15 @@ import uuid
 from sqlalchemy.orm import Session
 
 from backend.app.domain.enums import EventType, QuestionStatus
+from backend.app.models.adaptive_models import LearningEvent
 from backend.app.models.assessment_models import MCQQuestion
 from backend.app.models.competitive_models import (
     CompetitiveAssessmentResponse,
     CompetitiveAssessmentSession,
+    ExamPaper,
     Question,
 )
-from backend.app.models.curriculum_models import Chapter, Subject, Topic
+from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
 from backend.app.models.textbook_models import CurriculumConcept
 from backend.app.services.competitive_assessment_service import (
     LATENCY_GRACE_PERIOD_SECONDS,
@@ -38,6 +40,12 @@ DIFFICULTY_BANDS = (
     "HARD",
     "ADVANCED",
 )
+VALID_RESPONSE_STATUSES = {
+    "UNANSWERED",
+    "ANSWERED",
+    "MARKED_FOR_REVIEW",
+    "ANSWERED_AND_MARKED",
+}
 
 
 class InsufficientQuestionCapacityError(ValueError):
@@ -105,12 +113,13 @@ class ChapterExamService:
             cid: {"eligible_total": 0, "unseen_available": 0} for cid in chapter_ids
         }
 
-        # 1. Competitive Question records (CLEAN + ELIGIBLE_FOR_SCORING)
+        # 1. Competitive Question records (CLEAN + VERIFIED + ELIGIBLE_FOR_SCORING)
         comp_qs = (
             self.db.query(Question)
             .filter(
                 Question.topic_id.in_(topic_ids),
                 Question.quarantine_status == "CLEAN",
+                Question.answer_verification_status == "VERIFIED",
                 Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
                 Question.publish_permission != "FORBIDDEN",
             )
@@ -320,13 +329,25 @@ class ChapterExamService:
             raise ValueError("Exam session not found.")
         return sess
 
+    def finalize_if_expired(self, session: CompetitiveAssessmentSession) -> bool:
+        """Auto-finalize an IN_PROGRESS session whose server deadline + grace period has passed."""
+        if session.status != "IN_PROGRESS":
+            return False
+        now = datetime.now(timezone.utc)
+        expires = _ensure_utc(session.expires_at)
+        if now > expires + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS):
+            self.submit_exam(session.id, auto_timed_out=True)
+            self.db.refresh(session)
+            return True
+        return False
+
     def format_client_session(self, session: CompetitiveAssessmentSession) -> Dict[str, Any]:
         now = datetime.now(timezone.utc)
         expires = _ensure_utc(session.expires_at)
         remaining = max(0, int((expires - now).total_seconds())) if session.status == "IN_PROGRESS" else 0
 
         # Auto-finalize if expired beyond grace period
-        if session.status == "IN_PROGRESS" and now > expires + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS):
+        if self.finalize_if_expired(session):
             return self.submit_exam(session.id, auto_timed_out=True)
 
         resp_map = {
@@ -394,6 +415,9 @@ class ChapterExamService:
         if now > expires + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS):
             self.submit_exam(session_id, auto_timed_out=True)
             raise ValueError("Examination deadline exceeded; session has been finalized.")
+
+        if status not in VALID_RESPONSE_STATUSES:
+            raise ValueError(f"Invalid response status '{status}'.")
 
         resp = (
             self.db.query(CompetitiveAssessmentResponse)
@@ -541,7 +565,8 @@ class ChapterExamService:
     def get_exam_results(self, session_id: str) -> Dict[str, Any]:
         sess = self.get_session_for_student(session_id)
         if sess.status == "IN_PROGRESS":
-            raise ValueError("Results are unavailable until the examination is submitted.")
+            if not self.finalize_if_expired(sess):
+                raise ValueError("Results are unavailable until the examination is submitted.")
 
         responses = {
             r.question_id: r
@@ -683,4 +708,299 @@ class ChapterExamService:
             "recommendations": recommendations,
             "question_review": review_items,
             "analytics_note": "Observed examination performance only; not a calibrated mastery or forgetting probability.",
+        }
+
+    def get_pyq_papers_catalog(self, *, exam_family: Optional[str] = None) -> Dict[str, Any]:
+        """Return 2015–2026 PYQ paper inventory merged with live DB verified question counts."""
+        from backend.app.services.pyq_manifest_service import build_granular_pyq_manifest
+
+        manifest = build_granular_pyq_manifest(output_path=None)
+        papers_by_ident = {p.paper_identifier: p for p in self.db.query(ExamPaper).all()}
+
+        out: List[Dict[str, Any]] = []
+        for rec in manifest["records"]:
+            if exam_family and rec["exam_family"] != exam_family:
+                continue
+            # Match DB paper_identifier (e.g. NEET_2021_M4 or record_id)
+            db_paper = papers_by_ident.get(rec["record_id"])
+            if not db_paper and rec["exam_family"] == "NEET_UG" and rec["year"] == 2021:
+                db_paper = papers_by_ident.get("NEET_2021_M4")
+
+            verified_cnt = 0
+            review_pending_cnt = 0
+            paper_ident = db_paper.paper_identifier if db_paper else rec["record_id"]
+            if db_paper:
+                verified_cnt = (
+                    self.db.query(Question)
+                    .filter(
+                        Question.exam_paper_id == db_paper.id,
+                        Question.answer_verification_status == "VERIFIED",
+                        Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+                        Question.quarantine_status == "CLEAN",
+                    )
+                    .count()
+                )
+                review_pending_cnt = (
+                    self.db.query(Question)
+                    .filter(
+                        Question.exam_paper_id == db_paper.id,
+                        Question.answer_verification_status != "VERIFIED",
+                    )
+                    .count()
+                )
+
+            expected = rec.get("expected_question_count") or (db_paper.total_questions if db_paper else None)
+            if db_paper and verified_cnt > 0 and expected and verified_cnt >= expected:
+                avail = "COMPLETE_VERIFIED"
+            elif db_paper and verified_cnt > 0:
+                avail = "PARTIALLY_VERIFIED"
+            else:
+                avail = rec["availability_status"]
+
+            sim_eligible = bool(
+                avail == "COMPLETE_VERIFIED"
+                and rec.get("official_answer_key_verified")
+                and verified_cnt > 0
+            )
+            out.append(
+                {
+                    **rec,
+                    "paper_identifier": paper_ident,
+                    "availability_status": avail,
+                    "verified_question_count": verified_cnt,
+                    "review_pending_count": review_pending_cnt,
+                    "simulation_eligible": sim_eligible,
+                }
+            )
+
+        return {"summary": manifest["summary"], "papers": out}
+
+    def start_pyq_paper_session(
+        self,
+        *,
+        student_id: str,
+        paper_identifier: str,
+        simulation: bool = False,
+        question_count: Optional[int] = None,
+        duration_minutes: int = 60,
+    ) -> Dict[str, Any]:
+        """
+        Start either an authentic ORIGINAL_PAPER_SIMULATION (only when complete & verified,
+        preserving original question order) or VERIFIED_PYQ_PRACTICE over verified items.
+        """
+        paper = self.db.query(ExamPaper).filter(ExamPaper.paper_identifier == paper_identifier).first()
+        if not paper:
+            raise ValueError(f"Paper '{paper_identifier}' is not ingested in the active database.")
+
+        verified_qs = (
+            self.db.query(Question)
+            .filter(
+                Question.exam_paper_id == paper.id,
+                Question.answer_verification_status == "VERIFIED",
+                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+                Question.quarantine_status == "CLEAN",
+            )
+            .order_by(Question.paper_question_number.asc(), Question.id.asc())
+            .all()
+        )
+        if not verified_qs:
+            raise InsufficientQuestionCapacityError(
+                f"Paper '{paper_identifier}' has 0 verified scoring-eligible questions.",
+                diagnostics={"paper_identifier": paper_identifier, "verified_count": 0},
+            )
+
+        if simulation and len(verified_qs) < (paper.total_questions or 1):
+            raise InsufficientQuestionCapacityError(
+                (
+                    f"Full original-paper simulation is unavailable for '{paper_identifier}': "
+                    f"{len(verified_qs)}/{paper.total_questions} questions verified."
+                ),
+                diagnostics={
+                    "paper_identifier": paper_identifier,
+                    "verified_count": len(verified_qs),
+                    "expected_total": paper.total_questions,
+                },
+            )
+
+        selected_qs = verified_qs if simulation else verified_qs[: (question_count or len(verified_qs))]
+        now = datetime.now(timezone.utc)
+        duration_seconds = duration_minutes * 60
+        expires_at = now + timedelta(seconds=duration_seconds)
+        session_id = str(uuid.uuid4())
+
+        snapshot: List[Dict[str, Any]] = []
+        for idx, q in enumerate(selected_qs, start=1):
+            opts = [
+                {
+                    "option_key": o.option_key,
+                    "option_text": o.option_text,
+                    "diagram_asset_url": o.diagram_asset_url,
+                }
+                for o in sorted(q.options, key=lambda x: x.sort_order)
+            ]
+            snapshot.append(
+                {
+                    "order": idx,
+                    "paper_question_number": q.paper_question_number,
+                    "question_id": q.id,
+                    "source_model": "Question",
+                    "question_type": q.question_type,
+                    "question_text": q.question_text,
+                    "diagram_asset_url": q.diagram_asset_url,
+                    "options": opts,
+                    "topic_id": q.topic_id,
+                    "topic_title": q.topic.title if q.topic else "PYQ",
+                    "chapter_id": q.topic.chapter_id if q.topic else None,
+                    "chapter_title": q.topic.chapter.title if (q.topic and q.topic.chapter) else "Previous Year Paper",
+                    "subject_name": paper.exam_code,
+                    "_correct_answer_raw": q.correct_answer_raw,
+                    "_correct_options": [o.option_key for o in q.options if o.is_correct],
+                    "_min_val": q.numerical_min_val,
+                    "_max_val": q.numerical_max_val,
+                    "_epsilon": q.numerical_tolerance_epsilon,
+                    "_solution": q.solution_text,
+                    "_ncert_citation": q.ncert_citation or f"{paper.paper_identifier} Q{q.paper_question_number}",
+                }
+            )
+
+        sess = CompetitiveAssessmentSession(
+            id=session_id,
+            student_id=student_id,
+            exam_code=paper.exam_code,
+            mode="ORIGINAL_PAPER_SIMULATION" if simulation else "VERIFIED_PYQ_PRACTICE",
+            paper_id=paper.id,
+            started_at=now,
+            expires_at=expires_at,
+            duration_seconds=duration_seconds,
+            status="IN_PROGRESS",
+            question_snapshot=snapshot,
+        )
+        self.db.add(sess)
+        for snap in snapshot:
+            self.db.add(
+                CompetitiveAssessmentResponse(
+                    session_id=session_id,
+                    question_id=snap["question_id"],
+                    question_order=snap["order"],
+                    selected_options=[],
+                    status="UNANSWERED",
+                    time_spent_seconds=0,
+                )
+            )
+        self.db.commit()
+        self.db.refresh(sess)
+        return self.format_client_session(sess)
+
+    def get_concept_performance_map(
+        self,
+        *,
+        student_id: str,
+        allowed_grade_numbers: Sequence[int],
+    ) -> Dict[str, Any]:
+        """
+        Build an evidence-based Concept Performance Map (Batch 8) from actual observed
+        LearningEvents & verified PYQ counts. Never fabricates mastery or forgetting probabilities.
+        """
+        events = (
+            self.db.query(LearningEvent)
+            .filter(
+                LearningEvent.student_id == student_id,
+                LearningEvent.topic_id.isnot(None),
+            )
+            .all()
+        )
+        obs_by_topic: Dict[str, Dict[str, int]] = defaultdict(lambda: {"attempts": 0, "correct": 0})
+        for ev in events:
+            if ev.correctness is None:
+                continue
+            obs_by_topic[ev.topic_id]["attempts"] += 1
+            if ev.correctness:
+                obs_by_topic[ev.topic_id]["correct"] += 1
+
+        pyq_counts = {
+            row[0]: int(row[1])
+            for row in self.db.query(Question.topic_id, Question.id)
+            .filter(
+                Question.answer_verification_status == "VERIFIED",
+                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+            )
+            .all()
+        } if False else {}
+        # Aggregate verified PYQ count per topic cleanly
+        verified_pyq_rows = (
+            self.db.query(Question.topic_id)
+            .filter(
+                Question.answer_verification_status == "VERIFIED",
+                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
+                Question.quarantine_status == "CLEAN",
+            )
+            .all()
+        )
+        for (tid,) in verified_pyq_rows:
+            pyq_counts[tid] = pyq_counts.get(tid, 0) + 1
+
+        rows = (
+            self.db.query(Topic, Chapter, Subject, Standard)
+            .join(Chapter, Chapter.id == Topic.chapter_id)
+            .join(Subject, Subject.id == Chapter.subject_id)
+            .join(Standard, Standard.id == Subject.standard_id)
+            .filter(Standard.grade_number.in_(list(allowed_grade_numbers)), Standard.is_active == True)
+            .order_by(Standard.grade_number.asc(), Subject.name.asc(), Chapter.chapter_number.asc(), Topic.topic_order.asc())
+            .all()
+        )
+
+        concepts: List[Dict[str, Any]] = []
+        recommendations: List[str] = []
+        assessed_count = 0
+        unassessed_count = 0
+
+        for topic, ch, subj, std in rows:
+            obs = obs_by_topic.get(topic.id, {"attempts": 0, "correct": 0})
+            att = obs["attempts"]
+            corr = obs["correct"]
+            acc = round(corr / att, 4) if att > 0 else None
+            if att == 0:
+                status_label = "UNASSESSED"
+                unassessed_count += 1
+            elif att < self.MIN_EVIDENCE_ITEMS_FOR_WEAKNESS:
+                status_label = "INSUFFICIENT_EVIDENCE"
+                assessed_count += 1
+            elif acc is not None and acc < 0.60:
+                status_label = "NEEDS_PRACTICE"
+                assessed_count += 1
+                recommendations.append(
+                    f"Practice '{topic.title}' ({subj.name}, Ch. {ch.chapter_number}): {corr}/{att} observed correct."
+                )
+            else:
+                status_label = "ADEQUATE_OBSERVED_PERFORMANCE"
+                assessed_count += 1
+
+            concepts.append(
+                {
+                    "topic_id": topic.id,
+                    "concept_title": topic.title,
+                    "chapter_id": ch.id,
+                    "chapter_title": ch.title,
+                    "subject_name": subj.name,
+                    "grade_number": std.grade_number,
+                    "attempt_count": att,
+                    "correct_count": corr,
+                    "observed_accuracy": acc,
+                    "evidence_status": status_label,
+                    "verified_pyq_count": pyq_counts.get(topic.id, 0),
+                }
+            )
+
+        return {
+            "summary": {
+                "total_concepts": len(concepts),
+                "assessed_concepts": assessed_count,
+                "unassessed_concepts": unassessed_count,
+            },
+            "concepts": concepts,
+            "recommendations": recommendations[:10],
+            "governance_note": (
+                "Observed assessment evidence only. Does not fabricate mastery percentages, "
+                "predicted forgetting probabilities, or unverified psychological diagnoses."
+            ),
         }

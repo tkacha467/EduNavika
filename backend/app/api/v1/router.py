@@ -17,6 +17,7 @@ from backend.app.api.v1.endpoints import (
     competitive,
     exams,
     longitudinal,
+    academic_review,
 )
 
 api_router = APIRouter()
@@ -68,6 +69,9 @@ api_router.include_router(forgetting_signals.router, tags=["Forgetting Signals"]
 
 # Teacher Interventions / Actions
 api_router.include_router(teacher_actions.router, tags=["Teacher Actions"])
+
+# Academic Content Review (Sprint 2)
+api_router.include_router(academic_review.router)
 
 # Users & Profiles
 api_router.include_router(users.router, tags=["Users & Profiles"])
