@@ -1,0 +1,29 @@
+{
+  "updated_at_utc": "2026-12-13T09:27:25.194248+00:00",
+  "jee_advanced_local_extraction": {
+    "2023_1_English.pdf": {
+      "paper_identifier": "JEE_ADV_2023_P1_EN",
+      "extracted_unverified": 1,
+      "skipped_duplicates": 31,
+      "question_types": {
+        "MATCHING": 1
+      }
+    },
+    "2024_1_English.pdf": {
+      "paper_identifier": "JEE_ADV_2024_P1_EN",
+      "extracted_unverified": 1,
+      "skipped_duplicates": 33,
+      "question_types": {
+        "MATCHING": 1
+      }
+    },
+    "2025_1_English.pdf": {
+      "paper_identifier": "JEE_ADV_2025_P1_EN",
+      "extracted_unverified": 1,
+      "skipped_duplicates": 28,
+      "question_types": {
+        "MATCHING": 1
+      }
+    }
+  }
+}

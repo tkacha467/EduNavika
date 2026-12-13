@@ -46,6 +46,8 @@ class AcademicReviewService:
         subject_id: Optional[str] = None,
         chapter_id: Optional[str] = None,
         status: Optional[str] = None,
+        search: Optional[str] = None,
+        issue_type: Optional[str] = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Dict[str, Any]:
@@ -71,6 +73,11 @@ class AcademicReviewService:
             rev_status = rev.get("status", "PENDING_ACADEMIC_REVIEW")
             if status and rev_status != status:
                 continue
+            if search:
+                needle = search.strip().lower()
+                haystack = f"{lc.title} {lc.content_text} {ch.title} {topic.title}".lower()
+                if needle not in haystack:
+                    continue
 
             # Lookup matching page & regions if staged
             regions_out: List[Dict[str, Any]] = []
@@ -104,6 +111,12 @@ class AcademicReviewService:
                                 "bbox": r.bbox_json,
                             }
                         )
+
+            has_quarantined = any(
+                r["processing_status"] == RegionProcessingStatus.QUARANTINED for r in regions_out
+            )
+            if issue_type == "QUARANTINED_REGIONS" and not has_quarantined:
+                continue
 
             items.append(
                 {

@@ -33,30 +33,37 @@ app = FastAPI(
 
 import asyncio
 import contextlib
+import logging
+
+_startup_logger = logging.getLogger("edunavika.startup")
+
+
+def _run_finalizer_sweep(batch_size: int = 50) -> None:
+    from backend.app.services.chapter_exam_service import ChapterExamService
+
+    with SessionLocal() as db:
+        ChapterExamService.finalize_expired_sessions_batch(db, batch_size=batch_size)
+
 
 @app.on_event("startup")
 async def on_startup():
     if settings.ENV == "testing" or os.getenv("ENV") == "testing":
         return
-    # Restart-safe unattended sweep for any expired IN_PROGRESS CBT sessions
+    # Restart-safe unattended sweep executed off the event loop
     try:
-        from backend.app.services.chapter_exam_service import ChapterExamService
-
-        with SessionLocal() as db:
-            ChapterExamService.finalize_expired_sessions_batch(db, batch_size=50)
+        await asyncio.to_thread(_run_finalizer_sweep, 50)
     except Exception:
-        pass
+        _startup_logger.exception("Initial expired-exam finalization sweep failed; continuing startup.")
 
     async def _periodic_exam_finalizer():
-        from backend.app.services.chapter_exam_service import ChapterExamService
-
         while True:
             await asyncio.sleep(60)
             try:
-                with SessionLocal() as db:
-                    ChapterExamService.finalize_expired_sessions_batch(db, batch_size=50)
+                await asyncio.to_thread(_run_finalizer_sweep, 50)
+            except asyncio.CancelledError:
+                raise
             except Exception:
-                pass
+                _startup_logger.exception("Periodic expired-exam finalization sweep failed; will retry.")
 
     if os.getenv("DISABLE_BACKGROUND_FINALIZER", "0") != "1":
         app.state.exam_finalizer_task = asyncio.create_task(_periodic_exam_finalizer())

@@ -47,6 +47,8 @@ def list_academic_review_queue(
     subject_id: Optional[str] = Query(None),
     chapter_id: Optional[str] = Query(None),
     review_status: Optional[str] = Query(None, alias="status"),
+    search: Optional[str] = Query(None, max_length=120),
+    issue_type: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_academic_reviewer),
@@ -57,6 +59,8 @@ def list_academic_review_queue(
         subject_id=subject_id,
         chapter_id=chapter_id,
         status=review_status,
+        search=search,
+        issue_type=issue_type,
         limit=limit,
         offset=offset,
     )

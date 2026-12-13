@@ -127,6 +127,72 @@ TEMPLATE_REGISTRY: Dict[str, TemplateDefinition] = {
         internal_difficulty=QuestionDifficulty.MEDIUM,
         variant_kind="REASONING_VARIANT",
     ),
+    "PHYSICS_NEWTON_SECOND_LAW": TemplateDefinition(
+        template_id="PHYSICS_NEWTON_SECOND_LAW",
+        template_version="det-tmpl-v1.0",
+        subject="Physics",
+        chapter_hint="Laws of Motion",
+        concept_hint="Newton's Second Law of Motion",
+        learning_objective="Compute net force F = m * a.",
+        parameter_domain={"mass": "int[1..100]", "accel": "int[1..20]"},
+        internal_difficulty=QuestionDifficulty.EASY,
+        variant_kind="NUMERICAL_VARIANT",
+    ),
+    "PHYSICS_GRAVITATION_WEIGHT": TemplateDefinition(
+        template_id="PHYSICS_GRAVITATION_WEIGHT",
+        template_version="det-tmpl-v1.0",
+        subject="Physics",
+        chapter_hint="Gravitation",
+        concept_hint="Gravitational Weight",
+        learning_objective="Compute weight W = m * g using standard gravity g = 9.8 m/s^2.",
+        parameter_domain={"mass": "int[1..100]", "g": "float[1.6..25.0]"},
+        internal_difficulty=QuestionDifficulty.EASY,
+        variant_kind="NUMERICAL_VARIANT",
+    ),
+    "PHYSICS_ELECTROSTATICS_COULOMB": TemplateDefinition(
+        template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+        template_version="det-tmpl-v1.0",
+        subject="Physics",
+        chapter_hint="Electric Charges and Fields",
+        concept_hint="Coulomb's Law",
+        learning_objective="Compute electrostatic force magnitude F = k q1 q2 / r^2 in vacuum.",
+        parameter_domain={"q1_uc": "int[1..20]", "q2_uc": "int[1..20]", "r_m": "float[0.5..5.0]"},
+        internal_difficulty=QuestionDifficulty.MEDIUM,
+        variant_kind="NUMERICAL_VARIANT",
+    ),
+    "MATH_AP_NTH_TERM": TemplateDefinition(
+        template_id="MATH_AP_NTH_TERM",
+        template_version="det-tmpl-v1.0",
+        subject="Mathematics",
+        chapter_hint="Sequences and Series",
+        concept_hint="Arithmetic Progression",
+        learning_objective="Compute the n-th term a_n = a + (n - 1) d of an AP.",
+        parameter_domain={"a": "int[-50..50]", "d": "int[-20..20]", "n": "int[2..50]"},
+        internal_difficulty=QuestionDifficulty.EASY,
+        variant_kind="NUMERICAL_VARIANT",
+    ),
+    "MATH_TRIG_IDENTITY_CHECK": TemplateDefinition(
+        template_id="MATH_TRIG_IDENTITY_CHECK",
+        template_version="det-tmpl-v1.0",
+        subject="Mathematics",
+        chapter_hint="Trigonometric Functions",
+        concept_hint="Pythagorean Trigonometric Identity",
+        learning_objective="Find cos(theta) in Quadrant I given sin(theta) using sin^2 + cos^2 = 1.",
+        parameter_domain={"opp": "int[3..15]", "hyp": "int[5..25] (Pythagorean triple)"},
+        internal_difficulty=QuestionDifficulty.MEDIUM,
+        variant_kind="REASONING_VARIANT",
+    ),
+    "CHEM_IDEAL_GAS_PRESSURE": TemplateDefinition(
+        template_id="CHEM_IDEAL_GAS_PRESSURE",
+        template_version="det-tmpl-v1.0",
+        subject="Chemistry",
+        chapter_hint="Thermodynamics / States of Matter",
+        concept_hint="Ideal Gas Law",
+        learning_objective="Compute pressure P = n R T / V using R = 0.0821 L·atm/(mol·K).",
+        parameter_domain={"n": "float[0.5..10]", "t_k": "int[200..600]", "v_l": "float[1..50]"},
+        internal_difficulty=QuestionDifficulty.MEDIUM,
+        variant_kind="NUMERICAL_VARIANT",
+    ),
 }
 
 
@@ -208,6 +274,12 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             "CHEM_MOLARITY": self._build_chem_molarity,
             "CHEM_STOICHIOMETRY_MOLES": self._build_chem_stoichiometry,
             "BIO_CONCEPT_CONTRAST": self._build_bio_contrast,
+            "PHYSICS_NEWTON_SECOND_LAW": self._build_physics_newton,
+            "PHYSICS_GRAVITATION_WEIGHT": self._build_physics_gravitation,
+            "PHYSICS_ELECTROSTATICS_COULOMB": self._build_physics_coulomb,
+            "MATH_AP_NTH_TERM": self._build_math_ap,
+            "MATH_TRIG_IDENTITY_CHECK": self._build_math_trig,
+            "CHEM_IDEAL_GAS_PRESSURE": self._build_chem_ideal_gas,
         }
         builder = builders.get(template_id)
         if not builder:
@@ -265,6 +337,202 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             option_d=d3,
             correct_option=OptionKey.A,
             explanation=f"Using s = ut + (1/2)at^2 = ({u})({t}) + 0.5({a})({t}^2) = {ans_str}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_newton(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 5))
+        a = int(params.get("accel", 4))
+        if not (1 <= m <= 100 and 1 <= a <= 20):
+            raise ValueError("Newton second law parameters out of bounded range.")
+        f_val = int(sp.Integer(m) * sp.Integer(a))
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_NEWTON_SECOND_LAW",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"A body of mass {m} kg accelerates uniformly at {a} m/s^2. What net force acts on it?",
+            option_a=f"{f_val} N",
+            option_b=f"{m + a} N",
+            option_c=f"{f_val * 2} N",
+            option_d=f"{max(1, f_val - a)} N",
+            correct_option=OptionKey.A,
+            explanation=f"By Newton's second law, F = m a = {m} * {a} = {f_val} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_gravitation(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 10))
+        g = float(params.get("g", 9.8))
+        if not (1 <= m <= 100 and 1.6 <= g <= 25.0):
+            raise ValueError("Gravitation parameters out of bounded range.")
+        w = round(m * g, 2)
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_GRAVITATION_WEIGHT",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"What is the weight of a {m} kg object where local gravitational acceleration is g = {g} m/s^2?",
+            option_a=f"{w:.1f} N",
+            option_b=f"{m:.1f} N",
+            option_c=f"{(w / 2):.1f} N",
+            option_d=f"{(w + g):.1f} N",
+            correct_option=OptionKey.A,
+            explanation=f"Weight W = m g = {m} * {g} = {w:.1f} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_coulomb(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        q1 = int(params.get("q1_uc", 2))
+        q2 = int(params.get("q2_uc", 4))
+        r = float(params.get("r_m", 1.0))
+        if not (1 <= q1 <= 20 and 1 <= q2 <= 20 and 0.5 <= r <= 5.0):
+            raise ValueError("Coulomb law parameters out of bounded range.")
+        k = 9e9
+        force = (k * (q1 * 1e-6) * (q2 * 1e-6)) / (r * r)
+        ans = f"{force:.3f} N"
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"Two point charges {q1} uC and {q2} uC are separated by {r} m in vacuum (k = 9 x 10^9 N·m^2/C^2). Find the electrostatic force.",
+            option_a=ans,
+            option_b=f"{(force / 2):.3f} N",
+            option_c=f"{(force * 2):.3f} N",
+            option_d=f"{(force + 0.1):.3f} N",
+            correct_option=OptionKey.A,
+            explanation=f"F = k q1 q2 / r^2 = {force:.3f} N.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_ap(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        a = int(params.get("a", 3))
+        d = int(params.get("d", 4))
+        n = int(params.get("n", 10))
+        if not (-50 <= a <= 50 and -20 <= d <= 20 and 2 <= n <= 50):
+            raise ValueError("AP parameters out of bounded range.")
+        an = int(sp.Integer(a) + (sp.Integer(n) - 1) * sp.Integer(d))
+        d1, d2, d3 = an + d, an - d, a + n * d
+        while len({an, d1, d2, d3}) < 4:
+            d3 += 1
+        return GeneratedCandidateSpec(
+            template_id="MATH_AP_NTH_TERM",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"Find the {n}th term of the arithmetic progression with first term a = {a} and common difference d = {d}.",
+            option_a=str(an),
+            option_b=str(d1),
+            option_c=str(d2),
+            option_d=str(d3),
+            correct_option=OptionKey.A,
+            explanation=f"a_n = a + (n - 1)d = {a} + ({n} - 1)({d}) = {an}.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_trig(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        opp = int(params.get("opp", 3))
+        hyp = int(params.get("hyp", 5))
+        if not (1 <= opp < hyp <= 25):
+            raise ValueError("Trigonometry parameters out of bounded range.")
+        adj = sp.sqrt(hyp * hyp - opp * opp)
+        ans = f"{adj}/{hyp}"
+        return GeneratedCandidateSpec(
+            template_id="MATH_TRIG_IDENTITY_CHECK",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="REASONING_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"If theta is in Quadrant I and sin(theta) = {opp}/{hyp}, what is cos(theta)?",
+            option_a=ans,
+            option_b=f"{opp}/{hyp}",
+            option_c=f"{hyp}/{opp}",
+            option_d=f"-{ans}",
+            correct_option=OptionKey.A,
+            explanation=f"Using sin^2 + cos^2 = 1 in Quadrant I (cos > 0): cos(theta) = sqrt(1 - ({opp}/{hyp})^2) = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_chem_ideal_gas(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        n = float(params.get("n", 1.0))
+        t_k = int(params.get("t_k", 300))
+        v_l = float(params.get("v_l", 10.0))
+        if not (0.5 <= n <= 10.0 and 200 <= t_k <= 600 and 1.0 <= v_l <= 50.0):
+            raise ValueError("Ideal gas law parameters out of bounded range.")
+        p_atm = (n * 0.0821 * t_k) / v_l
+        ans = f"{p_atm:.2f} atm"
+        return GeneratedCandidateSpec(
+            template_id="CHEM_IDEAL_GAS_PRESSURE",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Chemistry",
+            topic_id=topic_id,
+            question_text=f"Calculate the pressure of {n} mol of an ideal gas at {t_k} K in a {v_l} L container (R = 0.0821 L·atm/(mol·K)).",
+            option_a=ans,
+            option_b=f"{(p_atm * 2):.2f} atm",
+            option_c=f"{(p_atm / 2):.2f} atm",
+            option_d=f"{(p_atm + 1.0):.2f} atm",
+            correct_option=OptionKey.A,
+            explanation=f"P = nRT / V = ({n} * 0.0821 * {t_k}) / {v_l} = {ans}.",
             internal_difficulty=QuestionDifficulty.MEDIUM,
             source_content_id=source_content_id,
             source_question_id=source_question_id,
@@ -379,6 +647,202 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             option_d=str(d3),
             correct_option=OptionKey.A,
             explanation=f"f'(x) = {df}, so f'({x0}) = {val}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_newton(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 5))
+        a = int(params.get("accel", 4))
+        if not (1 <= m <= 100 and 1 <= a <= 20):
+            raise ValueError("Newton second law parameters out of bounded range.")
+        f_val = int(sp.Integer(m) * sp.Integer(a))
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_NEWTON_SECOND_LAW",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"A body of mass {m} kg accelerates uniformly at {a} m/s^2. What net force acts on it?",
+            option_a=f"{f_val} N",
+            option_b=f"{m + a} N",
+            option_c=f"{f_val * 2} N",
+            option_d=f"{max(1, f_val - a)} N",
+            correct_option=OptionKey.A,
+            explanation=f"By Newton's second law, F = m a = {m} * {a} = {f_val} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_gravitation(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 10))
+        g = float(params.get("g", 9.8))
+        if not (1 <= m <= 100 and 1.6 <= g <= 25.0):
+            raise ValueError("Gravitation parameters out of bounded range.")
+        w = round(m * g, 2)
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_GRAVITATION_WEIGHT",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"What is the weight of a {m} kg object where local gravitational acceleration is g = {g} m/s^2?",
+            option_a=f"{w:.1f} N",
+            option_b=f"{m:.1f} N",
+            option_c=f"{(w / 2):.1f} N",
+            option_d=f"{(w + g):.1f} N",
+            correct_option=OptionKey.A,
+            explanation=f"Weight W = m g = {m} * {g} = {w:.1f} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_coulomb(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        q1 = int(params.get("q1_uc", 2))
+        q2 = int(params.get("q2_uc", 4))
+        r = float(params.get("r_m", 1.0))
+        if not (1 <= q1 <= 20 and 1 <= q2 <= 20 and 0.5 <= r <= 5.0):
+            raise ValueError("Coulomb law parameters out of bounded range.")
+        k = 9e9
+        force = (k * (q1 * 1e-6) * (q2 * 1e-6)) / (r * r)
+        ans = f"{force:.3f} N"
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"Two point charges {q1} uC and {q2} uC are separated by {r} m in vacuum (k = 9 x 10^9 N·m^2/C^2). Find the electrostatic force.",
+            option_a=ans,
+            option_b=f"{(force / 2):.3f} N",
+            option_c=f"{(force * 2):.3f} N",
+            option_d=f"{(force + 0.1):.3f} N",
+            correct_option=OptionKey.A,
+            explanation=f"F = k q1 q2 / r^2 = {force:.3f} N.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_ap(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        a = int(params.get("a", 3))
+        d = int(params.get("d", 4))
+        n = int(params.get("n", 10))
+        if not (-50 <= a <= 50 and -20 <= d <= 20 and 2 <= n <= 50):
+            raise ValueError("AP parameters out of bounded range.")
+        an = int(sp.Integer(a) + (sp.Integer(n) - 1) * sp.Integer(d))
+        d1, d2, d3 = an + d, an - d, a + n * d
+        while len({an, d1, d2, d3}) < 4:
+            d3 += 1
+        return GeneratedCandidateSpec(
+            template_id="MATH_AP_NTH_TERM",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"Find the {n}th term of the arithmetic progression with first term a = {a} and common difference d = {d}.",
+            option_a=str(an),
+            option_b=str(d1),
+            option_c=str(d2),
+            option_d=str(d3),
+            correct_option=OptionKey.A,
+            explanation=f"a_n = a + (n - 1)d = {a} + ({n} - 1)({d}) = {an}.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_trig(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        opp = int(params.get("opp", 3))
+        hyp = int(params.get("hyp", 5))
+        if not (1 <= opp < hyp <= 25):
+            raise ValueError("Trigonometry parameters out of bounded range.")
+        adj = sp.sqrt(hyp * hyp - opp * opp)
+        ans = f"{adj}/{hyp}"
+        return GeneratedCandidateSpec(
+            template_id="MATH_TRIG_IDENTITY_CHECK",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="REASONING_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"If theta is in Quadrant I and sin(theta) = {opp}/{hyp}, what is cos(theta)?",
+            option_a=ans,
+            option_b=f"{opp}/{hyp}",
+            option_c=f"{hyp}/{opp}",
+            option_d=f"-{ans}",
+            correct_option=OptionKey.A,
+            explanation=f"Using sin^2 + cos^2 = 1 in Quadrant I (cos > 0): cos(theta) = sqrt(1 - ({opp}/{hyp})^2) = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_chem_ideal_gas(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        n = float(params.get("n", 1.0))
+        t_k = int(params.get("t_k", 300))
+        v_l = float(params.get("v_l", 10.0))
+        if not (0.5 <= n <= 10.0 and 200 <= t_k <= 600 and 1.0 <= v_l <= 50.0):
+            raise ValueError("Ideal gas law parameters out of bounded range.")
+        p_atm = (n * 0.0821 * t_k) / v_l
+        ans = f"{p_atm:.2f} atm"
+        return GeneratedCandidateSpec(
+            template_id="CHEM_IDEAL_GAS_PRESSURE",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Chemistry",
+            topic_id=topic_id,
+            question_text=f"Calculate the pressure of {n} mol of an ideal gas at {t_k} K in a {v_l} L container (R = 0.0821 L·atm/(mol·K)).",
+            option_a=ans,
+            option_b=f"{(p_atm * 2):.2f} atm",
+            option_c=f"{(p_atm / 2):.2f} atm",
+            option_d=f"{(p_atm + 1.0):.2f} atm",
+            correct_option=OptionKey.A,
+            explanation=f"P = nRT / V = ({n} * 0.0821 * {t_k}) / {v_l} = {ans}.",
             internal_difficulty=QuestionDifficulty.MEDIUM,
             source_content_id=source_content_id,
             source_question_id=source_question_id,
@@ -461,6 +925,202 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             source_question_id=source_question_id,
         )
 
+    def _build_physics_newton(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 5))
+        a = int(params.get("accel", 4))
+        if not (1 <= m <= 100 and 1 <= a <= 20):
+            raise ValueError("Newton second law parameters out of bounded range.")
+        f_val = int(sp.Integer(m) * sp.Integer(a))
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_NEWTON_SECOND_LAW",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"A body of mass {m} kg accelerates uniformly at {a} m/s^2. What net force acts on it?",
+            option_a=f"{f_val} N",
+            option_b=f"{m + a} N",
+            option_c=f"{f_val * 2} N",
+            option_d=f"{max(1, f_val - a)} N",
+            correct_option=OptionKey.A,
+            explanation=f"By Newton's second law, F = m a = {m} * {a} = {f_val} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_gravitation(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 10))
+        g = float(params.get("g", 9.8))
+        if not (1 <= m <= 100 and 1.6 <= g <= 25.0):
+            raise ValueError("Gravitation parameters out of bounded range.")
+        w = round(m * g, 2)
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_GRAVITATION_WEIGHT",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"What is the weight of a {m} kg object where local gravitational acceleration is g = {g} m/s^2?",
+            option_a=f"{w:.1f} N",
+            option_b=f"{m:.1f} N",
+            option_c=f"{(w / 2):.1f} N",
+            option_d=f"{(w + g):.1f} N",
+            correct_option=OptionKey.A,
+            explanation=f"Weight W = m g = {m} * {g} = {w:.1f} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_coulomb(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        q1 = int(params.get("q1_uc", 2))
+        q2 = int(params.get("q2_uc", 4))
+        r = float(params.get("r_m", 1.0))
+        if not (1 <= q1 <= 20 and 1 <= q2 <= 20 and 0.5 <= r <= 5.0):
+            raise ValueError("Coulomb law parameters out of bounded range.")
+        k = 9e9
+        force = (k * (q1 * 1e-6) * (q2 * 1e-6)) / (r * r)
+        ans = f"{force:.3f} N"
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"Two point charges {q1} uC and {q2} uC are separated by {r} m in vacuum (k = 9 x 10^9 N·m^2/C^2). Find the electrostatic force.",
+            option_a=ans,
+            option_b=f"{(force / 2):.3f} N",
+            option_c=f"{(force * 2):.3f} N",
+            option_d=f"{(force + 0.1):.3f} N",
+            correct_option=OptionKey.A,
+            explanation=f"F = k q1 q2 / r^2 = {force:.3f} N.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_ap(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        a = int(params.get("a", 3))
+        d = int(params.get("d", 4))
+        n = int(params.get("n", 10))
+        if not (-50 <= a <= 50 and -20 <= d <= 20 and 2 <= n <= 50):
+            raise ValueError("AP parameters out of bounded range.")
+        an = int(sp.Integer(a) + (sp.Integer(n) - 1) * sp.Integer(d))
+        d1, d2, d3 = an + d, an - d, a + n * d
+        while len({an, d1, d2, d3}) < 4:
+            d3 += 1
+        return GeneratedCandidateSpec(
+            template_id="MATH_AP_NTH_TERM",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"Find the {n}th term of the arithmetic progression with first term a = {a} and common difference d = {d}.",
+            option_a=str(an),
+            option_b=str(d1),
+            option_c=str(d2),
+            option_d=str(d3),
+            correct_option=OptionKey.A,
+            explanation=f"a_n = a + (n - 1)d = {a} + ({n} - 1)({d}) = {an}.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_trig(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        opp = int(params.get("opp", 3))
+        hyp = int(params.get("hyp", 5))
+        if not (1 <= opp < hyp <= 25):
+            raise ValueError("Trigonometry parameters out of bounded range.")
+        adj = sp.sqrt(hyp * hyp - opp * opp)
+        ans = f"{adj}/{hyp}"
+        return GeneratedCandidateSpec(
+            template_id="MATH_TRIG_IDENTITY_CHECK",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="REASONING_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"If theta is in Quadrant I and sin(theta) = {opp}/{hyp}, what is cos(theta)?",
+            option_a=ans,
+            option_b=f"{opp}/{hyp}",
+            option_c=f"{hyp}/{opp}",
+            option_d=f"-{ans}",
+            correct_option=OptionKey.A,
+            explanation=f"Using sin^2 + cos^2 = 1 in Quadrant I (cos > 0): cos(theta) = sqrt(1 - ({opp}/{hyp})^2) = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_chem_ideal_gas(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        n = float(params.get("n", 1.0))
+        t_k = int(params.get("t_k", 300))
+        v_l = float(params.get("v_l", 10.0))
+        if not (0.5 <= n <= 10.0 and 200 <= t_k <= 600 and 1.0 <= v_l <= 50.0):
+            raise ValueError("Ideal gas law parameters out of bounded range.")
+        p_atm = (n * 0.0821 * t_k) / v_l
+        ans = f"{p_atm:.2f} atm"
+        return GeneratedCandidateSpec(
+            template_id="CHEM_IDEAL_GAS_PRESSURE",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Chemistry",
+            topic_id=topic_id,
+            question_text=f"Calculate the pressure of {n} mol of an ideal gas at {t_k} K in a {v_l} L container (R = 0.0821 L·atm/(mol·K)).",
+            option_a=ans,
+            option_b=f"{(p_atm * 2):.2f} atm",
+            option_c=f"{(p_atm / 2):.2f} atm",
+            option_d=f"{(p_atm + 1.0):.2f} atm",
+            correct_option=OptionKey.A,
+            explanation=f"P = nRT / V = ({n} * 0.0821 * {t_k}) / {v_l} = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
     def _build_physics_ohms_law(
         self,
         *,
@@ -570,6 +1230,202 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             option_d=str(d3),
             correct_option=OptionKey.A,
             explanation=f"f'(x) = {df}, so f'({x0}) = {val}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_newton(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 5))
+        a = int(params.get("accel", 4))
+        if not (1 <= m <= 100 and 1 <= a <= 20):
+            raise ValueError("Newton second law parameters out of bounded range.")
+        f_val = int(sp.Integer(m) * sp.Integer(a))
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_NEWTON_SECOND_LAW",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"A body of mass {m} kg accelerates uniformly at {a} m/s^2. What net force acts on it?",
+            option_a=f"{f_val} N",
+            option_b=f"{m + a} N",
+            option_c=f"{f_val * 2} N",
+            option_d=f"{max(1, f_val - a)} N",
+            correct_option=OptionKey.A,
+            explanation=f"By Newton's second law, F = m a = {m} * {a} = {f_val} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_gravitation(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 10))
+        g = float(params.get("g", 9.8))
+        if not (1 <= m <= 100 and 1.6 <= g <= 25.0):
+            raise ValueError("Gravitation parameters out of bounded range.")
+        w = round(m * g, 2)
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_GRAVITATION_WEIGHT",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"What is the weight of a {m} kg object where local gravitational acceleration is g = {g} m/s^2?",
+            option_a=f"{w:.1f} N",
+            option_b=f"{m:.1f} N",
+            option_c=f"{(w / 2):.1f} N",
+            option_d=f"{(w + g):.1f} N",
+            correct_option=OptionKey.A,
+            explanation=f"Weight W = m g = {m} * {g} = {w:.1f} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_coulomb(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        q1 = int(params.get("q1_uc", 2))
+        q2 = int(params.get("q2_uc", 4))
+        r = float(params.get("r_m", 1.0))
+        if not (1 <= q1 <= 20 and 1 <= q2 <= 20 and 0.5 <= r <= 5.0):
+            raise ValueError("Coulomb law parameters out of bounded range.")
+        k = 9e9
+        force = (k * (q1 * 1e-6) * (q2 * 1e-6)) / (r * r)
+        ans = f"{force:.3f} N"
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"Two point charges {q1} uC and {q2} uC are separated by {r} m in vacuum (k = 9 x 10^9 N·m^2/C^2). Find the electrostatic force.",
+            option_a=ans,
+            option_b=f"{(force / 2):.3f} N",
+            option_c=f"{(force * 2):.3f} N",
+            option_d=f"{(force + 0.1):.3f} N",
+            correct_option=OptionKey.A,
+            explanation=f"F = k q1 q2 / r^2 = {force:.3f} N.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_ap(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        a = int(params.get("a", 3))
+        d = int(params.get("d", 4))
+        n = int(params.get("n", 10))
+        if not (-50 <= a <= 50 and -20 <= d <= 20 and 2 <= n <= 50):
+            raise ValueError("AP parameters out of bounded range.")
+        an = int(sp.Integer(a) + (sp.Integer(n) - 1) * sp.Integer(d))
+        d1, d2, d3 = an + d, an - d, a + n * d
+        while len({an, d1, d2, d3}) < 4:
+            d3 += 1
+        return GeneratedCandidateSpec(
+            template_id="MATH_AP_NTH_TERM",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"Find the {n}th term of the arithmetic progression with first term a = {a} and common difference d = {d}.",
+            option_a=str(an),
+            option_b=str(d1),
+            option_c=str(d2),
+            option_d=str(d3),
+            correct_option=OptionKey.A,
+            explanation=f"a_n = a + (n - 1)d = {a} + ({n} - 1)({d}) = {an}.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_trig(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        opp = int(params.get("opp", 3))
+        hyp = int(params.get("hyp", 5))
+        if not (1 <= opp < hyp <= 25):
+            raise ValueError("Trigonometry parameters out of bounded range.")
+        adj = sp.sqrt(hyp * hyp - opp * opp)
+        ans = f"{adj}/{hyp}"
+        return GeneratedCandidateSpec(
+            template_id="MATH_TRIG_IDENTITY_CHECK",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="REASONING_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"If theta is in Quadrant I and sin(theta) = {opp}/{hyp}, what is cos(theta)?",
+            option_a=ans,
+            option_b=f"{opp}/{hyp}",
+            option_c=f"{hyp}/{opp}",
+            option_d=f"-{ans}",
+            correct_option=OptionKey.A,
+            explanation=f"Using sin^2 + cos^2 = 1 in Quadrant I (cos > 0): cos(theta) = sqrt(1 - ({opp}/{hyp})^2) = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_chem_ideal_gas(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        n = float(params.get("n", 1.0))
+        t_k = int(params.get("t_k", 300))
+        v_l = float(params.get("v_l", 10.0))
+        if not (0.5 <= n <= 10.0 and 200 <= t_k <= 600 and 1.0 <= v_l <= 50.0):
+            raise ValueError("Ideal gas law parameters out of bounded range.")
+        p_atm = (n * 0.0821 * t_k) / v_l
+        ans = f"{p_atm:.2f} atm"
+        return GeneratedCandidateSpec(
+            template_id="CHEM_IDEAL_GAS_PRESSURE",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Chemistry",
+            topic_id=topic_id,
+            question_text=f"Calculate the pressure of {n} mol of an ideal gas at {t_k} K in a {v_l} L container (R = 0.0821 L·atm/(mol·K)).",
+            option_a=ans,
+            option_b=f"{(p_atm * 2):.2f} atm",
+            option_c=f"{(p_atm / 2):.2f} atm",
+            option_d=f"{(p_atm + 1.0):.2f} atm",
+            correct_option=OptionKey.A,
+            explanation=f"P = nRT / V = ({n} * 0.0821 * {t_k}) / {v_l} = {ans}.",
             internal_difficulty=QuestionDifficulty.MEDIUM,
             source_content_id=source_content_id,
             source_question_id=source_question_id,
@@ -673,6 +1529,202 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             source_question_id=source_question_id,
         )
 
+    def _build_physics_newton(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 5))
+        a = int(params.get("accel", 4))
+        if not (1 <= m <= 100 and 1 <= a <= 20):
+            raise ValueError("Newton second law parameters out of bounded range.")
+        f_val = int(sp.Integer(m) * sp.Integer(a))
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_NEWTON_SECOND_LAW",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"A body of mass {m} kg accelerates uniformly at {a} m/s^2. What net force acts on it?",
+            option_a=f"{f_val} N",
+            option_b=f"{m + a} N",
+            option_c=f"{f_val * 2} N",
+            option_d=f"{max(1, f_val - a)} N",
+            correct_option=OptionKey.A,
+            explanation=f"By Newton's second law, F = m a = {m} * {a} = {f_val} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_gravitation(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 10))
+        g = float(params.get("g", 9.8))
+        if not (1 <= m <= 100 and 1.6 <= g <= 25.0):
+            raise ValueError("Gravitation parameters out of bounded range.")
+        w = round(m * g, 2)
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_GRAVITATION_WEIGHT",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"What is the weight of a {m} kg object where local gravitational acceleration is g = {g} m/s^2?",
+            option_a=f"{w:.1f} N",
+            option_b=f"{m:.1f} N",
+            option_c=f"{(w / 2):.1f} N",
+            option_d=f"{(w + g):.1f} N",
+            correct_option=OptionKey.A,
+            explanation=f"Weight W = m g = {m} * {g} = {w:.1f} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_coulomb(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        q1 = int(params.get("q1_uc", 2))
+        q2 = int(params.get("q2_uc", 4))
+        r = float(params.get("r_m", 1.0))
+        if not (1 <= q1 <= 20 and 1 <= q2 <= 20 and 0.5 <= r <= 5.0):
+            raise ValueError("Coulomb law parameters out of bounded range.")
+        k = 9e9
+        force = (k * (q1 * 1e-6) * (q2 * 1e-6)) / (r * r)
+        ans = f"{force:.3f} N"
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"Two point charges {q1} uC and {q2} uC are separated by {r} m in vacuum (k = 9 x 10^9 N·m^2/C^2). Find the electrostatic force.",
+            option_a=ans,
+            option_b=f"{(force / 2):.3f} N",
+            option_c=f"{(force * 2):.3f} N",
+            option_d=f"{(force + 0.1):.3f} N",
+            correct_option=OptionKey.A,
+            explanation=f"F = k q1 q2 / r^2 = {force:.3f} N.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_ap(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        a = int(params.get("a", 3))
+        d = int(params.get("d", 4))
+        n = int(params.get("n", 10))
+        if not (-50 <= a <= 50 and -20 <= d <= 20 and 2 <= n <= 50):
+            raise ValueError("AP parameters out of bounded range.")
+        an = int(sp.Integer(a) + (sp.Integer(n) - 1) * sp.Integer(d))
+        d1, d2, d3 = an + d, an - d, a + n * d
+        while len({an, d1, d2, d3}) < 4:
+            d3 += 1
+        return GeneratedCandidateSpec(
+            template_id="MATH_AP_NTH_TERM",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"Find the {n}th term of the arithmetic progression with first term a = {a} and common difference d = {d}.",
+            option_a=str(an),
+            option_b=str(d1),
+            option_c=str(d2),
+            option_d=str(d3),
+            correct_option=OptionKey.A,
+            explanation=f"a_n = a + (n - 1)d = {a} + ({n} - 1)({d}) = {an}.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_trig(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        opp = int(params.get("opp", 3))
+        hyp = int(params.get("hyp", 5))
+        if not (1 <= opp < hyp <= 25):
+            raise ValueError("Trigonometry parameters out of bounded range.")
+        adj = sp.sqrt(hyp * hyp - opp * opp)
+        ans = f"{adj}/{hyp}"
+        return GeneratedCandidateSpec(
+            template_id="MATH_TRIG_IDENTITY_CHECK",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="REASONING_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"If theta is in Quadrant I and sin(theta) = {opp}/{hyp}, what is cos(theta)?",
+            option_a=ans,
+            option_b=f"{opp}/{hyp}",
+            option_c=f"{hyp}/{opp}",
+            option_d=f"-{ans}",
+            correct_option=OptionKey.A,
+            explanation=f"Using sin^2 + cos^2 = 1 in Quadrant I (cos > 0): cos(theta) = sqrt(1 - ({opp}/{hyp})^2) = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_chem_ideal_gas(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        n = float(params.get("n", 1.0))
+        t_k = int(params.get("t_k", 300))
+        v_l = float(params.get("v_l", 10.0))
+        if not (0.5 <= n <= 10.0 and 200 <= t_k <= 600 and 1.0 <= v_l <= 50.0):
+            raise ValueError("Ideal gas law parameters out of bounded range.")
+        p_atm = (n * 0.0821 * t_k) / v_l
+        ans = f"{p_atm:.2f} atm"
+        return GeneratedCandidateSpec(
+            template_id="CHEM_IDEAL_GAS_PRESSURE",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Chemistry",
+            topic_id=topic_id,
+            question_text=f"Calculate the pressure of {n} mol of an ideal gas at {t_k} K in a {v_l} L container (R = 0.0821 L·atm/(mol·K)).",
+            option_a=ans,
+            option_b=f"{(p_atm * 2):.2f} atm",
+            option_c=f"{(p_atm / 2):.2f} atm",
+            option_d=f"{(p_atm + 1.0):.2f} atm",
+            correct_option=OptionKey.A,
+            explanation=f"P = nRT / V = ({n} * 0.0821 * {t_k}) / {v_l} = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
     def _build_physics_ohms_law(
         self,
         *,
@@ -782,6 +1834,202 @@ class DeterministicTemplateProvider(QuestionGenerationProvider):
             option_d=str(d3),
             correct_option=OptionKey.A,
             explanation=f"f'(x) = {df}, so f'({x0}) = {val}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_newton(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 5))
+        a = int(params.get("accel", 4))
+        if not (1 <= m <= 100 and 1 <= a <= 20):
+            raise ValueError("Newton second law parameters out of bounded range.")
+        f_val = int(sp.Integer(m) * sp.Integer(a))
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_NEWTON_SECOND_LAW",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"A body of mass {m} kg accelerates uniformly at {a} m/s^2. What net force acts on it?",
+            option_a=f"{f_val} N",
+            option_b=f"{m + a} N",
+            option_c=f"{f_val * 2} N",
+            option_d=f"{max(1, f_val - a)} N",
+            correct_option=OptionKey.A,
+            explanation=f"By Newton's second law, F = m a = {m} * {a} = {f_val} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_gravitation(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        m = int(params.get("mass", 10))
+        g = float(params.get("g", 9.8))
+        if not (1 <= m <= 100 and 1.6 <= g <= 25.0):
+            raise ValueError("Gravitation parameters out of bounded range.")
+        w = round(m * g, 2)
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_GRAVITATION_WEIGHT",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"What is the weight of a {m} kg object where local gravitational acceleration is g = {g} m/s^2?",
+            option_a=f"{w:.1f} N",
+            option_b=f"{m:.1f} N",
+            option_c=f"{(w / 2):.1f} N",
+            option_d=f"{(w + g):.1f} N",
+            correct_option=OptionKey.A,
+            explanation=f"Weight W = m g = {m} * {g} = {w:.1f} N.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_physics_coulomb(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        q1 = int(params.get("q1_uc", 2))
+        q2 = int(params.get("q2_uc", 4))
+        r = float(params.get("r_m", 1.0))
+        if not (1 <= q1 <= 20 and 1 <= q2 <= 20 and 0.5 <= r <= 5.0):
+            raise ValueError("Coulomb law parameters out of bounded range.")
+        k = 9e9
+        force = (k * (q1 * 1e-6) * (q2 * 1e-6)) / (r * r)
+        ans = f"{force:.3f} N"
+        return GeneratedCandidateSpec(
+            template_id="PHYSICS_ELECTROSTATICS_COULOMB",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Physics",
+            topic_id=topic_id,
+            question_text=f"Two point charges {q1} uC and {q2} uC are separated by {r} m in vacuum (k = 9 x 10^9 N·m^2/C^2). Find the electrostatic force.",
+            option_a=ans,
+            option_b=f"{(force / 2):.3f} N",
+            option_c=f"{(force * 2):.3f} N",
+            option_d=f"{(force + 0.1):.3f} N",
+            correct_option=OptionKey.A,
+            explanation=f"F = k q1 q2 / r^2 = {force:.3f} N.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_ap(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        a = int(params.get("a", 3))
+        d = int(params.get("d", 4))
+        n = int(params.get("n", 10))
+        if not (-50 <= a <= 50 and -20 <= d <= 20 and 2 <= n <= 50):
+            raise ValueError("AP parameters out of bounded range.")
+        an = int(sp.Integer(a) + (sp.Integer(n) - 1) * sp.Integer(d))
+        d1, d2, d3 = an + d, an - d, a + n * d
+        while len({an, d1, d2, d3}) < 4:
+            d3 += 1
+        return GeneratedCandidateSpec(
+            template_id="MATH_AP_NTH_TERM",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"Find the {n}th term of the arithmetic progression with first term a = {a} and common difference d = {d}.",
+            option_a=str(an),
+            option_b=str(d1),
+            option_c=str(d2),
+            option_d=str(d3),
+            correct_option=OptionKey.A,
+            explanation=f"a_n = a + (n - 1)d = {a} + ({n} - 1)({d}) = {an}.",
+            internal_difficulty=QuestionDifficulty.EASY,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_math_trig(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        opp = int(params.get("opp", 3))
+        hyp = int(params.get("hyp", 5))
+        if not (1 <= opp < hyp <= 25):
+            raise ValueError("Trigonometry parameters out of bounded range.")
+        adj = sp.sqrt(hyp * hyp - opp * opp)
+        ans = f"{adj}/{hyp}"
+        return GeneratedCandidateSpec(
+            template_id="MATH_TRIG_IDENTITY_CHECK",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="REASONING_VARIANT",
+            subject="Mathematics",
+            topic_id=topic_id,
+            question_text=f"If theta is in Quadrant I and sin(theta) = {opp}/{hyp}, what is cos(theta)?",
+            option_a=ans,
+            option_b=f"{opp}/{hyp}",
+            option_c=f"{hyp}/{opp}",
+            option_d=f"-{ans}",
+            correct_option=OptionKey.A,
+            explanation=f"Using sin^2 + cos^2 = 1 in Quadrant I (cos > 0): cos(theta) = sqrt(1 - ({opp}/{hyp})^2) = {ans}.",
+            internal_difficulty=QuestionDifficulty.MEDIUM,
+            source_content_id=source_content_id,
+            source_question_id=source_question_id,
+        )
+
+    def _build_chem_ideal_gas(
+        self,
+        *,
+        topic_id: str,
+        params: Dict[str, Any],
+        source_content_id: Optional[str],
+        source_question_id: Optional[str],
+    ) -> GeneratedCandidateSpec:
+        n = float(params.get("n", 1.0))
+        t_k = int(params.get("t_k", 300))
+        v_l = float(params.get("v_l", 10.0))
+        if not (0.5 <= n <= 10.0 and 200 <= t_k <= 600 and 1.0 <= v_l <= 50.0):
+            raise ValueError("Ideal gas law parameters out of bounded range.")
+        p_atm = (n * 0.0821 * t_k) / v_l
+        ans = f"{p_atm:.2f} atm"
+        return GeneratedCandidateSpec(
+            template_id="CHEM_IDEAL_GAS_PRESSURE",
+            template_version=self.TEMPLATE_VERSION,
+            variant_kind="NUMERICAL_VARIANT",
+            subject="Chemistry",
+            topic_id=topic_id,
+            question_text=f"Calculate the pressure of {n} mol of an ideal gas at {t_k} K in a {v_l} L container (R = 0.0821 L·atm/(mol·K)).",
+            option_a=ans,
+            option_b=f"{(p_atm * 2):.2f} atm",
+            option_c=f"{(p_atm / 2):.2f} atm",
+            option_d=f"{(p_atm + 1.0):.2f} atm",
+            correct_option=OptionKey.A,
+            explanation=f"P = nRT / V = ({n} * 0.0821 * {t_k}) / {v_l} = {ans}.",
             internal_difficulty=QuestionDifficulty.MEDIUM,
             source_content_id=source_content_id,
             source_question_id=source_question_id,

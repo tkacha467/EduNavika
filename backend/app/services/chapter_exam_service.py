@@ -1072,3 +1072,204 @@ class ChapterExamService:
                 "predicted forgetting probabilities, or unverified psychological diagnoses."
             ),
         }
+
+    def get_mistake_notebook(
+        self,
+        *,
+        student_id: str,
+        subject_filter: Optional[str] = None,
+        chapter_filter: Optional[str] = None,
+        resolved_filter: Optional[bool] = None,
+    ) -> Dict[str, Any]:
+        """
+        Derive the student's Mistake Notebook directly from persistent submitted/expired
+        exam session snapshots. Never invents misconceptions or resolves merely on viewing.
+        """
+        sessions = (
+            self.db.query(CompetitiveAssessmentSession)
+            .filter(
+                CompetitiveAssessmentSession.student_id == student_id,
+                CompetitiveAssessmentSession.status.in_(["SUBMITTED", "EXPIRED"]),
+            )
+            .order_by(CompetitiveAssessmentSession.started_at.asc())
+            .all()
+        )
+
+        history_by_qid: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        latest_correct_by_qid: Dict[str, bool] = {}
+
+        for sess in sessions:
+            resps = {
+                r.question_id: r
+                for r in self.db.query(CompetitiveAssessmentResponse)
+                .filter(CompetitiveAssessmentResponse.session_id == sess.id)
+                .all()
+            }
+            sub_at = (sess.submission_payload or {}).get("submitted_at") or (
+                _ensure_utc(sess.started_at).isoformat() if sess.started_at else None
+            )
+            for q in sess.question_snapshot or []:
+                qid = q["question_id"]
+                r = resps.get(qid)
+                _pts, is_corr, attempted = self._evaluate_question_response(q, r, sess.exam_code)
+                latest_correct_by_qid[qid] = bool(attempted and is_corr)
+                if not attempted or not is_corr:
+                    sel = (r.selected_options or []) if r else []
+                    num_v = r.numerical_value if r else None
+                    history_by_qid[qid].append(
+                        {
+                            "session_id": sess.id,
+                            "exam_code": sess.exam_code,
+                            "question_id": qid,
+                            "question_text": q.get("question_text", ""),
+                            "question_type": q.get("question_type", "SCQ"),
+                            "subject_name": q.get("subject_name") or "Science",
+                            "chapter_id": q.get("chapter_id"),
+                            "chapter_title": q.get("chapter_title") or "Chapter",
+                            "topic_id": q.get("topic_id"),
+                            "topic_title": q.get("topic_title") or "Topic",
+                            "submitted_response": (
+                                str(num_v) if num_v is not None else (", ".join(sel) if sel else "Unattempted")
+                            ),
+                            "correct_answer": q.get("_correct_answer_raw"),
+                            "solution": q.get("_solution"),
+                            "time_spent_seconds": (r.time_spent_seconds or 0) if r else 0,
+                            "attempted": attempted,
+                            "submitted_at": sub_at,
+                        }
+                    )
+
+        entries: List[Dict[str, Any]] = []
+        repeated_count = 0
+        unresolved_count = 0
+        resolved_count = 0
+        unattempted_count = 0
+
+        for qid, hist in history_by_qid.items():
+            latest = hist[-1]
+            if subject_filter and latest["subject_name"].lower() != subject_filter.lower():
+                continue
+            if chapter_filter and latest["chapter_title"].lower() != chapter_filter.lower():
+                continue
+
+            incorrect_cnt = sum(1 for h in hist if h["attempted"])
+            is_resolved = bool(latest_correct_by_qid.get(qid, False))
+            if resolved_filter is not None and is_resolved != resolved_filter:
+                continue
+
+            if incorrect_cnt == 0:
+                classification = "UNATTEMPTED"
+                unattempted_count += 1
+            elif incorrect_cnt >= 2:
+                classification = "REPEATED_INCORRECT"
+                repeated_count += 1
+            else:
+                classification = "OBSERVED_INCORRECT"
+
+            if is_resolved:
+                resolved_count += 1
+            else:
+                unresolved_count += 1
+
+            entries.append(
+                {
+                    **latest,
+                    "mistake_count": len(hist),
+                    "incorrect_count": incorrect_cnt,
+                    "classification": classification,
+                    "resolved": is_resolved,
+                    "resolution_evidence": (
+                        "Subsequent submitted attempt answered correctly."
+                        if is_resolved
+                        else "Pending subsequent correct attempt."
+                    ),
+                }
+            )
+
+        entries.sort(key=lambda e: (e["resolved"], -e["incorrect_count"], e["submitted_at"] or ""))
+        return {
+            "summary": {
+                "total_entries": len(entries),
+                "unresolved_count": unresolved_count,
+                "resolved_count": resolved_count,
+                "repeated_count": repeated_count,
+                "unattempted_count": unattempted_count,
+            },
+            "entries": entries,
+            "governance_note": (
+                "Derived from submitted examination responses only. "
+                "Entries are never marked resolved merely by viewing explanations, "
+                "and no psychological misconception is inferred from an incorrect MCQ alone."
+            ),
+        }
+
+    def get_recommended_actions(
+        self,
+        *,
+        student_id: str,
+        allowed_grade_numbers: Sequence[int],
+    ) -> Dict[str, Any]:
+        """Deterministic, explainable learning-action engine using observed evidence only."""
+        nb = self.get_mistake_notebook(student_id=student_id)
+        cmap = self.get_concept_performance_map(
+            student_id=student_id, allowed_grade_numbers=allowed_grade_numbers
+        )
+
+        actions: List[Dict[str, Any]] = []
+        unresolved = [e for e in nb["entries"] if not e["resolved"]]
+        if unresolved:
+            top = unresolved[0]
+            actions.append(
+                {
+                    "action_type": "REVIEW_MISTAKE",
+                    "target_title": f"{top['topic_title']} ({top['chapter_title']})",
+                    "reason": (
+                        f"{top['incorrect_count']} observed incorrect attempt(s) on this question "
+                        f"remain unresolved."
+                        if top["incorrect_count"] > 0
+                        else "Unattempted examination item requires review."
+                    ),
+                    "evidence_basis": top["classification"],
+                    "route": "student/mistakes",
+                }
+            )
+
+        weak = [c for c in cmap["concepts"] if c["evidence_status"] == "NEEDS_PRACTICE"]
+        for c in weak[:2]:
+            actions.append(
+                {
+                    "action_type": "CONCEPT_LAB_EXPLORATION",
+                    "target_title": f"{c['concept_title']} ({c['subject_name']})",
+                    "reason": f"Observed {c['correct_count']}/{c['attempt_count']} correct across assessments.",
+                    "evidence_basis": "NEEDS_PRACTICE",
+                    "route": f"student/concept-lab?topic={c['topic_id']}",
+                }
+            )
+
+        actions.append(
+            {
+                "action_type": "CHAPTER_EXAM_PRACTICE",
+                "target_title": "Chapter & Combined-Chapter CBT",
+                "reason": "Build a fresh unseen timed test to gather observed concept evidence.",
+                "evidence_basis": "DIAGNOSTIC_EVIDENCE_COLLECTION",
+                "route": "student/exams",
+            }
+        )
+        actions.append(
+            {
+                "action_type": "PREVIOUS_YEAR_PAPERS",
+                "target_title": "Verified Previous-Year Papers",
+                "reason": "Practice verified NEET UG / JEE previous-year items under exam timing.",
+                "evidence_basis": "EXAM_FAMILIARITY",
+                "route": "student/pyqs",
+            }
+        )
+
+        return {
+            "primary_action": actions[0],
+            "secondary_actions": actions[1:4],
+            "governance_note": (
+                "Deterministic evidence-based recommendations. Does not display ML forgetting "
+                "probabilities or claim empirical optimality prior to longitudinal validation."
+            ),
+        }

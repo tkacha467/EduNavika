@@ -7,7 +7,7 @@ import {
 } from '../../services/chapterExamService';
 import { escapeHtml } from '../../utils/sanitize';
 
-export type SimulationKind = 'OHMS_LAW' | 'KINEMATICS' | 'QUADRATIC';
+export type SimulationKind = 'OHMS_LAW' | 'KINEMATICS' | 'QUADRATIC' | 'PROJECTILE' | 'IDEAL_GAS';
 
 export interface OhmsLawResult {
   equivalentResistanceOhm: number;
@@ -93,6 +93,51 @@ export function evaluateQuadratic(a: number, b: number, c: number): QuadraticAna
   };
 }
 
+export interface ProjectileResult {
+  timeOfFlightS: number;
+  maxHeightM: number;
+  rangeM: number;
+}
+
+export function calculateProjectileMotion(
+  v0Ms: number,
+  angleDeg: number,
+  gMs2 = 9.8
+): ProjectileResult {
+  const v0 = Math.max(1, Math.min(100, Number(v0Ms) || 10));
+  const deg = Math.max(5, Math.min(85, Number(angleDeg) || 45));
+  const g = Math.max(1.6, Math.min(25, Number(gMs2) || 9.8));
+  const rad = (deg * Math.PI) / 180;
+  const tFlight = (2 * v0 * Math.sin(rad)) / g;
+  const hMax = (v0 * v0 * Math.sin(rad) ** 2) / (2 * g);
+  const range = (v0 * v0 * Math.sin(2 * rad)) / g;
+  return {
+    timeOfFlightS: Number(tFlight.toFixed(3)),
+    maxHeightM: Number(hMax.toFixed(3)),
+    rangeM: Number(range.toFixed(3)),
+  };
+}
+
+export interface IdealGasResult {
+  pressureAtm: number;
+  pressureKpa: number;
+}
+
+export function calculateIdealGas(
+  moles: number,
+  tempK: number,
+  volumeL: number
+): IdealGasResult {
+  const n = Math.max(0.1, Math.min(20, Number(moles) || 1));
+  const t = Math.max(100, Math.min(1000, Number(tempK) || 300));
+  const v = Math.max(0.5, Math.min(100, Number(volumeL) || 10));
+  const pAtm = (n * 0.0821 * t) / v;
+  return {
+    pressureAtm: Number(pAtm.toFixed(3)),
+    pressureKpa: Number((pAtm * 101.325).toFixed(2)),
+  };
+}
+
 export const conceptLabState = {
   loading: false,
   error: null as string | null,
@@ -103,6 +148,8 @@ export const conceptLabState = {
   ohm: { v: 12, r1: 4, r2: 8, topology: 'SERIES' as 'SERIES' | 'PARALLEL' },
   kin: { u: 5, a: 2, t: 4 },
   quad: { a: 1, b: -2, c: -3 },
+  proj: { v0: 20, angle: 45, g: 9.8 },
+  gas: { n: 1, t: 300, v: 10 },
 };
 
 let labTopicsLoaded = false;
@@ -216,6 +263,58 @@ function renderActiveSimulation(): string {
         <span>Displacement s: <strong>${res.displacementM} m</strong></span>
         <span>Final Velocity v: <strong>${res.finalVelocityMs} m/s</strong></span>
         <span>Avg Velocity: <strong>${res.averageVelocityMs} m/s</strong></span>
+      </div>
+    </div>`;
+  }
+
+  if (conceptLabState.activeSim === 'PROJECTILE') {
+    const pRes = calculateProjectileMotion(conceptLabState.proj.v0, conceptLabState.proj.angle, conceptLabState.proj.g);
+    return `
+    <div id="simProjectile" aria-label="Projectile Motion Simulation">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <strong>Projectile Motion (Flat-Ground Ideal Model)</strong>
+        <button type="button" class="btn btn-xs btn-outline" id="btnSimReset">Reset Defaults</button>
+      </div>
+      <p class="tiny mb-3" style="color:var(--text-3)">Assumptions: Zero air resistance, constant g (v0 ∈ [1, 100] m/s, θ ∈ [5°, 85°]).</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
+        <label class="tiny">Initial Speed v0 (m/s): <strong>${conceptLabState.proj.v0}</strong>
+          <input id="simProjV0" type="range" min="5" max="60" step="1" value="${conceptLabState.proj.v0}" style="width:100%" />
+        </label>
+        <label class="tiny">Launch Angle θ (°): <strong>${conceptLabState.proj.angle}</strong>
+          <input id="simProjAng" type="range" min="10" max="80" step="1" value="${conceptLabState.proj.angle}" style="width:100%" />
+        </label>
+      </div>
+      <div id="simOutputMetrics" style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px">
+        <span>Time of Flight T: <strong>${pRes.timeOfFlightS} s</strong></span>
+        <span>Max Height H: <strong>${pRes.maxHeightM} m</strong></span>
+        <span>Range R: <strong>${pRes.rangeM} m</strong></span>
+      </div>
+    </div>`;
+  }
+
+  if (conceptLabState.activeSim === 'IDEAL_GAS') {
+    const gRes = calculateIdealGas(conceptLabState.gas.n, conceptLabState.gas.t, conceptLabState.gas.v);
+    return `
+    <div id="simIdealGas" aria-label="Ideal Gas Law Simulation">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <strong>Ideal Gas Law (PV = nRT)</strong>
+        <button type="button" class="btn btn-xs btn-outline" id="btnSimReset">Reset Defaults</button>
+      </div>
+      <p class="tiny mb-3" style="color:var(--text-3)">Assumptions: Ideal gas constant R = 0.0821 L·atm/(mol·K), low-pressure regime.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
+        <label class="tiny">Moles n (mol): <strong>${conceptLabState.gas.n}</strong>
+          <input id="simGasN" type="range" min="0.5" max="10" step="0.5" value="${conceptLabState.gas.n}" style="width:100%" />
+        </label>
+        <label class="tiny">Temperature T (K): <strong>${conceptLabState.gas.t}</strong>
+          <input id="simGasT" type="range" min="200" max="600" step="10" value="${conceptLabState.gas.t}" style="width:100%" />
+        </label>
+        <label class="tiny">Volume V (L): <strong>${conceptLabState.gas.v}</strong>
+          <input id="simGasV" type="range" min="1" max="50" step="1" value="${conceptLabState.gas.v}" style="width:100%" />
+        </label>
+      </div>
+      <div id="simOutputMetrics" style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px">
+        <span>Pressure P (atm): <strong>${gRes.pressureAtm} atm</strong></span>
+        <span>Pressure P (kPa): <strong>${gRes.pressureKpa} kPa</strong></span>
       </div>
     </div>`;
   }
@@ -363,6 +462,12 @@ export function studentConceptLab(): string {
           <button type="button" class="btn btn-xs ${
             conceptLabState.activeSim === 'QUADRATIC' ? 'btn-primary' : 'btn-outline'
           }" data-sim-tab="QUADRATIC">Quadratic Explorer</button>
+          <button type="button" class="btn btn-xs ${
+            conceptLabState.activeSim === 'PROJECTILE' ? 'btn-primary' : 'btn-outline'
+          }" data-sim-tab="PROJECTILE">Projectile Motion</button>
+          <button type="button" class="btn btn-xs ${
+            conceptLabState.activeSim === 'IDEAL_GAS' ? 'btn-primary' : 'btn-outline'
+          }" data-sim-tab="IDEAL_GAS">Ideal Gas Law</button>
         </div>
       </div>
       ${renderActiveSimulation()}
@@ -399,6 +504,8 @@ export function bindConceptLabEvents(rerender: () => void): void {
       conceptLabState.ohm = { v: 12, r1: 4, r2: 8, topology: 'SERIES' };
       conceptLabState.kin = { u: 5, a: 2, t: 4 };
       conceptLabState.quad = { a: 1, b: -2, c: -3 };
+      conceptLabState.proj = { v0: 20, angle: 45, g: 9.8 };
+      conceptLabState.gas = { n: 1, t: 300, v: 10 };
       rerender();
     };
   }
@@ -430,4 +537,11 @@ export function bindConceptLabEvents(rerender: () => void): void {
   bindRange('simQuadA', (v) => (conceptLabState.quad.a = v));
   bindRange('simQuadB', (v) => (conceptLabState.quad.b = v));
   bindRange('simQuadC', (v) => (conceptLabState.quad.c = v));
+
+  bindRange('simProjV0', (v) => (conceptLabState.proj.v0 = v));
+  bindRange('simProjAng', (v) => (conceptLabState.proj.angle = v));
+
+  bindRange('simGasN', (v) => (conceptLabState.gas.n = v));
+  bindRange('simGasT', (v) => (conceptLabState.gas.t = v));
+  bindRange('simGasV', (v) => (conceptLabState.gas.v = v));
 }

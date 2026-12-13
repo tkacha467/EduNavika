@@ -2,6 +2,14 @@
 
 All notable changes to **EduNavika** are documented in this file.
 
+## [Unreleased] — Accelerated Product Development Sprint 4 (Mistake Notebook, Intelligence Hub, 14 Templates & 5 Simulations)
+### Async Finalizer Hardening, Content Operations, Mistake Intelligence & Personalized Action Engine
+- **Batch 1 (Foundation Integrity):** Wrapped `backend/app/main.py` startup and periodic expired-exam sweeps in `asyncio.to_thread(_run_finalizer_sweep, 50)` with structured error logging so sync SQLAlchemy I/O never blocks the async event loop; added `test_exact_deadline_grace_boundary` (`3 passed`).
+- **Batch 2 (PYQ Corpus Audit):** Verified all `13` review-pending `NEET_2021_M4` items (`Q4, Q20, Q26, Q38, Q40, Q49, Q60, Q62, Q63, Q79, Q82, Q88, Q99`) are legitimately `RECONCILED_QUARANTINED` (`8` vector-option, `4` diagram-stem, `1` 3-vector-option); ran bounded extraction on local JEE Advanced `2023–2025` Paper 1 PDFs (kept `UNVERIFIED`, documented regex segmentation boundary).
+- **Batch 3 (Reviewer Ops & 14 Templates):** Added `search`, `issue_type=QUARANTINED_REGIONS`, and pagination (`limit`/`offset`) to `/api/v1/academic-review/queue` and `AcademicContentReviewPanel.ts`; expanded `TEMPLATE_REGISTRY` from `8` → `14` SymPy-verified templates (`+Newton`, `+Gravitation`, `+Coulomb`, `+AP`, `+Trig`, `+Ideal Gas`).
+- **Batches 4–5 (Mistake Notebook, Intelligence Hub & 2 New Simulations):** Added `GET /api/v1/exams/mistake-notebook`, `GET /api/v1/exams/recommended-actions`, `MistakeNotebook.ts` (`#/student/mistakes`), `renderIntelligenceHubCard()` in `studentDashboard()`, and `Projectile Motion` + `Ideal Gas Law` simulations in `ConceptLab.ts` (`5` total).
+- **Validation:** `700 passed, 4 skipped, 0 failed` backend, `59/59` Vitest (`7` files), `tsc` `0` errors, `vite build` PASS, `ruff` PASS, `browser_e2e_sprint4_workflows.py` PASS.
+
 ## [Unreleased] — Accelerated Product Development Sprint 3 (CBT Reliability, Reviewer UI, Concept Lab & ML Foundation)
 ### Unattended Finalization, Content Delivery, Template Registry, Concept Lab & Baseline ML Infrastructure
 - **Batch 1 (CBT Reliability):** Added atomic conditional status claim in `ChapterExamService.submit_exam` (preventing concurrent duplicate scoring/`LearningEvent`s) and unattended `finalize_expired_sessions_batch` wired into `backend/app/main.py` startup/background sweep (`test_sprint3_batch1_cbt_reliability.py`).

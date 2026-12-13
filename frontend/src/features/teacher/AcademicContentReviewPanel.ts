@@ -52,6 +52,11 @@ export const academicReviewState = {
   error: null as string | null,
   statusFilter: '',
   subjectFilter: '',
+  issueTypeFilter: '',
+  searchQuery: '',
+  offset: 0,
+  limit: 20,
+  total: 0,
   backlog: { total: 0, pending: 0, approved: 0, rejected: 0, correction_requested: 0 },
   items: [] as AcademicReviewItem[],
   selectedId: null as string | null,
@@ -72,12 +77,23 @@ export async function loadAcademicReviewQueue(force = false): Promise<void> {
   academicReviewState.loading = true;
   academicReviewState.error = null;
   try {
-    const qs = academicReviewState.statusFilter
-      ? `?status=${encodeURIComponent(academicReviewState.statusFilter)}`
-      : '';
+    const params: string[] = [
+      `limit=${academicReviewState.limit}`,
+      `offset=${academicReviewState.offset}`,
+    ];
+    if (academicReviewState.statusFilter) {
+      params.push(`status=${encodeURIComponent(academicReviewState.statusFilter)}`);
+    }
+    if (academicReviewState.issueTypeFilter) {
+      params.push(`issue_type=${encodeURIComponent(academicReviewState.issueTypeFilter)}`);
+    }
+    if (academicReviewState.searchQuery.trim()) {
+      params.push(`search=${encodeURIComponent(academicReviewState.searchQuery.trim())}`);
+    }
     const res = await request<{ total: number; backlog_stats: any; items: AcademicReviewItem[] }>(
-      `/academic-review/queue${qs}`
+      `/academic-review/queue?${params.join('&')}`
     );
+    academicReviewState.total = res.total || 0;
     academicReviewState.items = res.items || [];
     academicReviewState.backlog = res.backlog_stats || academicReviewState.backlog;
     if (academicReviewState.items.length > 0 && !academicReviewState.selectedId) {
@@ -148,7 +164,22 @@ export function renderAcademicContentReviewPanel(): string {
           )
           .join('')}
       </select>
+      <select id="acIssueTypeFilter" class="inp" style="max-width:200px">
+        <option value="">All Issue Types</option>
+        <option value="QUARANTINED_REGIONS" ${
+          academicReviewState.issueTypeFilter === 'QUARANTINED_REGIONS' ? 'selected' : ''
+        }>Quarantined Regions</option>
+      </select>
+      <input id="acSearchInput" type="search" class="inp" style="max-width:220px" value="${escapeHtml(
+        academicReviewState.searchQuery
+      )}" placeholder="Search title / chapter..." />
       <button type="button" class="btn btn-xs btn-outline" id="btnAcRefresh">Refresh Queue</button>
+      <button type="button" class="btn btn-xs btn-outline" id="btnAcPrevPage" ${
+        academicReviewState.offset === 0 ? 'disabled' : ''
+      }>Prev</button>
+      <button type="button" class="btn btn-xs btn-outline" id="btnAcNextPage" ${
+        academicReviewState.offset + academicReviewState.limit >= academicReviewState.total ? 'disabled' : ''
+      }>Next</button>
     </div>
 
     <div style="display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:16px;align-items:start">
@@ -312,6 +343,44 @@ export function bindAcademicContentReviewEvents(rerender: () => void): void {
   if (subSel) {
     subSel.onchange = () => {
       academicReviewState.subjectFilter = subSel.value;
+      rerender();
+    };
+  }
+
+  const issueSel = document.getElementById('acIssueTypeFilter') as HTMLSelectElement | null;
+  if (issueSel) {
+    issueSel.onchange = async () => {
+      academicReviewState.issueTypeFilter = issueSel.value;
+      academicReviewState.offset = 0;
+      await loadAcademicReviewQueue(true);
+      rerender();
+    };
+  }
+
+  const searchInp = document.getElementById('acSearchInput') as HTMLInputElement | null;
+  if (searchInp) {
+    searchInp.onchange = async () => {
+      academicReviewState.searchQuery = searchInp.value;
+      academicReviewState.offset = 0;
+      await loadAcademicReviewQueue(true);
+      rerender();
+    };
+  }
+
+  const btnPrev = document.getElementById('btnAcPrevPage');
+  if (btnPrev) {
+    btnPrev.onclick = async () => {
+      academicReviewState.offset = Math.max(0, academicReviewState.offset - academicReviewState.limit);
+      await loadAcademicReviewQueue(true);
+      rerender();
+    };
+  }
+
+  const btnNext = document.getElementById('btnAcNextPage');
+  if (btnNext) {
+    btnNext.onclick = async () => {
+      academicReviewState.offset += academicReviewState.limit;
+      await loadAcademicReviewQueue(true);
       rerender();
     };
   }

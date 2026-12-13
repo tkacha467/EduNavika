@@ -8,6 +8,7 @@ import {
 import { renderStudentExamWorkspace } from './ExamWorkspace';
 import { renderStudentPyqWorkspace } from './PyqWorkspace';
 import { renderConceptPerformanceMapCard } from './ConceptPerformanceMap';
+import { renderIntelligenceHubCard } from './MistakeNotebook';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
   statBlock,
@@ -465,6 +466,7 @@ export function studentDashboard(): string {
   return `
   <div class="page with-rail">
     ${renderActiveExamBanner()}
+    ${renderIntelligenceHubCard()}
 
     <!-- 1. YOUR LEARNING TODAY (LIVE GAMIFICATION DATA) -->
     ${renderGamificationSection(gamificationState.data)}

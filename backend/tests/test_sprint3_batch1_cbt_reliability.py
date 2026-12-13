@@ -147,3 +147,29 @@ def test_concurrent_finalization_prevents_duplicate_events_and_scoring(tmp_path)
     with SessionLocal() as db:
         ev_count = db.query(LearningEvent).filter(LearningEvent.session_id == sid).count()
         assert ev_count == 2  # Exactly 2 LearningEvents, zero duplicates!
+
+
+def test_exact_deadline_grace_boundary(tmp_path):
+    SessionLocal, prof_id, ch_id = _setup_world(tmp_path)
+    with SessionLocal() as db:
+        svc = ChapterExamService(db)
+        s = svc.start_exam(student_id=prof_id, exam_code="JEE_MAIN", chapter_ids=[ch_id], question_count=1, duration_minutes=5)
+        sid = s["session_id"]
+        qid = s["questions"][0]["question_id"]
+
+        # Inside grace window (expired 10s ago <= 15s grace) -> save allowed
+        row = db.query(CompetitiveAssessmentSession).filter(CompetitiveAssessmentSession.id == sid).first()
+        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=10)
+        db.commit()
+        res_ok = svc.save_response(session_id=sid, question_id=qid, selected_options=["A"], status="ANSWERED")
+        assert res_ok["success"] is True
+
+        # Beyond grace window (expired 20s ago > 15s grace) -> auto-finalized & rejected
+        row.expires_at = datetime.now(timezone.utc) - timedelta(seconds=20)
+        db.commit()
+        try:
+            svc.save_response(session_id=sid, question_id=qid, selected_options=["B"], status="ANSWERED")
+            raise AssertionError("Expected ValueError past grace boundary")
+        except ValueError:
+            pass
+        assert db.query(CompetitiveAssessmentSession).filter(CompetitiveAssessmentSession.id == sid).first().status == "EXPIRED"

@@ -357,6 +357,42 @@ def get_concept_lab_topic(
     }
 
 
+@router.get("/mistake-notebook", summary="Student Mistake Notebook derived from persistent exam responses")
+def get_student_mistake_notebook(
+    subject: Optional[str] = Query(None),
+    chapter: Optional[str] = Query(None),
+    resolved: Optional[bool] = Query(None),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    student_id = _resolve_student_profile_id(current_user, db)
+    return ChapterExamService(db).get_mistake_notebook(
+        student_id=student_id,
+        subject_filter=subject,
+        chapter_filter=chapter,
+        resolved_filter=resolved,
+    )
+
+
+@router.get("/recommended-actions", summary="Deterministic, explainable next learning actions")
+def get_student_recommended_actions(
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    student_id = _resolve_student_profile_id(current_user, db)
+    allowed_grades = []
+    for st in db.query(Standard).filter(Standard.is_active == True).all():
+        try:
+            verify_curriculum_standard_access(current_user, db, standard_id=st.id)
+            allowed_grades.append(st.grade_number)
+        except HTTPException:
+            continue
+    return ChapterExamService(db).get_recommended_actions(
+        student_id=student_id,
+        allowed_grade_numbers=allowed_grades or [10],
+    )
+
+
 @router.get("/{session_id}", summary="Get active exam session (recovery-safe, no answer keys)")
 def get_exam_session(
     session_id: str,

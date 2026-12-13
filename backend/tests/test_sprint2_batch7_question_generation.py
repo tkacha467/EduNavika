@@ -100,14 +100,20 @@ def test_deterministic_templates_stage_drafts_with_provenance_and_duplicate_guar
         from backend.app.services.question_generation_service import get_template_registry
 
         reg = get_template_registry()
-        assert len(reg) == 8
+        assert len(reg) == 14
         assert {r["subject"] for r in reg} == {"Physics", "Mathematics", "Chemistry", "Biology"}
 
         for tmpl_id, params in [
             ("PHYSICS_OHMS_LAW_CIRCUIT", {"voltage": 12, "r1": 2, "r2": 4}),
             ("PHYSICS_WORK_ENERGY", {"mass": 4, "velocity": 5}),
+            ("PHYSICS_NEWTON_SECOND_LAW", {"mass": 5, "accel": 4}),
+            ("PHYSICS_GRAVITATION_WEIGHT", {"mass": 10, "g": 9.8}),
+            ("PHYSICS_ELECTROSTATICS_COULOMB", {"q1_uc": 2, "q2_uc": 4, "r_m": 1.0}),
             ("MATH_FUNCTION_DERIVATIVE", {"a": 2, "b": 3, "c": -1, "x0": 2}),
+            ("MATH_AP_NTH_TERM", {"a": 3, "d": 4, "n": 10}),
+            ("MATH_TRIG_IDENTITY_CHECK", {"opp": 3, "hyp": 5}),
             ("CHEM_STOICHIOMETRY_MOLES", {"mass_g": 36.0, "molar_mass": 18.0}),
+            ("CHEM_IDEAL_GAS_PRESSURE", {"n": 1.0, "t_k": 300, "v_l": 10.0}),
         ]:
             out = svc.generate_and_stage_drafts(
                 template_id=tmpl_id,

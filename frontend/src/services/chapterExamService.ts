@@ -248,6 +248,22 @@ export const chapterExamService = {
   getConceptLab(topicId: string): Promise<ConceptLabResponse> {
     return request<ConceptLabResponse>(`/exams/concept-lab/${encodeURIComponent(topicId)}`);
   },
+
+  getMistakeNotebook(params?: {
+    subject?: string;
+    chapter?: string;
+    resolved?: boolean;
+  }): Promise<MistakeNotebookResponse> {
+    const q: string[] = [];
+    if (params?.subject) q.push(`subject=${encodeURIComponent(params.subject)}`);
+    if (params?.chapter) q.push(`chapter=${encodeURIComponent(params.chapter)}`);
+    if (params?.resolved !== undefined) q.push(`resolved=${String(params.resolved)}`);
+    return request<MistakeNotebookResponse>(`/exams/mistake-notebook${q.length ? `?${q.join('&')}` : ''}`);
+  },
+
+  getRecommendedActions(): Promise<RecommendedActionsResponse> {
+    return request<RecommendedActionsResponse>('/exams/recommended-actions');
+  },
 };
 
 export interface PyqPaperRecord {
@@ -362,4 +378,53 @@ export interface ConceptLabResponse {
     evidence_status: string;
   };
   recommended_next_action: string;
+}
+
+export interface MistakeEntry {
+  session_id: string;
+  exam_code: string;
+  question_id: string;
+  question_text: string;
+  question_type: string;
+  subject_name: string;
+  chapter_id: string | null;
+  chapter_title: string;
+  topic_id: string | null;
+  topic_title: string;
+  submitted_response: string;
+  correct_answer: string | null;
+  solution: string | null;
+  time_spent_seconds: number;
+  mistake_count: number;
+  incorrect_count: number;
+  classification: 'OBSERVED_INCORRECT' | 'REPEATED_INCORRECT' | 'UNATTEMPTED' | string;
+  resolved: boolean;
+  resolution_evidence: string;
+  submitted_at: string | null;
+}
+
+export interface MistakeNotebookResponse {
+  summary: {
+    total_entries: number;
+    unresolved_count: number;
+    resolved_count: number;
+    repeated_count: number;
+    unattempted_count: number;
+  };
+  entries: MistakeEntry[];
+  governance_note: string;
+}
+
+export interface RecommendedActionItem {
+  action_type: string;
+  target_title: string;
+  reason: string;
+  evidence_basis: string;
+  route: string;
+}
+
+export interface RecommendedActionsResponse {
+  primary_action: RecommendedActionItem;
+  secondary_actions: RecommendedActionItem[];
+  governance_note: string;
 }
