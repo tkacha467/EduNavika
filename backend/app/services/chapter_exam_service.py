@@ -438,6 +438,12 @@ class ChapterExamService:
 
         now = datetime.now(timezone.utc)
         expires = _ensure_utc(sess.expires_at)
+        is_strict = (
+            sess.exam_code in {"JEE_MAIN", "JEE_ADVANCED", "NEET_UG"}
+            or sess.mode == "ORIGINAL_PAPER_SIMULATION"
+        )
+        if is_strict and now > expires:
+            raise ValueError("STRICT_DEADLINE_EXCEEDED: Examination answering deadline has passed.")
         if now > expires + timedelta(seconds=LATENCY_GRACE_PERIOD_SECONDS):
             self.submit_exam(session_id, auto_timed_out=True)
             raise ValueError("Examination deadline exceeded; session has been finalized.")
@@ -1097,6 +1103,7 @@ class ChapterExamService:
 
         history_by_qid: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         latest_correct_by_qid: Dict[str, bool] = {}
+        correct_qids_by_topic: Dict[str, set[str]] = defaultdict(set)
 
         for sess in sessions:
             resps = {
@@ -1113,6 +1120,8 @@ class ChapterExamService:
                 r = resps.get(qid)
                 _pts, is_corr, attempted = self._evaluate_question_response(q, r, sess.exam_code)
                 latest_correct_by_qid[qid] = bool(attempted and is_corr)
+                if attempted and is_corr and q.get("topic_id"):
+                    correct_qids_by_topic[q["topic_id"]].add(qid)
                 if not attempted or not is_corr:
                     sel = (r.selected_options or []) if r else []
                     num_v = r.numerical_value if r else None
@@ -1153,7 +1162,12 @@ class ChapterExamService:
                 continue
 
             incorrect_cnt = sum(1 for h in hist if h["attempted"])
-            is_resolved = bool(latest_correct_by_qid.get(qid, False))
+            same_item_corrected = bool(latest_correct_by_qid.get(qid, False))
+            tp_id = latest.get("topic_id")
+            independent_correct = bool(
+                tp_id and any(other_q != qid for other_q in correct_qids_by_topic.get(tp_id, set()))
+            )
+            is_resolved = same_item_corrected or independent_correct
             if resolved_filter is not None and is_resolved != resolved_filter:
                 continue
 
@@ -1171,6 +1185,16 @@ class ChapterExamService:
             else:
                 unresolved_count += 1
 
+            if independent_correct:
+                res_type = "RESOLVED_BY_INDEPENDENT_CONCEPT_PRACTICE"
+                res_ev = "Demonstrated subsequent correct response on an independent question in this concept."
+            elif same_item_corrected:
+                res_type = "RESOLVED_BY_SAME_ITEM_CORRECTION"
+                res_ev = "Corrected the previously missed item (does not alone establish concept mastery)."
+            else:
+                res_type = "UNRESOLVED"
+                res_ev = "Pending subsequent correct attempt."
+
             entries.append(
                 {
                     **latest,
@@ -1178,11 +1202,8 @@ class ChapterExamService:
                     "incorrect_count": incorrect_cnt,
                     "classification": classification,
                     "resolved": is_resolved,
-                    "resolution_evidence": (
-                        "Subsequent submitted attempt answered correctly."
-                        if is_resolved
-                        else "Pending subsequent correct attempt."
-                    ),
+                    "resolution_type": res_type,
+                    "resolution_evidence": res_ev,
                 }
             )
 

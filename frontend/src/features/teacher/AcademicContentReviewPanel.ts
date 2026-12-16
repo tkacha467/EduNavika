@@ -1,6 +1,6 @@
 // Academic Textbook Content Review Panel (Sprint 3 — Batch 2B)
 
-import { request } from '../../services/api';
+import { hydrateProtectedAssetImages, request } from '../../services/api';
 import { escapeHtml } from '../../utils/sanitize';
 
 export interface AcademicRegionItem {
@@ -99,6 +99,22 @@ export async function loadAcademicReviewQueue(force = false): Promise<void> {
     if (academicReviewState.items.length > 0 && !academicReviewState.selectedId) {
       academicReviewState.selectedId = academicReviewState.items[0].content_id;
       academicReviewState.correctedTextDraft = academicReviewState.items[0].content_text;
+    }
+    try {
+      const pyqRes = await request<{ items: any[]; quarantined_count: number; with_diagram_count: number }>(
+        '/academic-review/pyq-queue?limit=25'
+      );
+      (academicReviewState as any).pyqItems = pyqRes.items || [];
+      (academicReviewState as any).pyqStats = {
+        quarantined: pyqRes.quarantined_count || 0,
+        withDiagram: pyqRes.with_diagram_count || 0,
+      };
+      const pyqItems = (academicReviewState as any).pyqItems as any[];
+      if (pyqItems.length > 0 && !(academicReviewState as any).selectedPyqId) {
+        (academicReviewState as any).selectedPyqId = pyqItems[0].question_id;
+      }
+    } catch {
+      // Non-fatal if PYQ queue unavailable
     }
     acLoadedOnce = true;
   } catch (err: any) {
@@ -319,6 +335,102 @@ export function renderAcademicContentReviewPanel(): string {
         }
       </div>
     </div>
+
+    ${(() => {
+      const pyqItems: any[] = (academicReviewState as any).pyqItems || [];
+      const pyqStats: any = (academicReviewState as any).pyqStats || { quarantined: 0, withDiagram: 0 };
+      const selPyq = pyqItems.find((p) => p.question_id === (academicReviewState as any).selectedPyqId) || pyqItems[0] || null;
+      return `
+      <div class="mt-6 pt-5" style="border-top:1px solid var(--border-2)">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+          <div>
+            <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Multimodal PYQ &amp; Diagram Verification</div>
+            <h4 class="h4" style="margin:2px 0">Quarantined &amp; Diagram PYQ Queue</h4>
+          </div>
+          <div style="display:flex;gap:8px;font-size:12px">
+            <span class="badge amber">Quarantined: ${pyqStats.quarantined}</span>
+            <span class="badge indigo">With Diagrams: ${pyqStats.withDiagram}</span>
+          </div>
+        </div>
+        ${
+          pyqItems.length === 0
+            ? '<div class="tiny" style="color:var(--text-3)">No quarantined or diagram PYQs in queue.</div>'
+            : `<div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:14px">
+                <div style="max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:6px">
+                  ${pyqItems
+                    .map(
+                      (pq) => `
+                    <button type="button" class="btn btn-sm ${
+                      selPyq && selPyq.question_id === pq.question_id ? 'btn-primary' : 'btn-outline'
+                    }" data-pyq-select="${escapeHtml(pq.question_id)}" style="text-align:left;justify-content:space-between">
+                      <span>${escapeHtml(pq.paper_identifier)} · Q${pq.paper_question_number}</span>
+                      <span class="tiny">${pq.diagram_asset_url ? 'IMG' : 'TEXT'}</span>
+                    </button>`
+                    )
+                    .join('')}
+                </div>
+                ${
+                  selPyq
+                    ? `<div class="card pad">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+                          <strong>${escapeHtml(selPyq.paper_identifier)} — Q${selPyq.paper_question_number}</strong>
+                          <div style="display:flex;gap:6px;flex-wrap:wrap">
+                            <span class="badge ${selPyq.quarantine_status === 'CLEAN' ? 'green' : 'amber'}">${escapeHtml(
+                              selPyq.quarantine_status
+                            )}</span>
+                            <span class="badge grey">${escapeHtml(selPyq.verification_status || 'PENDING')}</span>
+                            <span class="badge grey">${escapeHtml(selPyq.answer_verification_status || 'UNVERIFIED')}</span>
+                          </div>
+                        </div>
+                        <div class="tiny" style="color:var(--text-3);margin-bottom:8px">
+                          Source: ${escapeHtml(selPyq.source_document_name || selPyq.source_reference || 'N/A')} · Scoring: ${escapeHtml(
+                            selPyq.eligibility_for_scoring || 'INELIGIBLE'
+                          )}
+                        </div>
+                        <div style="font-size:13.5px;margin-bottom:10px">${escapeHtml(selPyq.question_text)}</div>
+                        ${
+                          selPyq.diagram_asset_url
+                            ? `<div style="margin-bottom:10px"><img data-protected-src="${escapeHtml(
+                                selPyq.diagram_asset_url
+                              )}" alt="PYQ Q${selPyq.paper_question_number} diagram" style="display:none;max-width:100%;max-height:240px;border:1px solid var(--border-2);border-radius:8px;background:#fff;padding:4px" /></div>`
+                            : ''
+                        }
+                        ${
+                          Array.isArray(selPyq.options) && selPyq.options.length > 0
+                            ? `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+                                ${selPyq.options
+                                  .map(
+                                    (op: any) => `
+                                  <div class="tiny" style="padding:6px 8px;border:1px solid var(--border-2);border-radius:6px;background:var(--surface)">
+                                    <strong>(${escapeHtml(op.option_key)})</strong> ${escapeHtml(op.option_text || '')}
+                                    ${
+                                      op.diagram_asset_url
+                                        ? `<div style="margin-top:4px"><img data-protected-src="${escapeHtml(
+                                            op.diagram_asset_url
+                                          )}" alt="Option ${escapeHtml(op.option_key)} diagram" style="display:none;max-width:180px;max-height:110px;border-radius:4px;border:1px solid var(--border-2);background:#fff;padding:2px" /></div>`
+                                        : ''
+                                    }
+                                  </div>`
+                                  )
+                                  .join('')}
+                              </div>`
+                            : ''
+                        }
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                          <input id="pyqOfficialAnsInput" class="inp" style="max-width:160px" placeholder="Official Ans (e.g. B)" value="${escapeHtml(
+                            selPyq.correct_answer_raw || ''
+                          )}" />
+                          <button type="button" class="btn btn-sm btn-primary" data-pyq-decision="APPROVE">Approve PYQ</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-pyq-decision="REQUEST_CORRECTION">Request Correction</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-pyq-decision="REJECT">Reject</button>
+                        </div>
+                      </div>`
+                    : ''
+                }
+              </div>`
+        }
+      </div>`;
+    })()}
   </section>`;
 }
 
@@ -438,6 +550,45 @@ export function bindAcademicContentReviewEvents(rerender: () => void): void {
         await loadAcademicReviewQueue(true);
       } catch (err: any) {
         academicReviewState.error = err?.message || 'Review submission failed.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
+    };
+  });
+
+  if (typeof document !== 'undefined') {
+    const panel = document.getElementById('academicContentReviewPanel');
+    if (panel) void hydrateProtectedAssetImages(panel);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-pyq-select]').forEach((btn) => {
+    btn.onclick = () => {
+      (academicReviewState as any).selectedPyqId = btn.getAttribute('data-pyq-select') || '';
+      rerender();
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-pyq-decision]').forEach((btn) => {
+    btn.onclick = async () => {
+      const decision = btn.getAttribute('data-pyq-decision') || '';
+      const qid = (academicReviewState as any).selectedPyqId;
+      if (!qid || academicReviewState.submitting) return;
+      const ansEl = document.getElementById('pyqOfficialAnsInput') as HTMLInputElement | null;
+      academicReviewState.submitting = true;
+      academicReviewState.error = null;
+      rerender();
+      try {
+        await request(`/academic-review/pyq/${encodeURIComponent(qid)}/decision`, {
+          method: 'POST',
+          body: JSON.stringify({
+            decision,
+            official_answer: ansEl ? ansEl.value.trim() || undefined : undefined,
+          }),
+        });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'PYQ review submission failed.';
       } finally {
         academicReviewState.submitting = false;
         rerender();

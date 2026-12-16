@@ -5,21 +5,98 @@ Student Chapter & Combined-Chapter Examination API Router (Sprint 1).
 from __future__ import annotations
 
 from typing import List, Optional
+from urllib.parse import unquote
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.core.security import get_current_student, verify_curriculum_standard_access, verify_student_ownership
+from backend.app.core.security import (
+    get_current_student,
+    get_current_user,
+    verify_curriculum_standard_access,
+    verify_student_ownership,
+)
 from backend.app.models.core_models import StudentProfile, User
-from backend.app.models.curriculum_models import Chapter, Standard, Subject
-from backend.app.models.competitive_models import CompetitiveAssessmentSession
+from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
+from backend.app.models.competitive_models import CompetitiveAssessmentSession, Question, QuestionOption
 from backend.app.services.chapter_exam_service import ChapterExamService, InsufficientQuestionCapacityError
+from backend.app.services.learning_copilot_service import ActiveExamBlockedError, LearningCopilotService
 from backend.app.services.pyq_concept_intelligence_service import PYQConceptIntelligenceService
+from backend.app.services.pyq_processing_engine import DEFAULT_PYQ_ASSETS_ROOT
 
 
 router = APIRouter(prefix="/exams", tags=["Student Chapter Examinations"])
+
+_ALLOWED_ASSET_EXTS = {".png", ".svg", ".jpg", ".jpeg"}
+
+
+@router.get("/assets/{asset_path:path}", summary="Serve controlled visual diagram asset for authenticated users")
+def get_pyq_visual_asset(
+    asset_path: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Serve cropped PYQ diagram assets strictly inside DEFAULT_PYQ_ASSETS_ROOT with quarantine enforcement."""
+    decoded = unquote(asset_path or "")
+    if (
+        not asset_path
+        or "\x00" in decoded
+        or "\\" in asset_path
+        or "\\" in decoded
+        or asset_path.startswith("/")
+        or decoded.startswith("/")
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid asset path.")
+
+    # Reject explicit or encoded traversal segments
+    for candidate in (asset_path, decoded):
+        if ".." in candidate.split("/"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Asset path traversal forbidden.")
+
+    root = DEFAULT_PYQ_ASSETS_ROOT.resolve()
+    target = (root / asset_path).resolve()
+    try:
+        rel_path = target.relative_to(root)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Asset path traversal forbidden.") from exc
+
+    if target.suffix.lower() not in _ALLOWED_ASSET_EXTS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported asset media type.")
+    if not target.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Visual asset not found.")
+
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() not in ("REVIEWER", "TEACHER", "ADMIN"):
+        asset_url = f"/api/v1/exams/assets/{rel_path.as_posix()}"
+        approved_q = (
+            db.query(Question.id)
+            .filter(
+                Question.diagram_asset_url == asset_url,
+                Question.quarantine_status == "CLEAN",
+                Question.publish_permission == "APPROVED",
+            )
+            .first()
+        )
+        approved_opt = (
+            db.query(QuestionOption.id)
+            .join(Question, QuestionOption.question_id == Question.id)
+            .filter(
+                QuestionOption.diagram_asset_url == asset_url,
+                Question.quarantine_status == "CLEAN",
+                Question.publish_permission == "APPROVED",
+            )
+            .first()
+        )
+        if not approved_q and not approved_opt:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Visual asset is quarantined or not approved for student access.",
+            )
+
+    media_type = "image/svg+xml" if target.suffix.lower() == ".svg" else f"image/{target.suffix.lower().lstrip('.')}"
+    return FileResponse(str(target), media_type=media_type)
 
 
 def _resolve_student_profile_id(current_user: User, db: Session) -> str:
@@ -44,6 +121,47 @@ class SaveExamAnswerRequest(BaseModel):
     numerical_value: Optional[float] = None
     status: str = Field(default="ANSWERED")
     time_spent_seconds: int = Field(default=0, ge=0)
+
+
+class CopilotAskRequest(BaseModel):
+    prompt: str = Field(..., min_length=1, max_length=500)
+    topic_id: Optional[str] = Field(default=None)
+    chapter_id: Optional[str] = Field(default=None)
+    session_id: Optional[str] = Field(default=None)
+    question_id: Optional[str] = Field(default=None)
+    intent: str = Field(default="EXPLAIN_CONCEPT", max_length=64)
+
+
+@router.post("/copilot/ask", summary="Ask the grounded EduNavika AI Learning Copilot")
+def ask_learning_copilot(
+    payload: CopilotAskRequest,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    student_id = _resolve_student_profile_id(current_user, db)
+    if payload.chapter_id:
+        verify_curriculum_standard_access(current_user, db, chapter_id=payload.chapter_id)
+    elif payload.topic_id:
+        t = db.query(Topic).filter(Topic.id == payload.topic_id).first()
+        if t:
+            verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
+
+    try:
+        return LearningCopilotService(db).ask(
+            student_id=student_id,
+            prompt=payload.prompt,
+            topic_id=payload.topic_id,
+            chapter_id=payload.chapter_id,
+            session_id=payload.session_id,
+            question_id=payload.question_id,
+            intent=payload.intent,
+        )
+    except ActiveExamBlockedError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.get("/availability", summary="Check eligible and unseen question capacity for selected chapters")

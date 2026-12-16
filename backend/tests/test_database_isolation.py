@@ -370,10 +370,11 @@ def test_startup_handler_env_check_handles_development_mode(monkeypatch):
     When settings.ENV != 'testing', on_startup() evaluates the fallback operand:
     os.getenv('ENV') == 'testing'. This must safely execute without raising NameError.
     """
+    import asyncio
     from backend.app.main import on_startup
     from backend.app.core.config import settings
 
     # Simulate settings.ENV != 'testing' while keeping os.environ['ENV'] = 'testing'
     monkeypatch.setattr(settings, "ENV", "development")
-    # on_startup should safely evaluate os.getenv("ENV") without NameError and return early
-    on_startup()
+    # on_startup is an async coroutine; await it so its body actually executes without RuntimeWarning
+    asyncio.run(on_startup())

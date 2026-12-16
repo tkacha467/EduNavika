@@ -39,20 +39,176 @@ from backend.app.services.question_ingestion_service import compute_content_hash
 
 
 DEFAULT_CHECKPOINT_PATH = REPO_ROOT / "data" / "processed" / "reports" / "sprint2_pyq_processing_checkpoint.json"
+DEFAULT_PYQ_ASSETS_ROOT = REPO_ROOT / "data" / "processed" / "pyq_assets"
 
-_Q_START_RE = re.compile(r"(?:^|\n)\s*Q\.?\s*(\d{1,2})\s+([A-Z0-9].+?)(?=(?:\n\s*Q\.?\s*\d{1,2}\s)|\Z)", re.DOTALL)
-_OPT_RE = re.compile(r"\(([A-D])\)\s*([^\n(]+)")
+_Q_START_RE = re.compile(r"^\s*Q\.?\s*(\d{1,3})\b\s*(.*)", re.DOTALL)
+_NEET_Q_START_RE = re.compile(r"^\s*(\d{1,3})\.\s")
+_OPT_RE = re.compile(r"\(([A-D])\)\s*(.*?)(?=(?:\([A-D]\))|\Z)", re.DOTALL)
+_SECTION_RE = re.compile(r"^\s*(?:SECTION\s+\d+|PART\s+[A-Z0-9]+)\b", re.IGNORECASE)
+_END_PAPER_RE = re.compile(r"END\s+OF\s+THE\s+QUESTION\s+PAPER", re.IGNORECASE)
 
 
 def _infer_question_type_from_section(text_block: str) -> str:
     low = text_block.lower()
     if "one or more than one correct" in low or "multiple correct" in low:
         return "MCQ_MULTIPLE"
-    if "match the following" in low or "list-i" in low or "column-i" in low:
+    if "match the following" in low or "matching list" in low or "list-i" in low or "column-i" in low:
         return "MATCHING"
-    if "numerical value" in low or "integer" in low:
+    if "numerical value" in low or "integer" in low or "non-negative integer" in low:
         return "NUMERICAL"
     return "SCQ"
+
+
+def _order_page_text_blocks(page: pymupdf.Page) -> List[tuple]:
+    """Order PyMuPDF text blocks respecting 1-column vs 2-column page layout and stripping headers/footers."""
+    page_w = float(page.rect.width)
+    page_h = float(page.rect.height)
+    raw_blocks = [b for b in page.get_text("blocks") if len(b) >= 7 and b[6] == 0 and str(b[4]).strip()]
+
+    filtered: List[tuple] = []
+    for b in raw_blocks:
+        x0, y0, x1, y1, txt = float(b[0]), float(b[1]), float(b[2]), float(b[3]), str(b[4])
+        if y0 < 48.0 and ("JEE (" in txt or "Paper " in txt or "NEET" in txt):
+            continue
+        if y0 > page_h - 55.0 and re.match(r"^\s*\d+\s*/\s*\d+\s*$", txt.strip()):
+            continue
+        filtered.append((x0, y0, x1, y1, txt))
+
+    mid = page_w * 0.5
+    left_col = [b for b in filtered if b[2] < mid + 8.0]
+    right_col = [b for b in filtered if b[0] > mid - 8.0]
+    if len(left_col) >= 2 and len(right_col) >= 2 and (len(left_col) + len(right_col) >= len(filtered) * 0.8):
+        left_col.sort(key=lambda b: (round(b[1] / 6.0), b[0]))
+        right_col.sort(key=lambda b: (round(b[1] / 6.0), b[0]))
+        return left_col + right_col
+
+    filtered.sort(key=lambda b: (round(b[1] / 6.0), b[0]))
+    return filtered
+
+
+def _segment_jee_pdf_questions(
+    doc: pymupdf.Document,
+    *,
+    max_pages: Optional[int] = None,
+    assets_dir: Optional[Path] = None,
+    asset_url_prefix: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Layout-aware block segmentation for JEE Advanced PDFs across all pages.
+    Prevents multi-question collapse by anchoring on per-block `Q.<num>` coordinates.
+    """
+    page_limit = len(doc) if max_pages is None else min(len(doc), max_pages)
+    segments: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    current_section_type = "SCQ"
+    current_subject = "Mathematics"
+
+    def _flush_current() -> None:
+        nonlocal current
+        if current is None:
+            return
+        raw_body = "\n".join(c.strip() for c in current["chunks"] if c.strip())
+        raw_body = _END_PAPER_RE.split(raw_body)[0].strip()
+        if len(raw_body) >= 12:
+            current["body"] = raw_body
+            segments.append(current)
+        current = None
+
+    for page_idx in range(page_limit):
+        page = doc[page_idx]
+        blocks = _order_page_text_blocks(page)
+        drawings = page.get_drawings()
+        for x0, y0, x1, y1, txt in blocks:
+            stripped = txt.strip()
+            if not stripped:
+                continue
+            upper_line = stripped.splitlines()[0].strip().upper()
+            if upper_line in ("MATHEMATICS", "PHYSICS", "CHEMISTRY"):
+                _flush_current()
+                current_subject = upper_line.title()
+                continue
+            if _END_PAPER_RE.search(stripped):
+                _flush_current()
+                continue
+            if _SECTION_RE.match(stripped) or (
+                "section" in stripped.lower() and "maximum marks" in stripped.lower()
+            ):
+                _flush_current()
+                current_section_type = _infer_question_type_from_section(stripped)
+                continue
+
+            q_match = _Q_START_RE.match(stripped)
+            if q_match:
+                _flush_current()
+                qnum = int(q_match.group(1))
+                rest = q_match.group(2).strip()
+                current = {
+                    "qnum": qnum,
+                    "subject": current_subject,
+                    "source_pdf_page": page_idx + 1,
+                    "page_idx": page_idx,
+                    "question_type": current_section_type,
+                    "chunks": [rest] if rest else [],
+                    "bbox": [x0, y0, x1, y1],
+                    "has_drawings": False,
+                }
+            elif current is not None:
+                current["chunks"].append(stripped)
+                if current["page_idx"] == page_idx:
+                    bx0, by0, bx1, by1 = current["bbox"]
+                    current["bbox"] = [min(bx0, x0), min(by0, y0), max(bx1, x1), max(by1, y1)]
+
+        # Check vector drawings intersecting segments on this page
+        if current is not None and current["page_idx"] == page_idx and drawings:
+            bx0, by0, bx1, by1 = current["bbox"]
+            for d in drawings:
+                dr = d.get("rect")
+                if dr and dr.y1 >= by0 - 8 and dr.y0 <= by1 + 40 and dr.x1 >= bx0 - 20 and dr.x0 <= bx1 + 40:
+                    current["has_drawings"] = True
+                    current["bbox"] = [
+                        min(bx0, float(dr.x0)),
+                        min(by0, float(dr.y0)),
+                        max(bx1, float(dr.x1)),
+                        max(by1, float(dr.y1)),
+                    ]
+                    bx0, by0, bx1, by1 = current["bbox"]
+
+    _flush_current()
+
+    # Also check earlier segments' drawing intersection + optional figure snapshot
+    if assets_dir and asset_url_prefix:
+        assets_dir.mkdir(parents=True, exist_ok=True)
+    for seg in segments:
+        page = doc[seg["page_idx"]]
+        if not seg["has_drawings"]:
+            bx0, by0, bx1, by1 = seg["bbox"]
+            for d in page.get_drawings():
+                dr = d.get("rect")
+                if dr and (dr.width > 12 or dr.height > 12) and dr.y1 >= by0 - 4 and dr.y0 <= by1 + 24:
+                    seg["has_drawings"] = True
+                    seg["bbox"] = [
+                        min(bx0, float(dr.x0)),
+                        min(by0, float(dr.y0)),
+                        max(bx1, float(dr.x1)),
+                        max(by1, float(dr.y1)),
+                    ]
+                    break
+        if seg["has_drawings"] and assets_dir and asset_url_prefix:
+            bx0, by0, bx1, by1 = seg["bbox"]
+            clip = pymupdf.Rect(
+                max(20.0, bx0 - 12.0),
+                max(36.0, by0 - 6.0),
+                min(float(page.rect.width) - 20.0, max(bx1 + 12.0, float(page.rect.width) - 48.0)),
+                min(float(page.rect.height) - 42.0, by1 + 12.0),
+            )
+            subj_tag = str(seg.get("subject", "phy"))[:4].lower()
+            fname = f"{subj_tag}_q{seg['qnum']}.png"
+            page.get_pixmap(clip=clip, dpi=150).save(str(assets_dir / fname))
+            seg["diagram_asset_url"] = f"{asset_url_prefix}/{fname}"
+        else:
+            seg["diagram_asset_url"] = None
+
+    return segments
 
 
 class PYQProcessingEngine:
@@ -191,11 +347,13 @@ class PYQProcessingEngine:
         self,
         pdf_path: Path,
         *,
-        max_pages: int = 12,
+        max_pages: Optional[int] = None,
+        assets_root: Path = DEFAULT_PYQ_ASSETS_ROOT,
     ) -> Dict[str, Any]:
         """
-        Extract digital questions from a local JEE Advanced PDF into REVIEW_PENDING
-        (never marked VERIFIED/ELIGIBLE_FOR_SCORING without an official final answer key).
+        Extract digital questions from a local JEE Advanced PDF using layout-aware
+        block segmentation into REVIEW_PENDING (never marked VERIFIED/ELIGIBLE_FOR_SCORING
+        without an official final answer key).
         """
         if not pdf_path.exists():
             raise FileNotFoundError(f"PDF not found: {pdf_path}")
@@ -222,36 +380,110 @@ class PYQProcessingEngine:
             self.db.add(paper)
             self.db.flush()
 
-        topic_id = _ensure_fallback_topic_id(self.db, "Physics")
+        topic_ids_by_subj = {
+            s: _ensure_fallback_topic_id(self.db, s)
+            for s in ("Mathematics", "Physics", "Chemistry")
+        }
         doc = pymupdf.open(str(pdf_path))
         extracted_count = 0
+        updated_existing = 0
         skipped_duplicates = 0
+        diagram_assets_saved = 0
         type_counts: Dict[str, int] = {}
 
+        asset_subdir = paper_identifier.lower()
+        assets_dir = assets_root / asset_subdir
+        asset_url_prefix = f"/api/v1/exams/assets/{asset_subdir}"
+
         try:
-            page_limit = min(len(doc), max_pages)
-            full_text = "\n".join(doc[i].get_text("text") for i in range(page_limit))
+            segments = _segment_jee_pdf_questions(
+                doc,
+                max_pages=max_pages,
+                assets_dir=assets_dir,
+                asset_url_prefix=asset_url_prefix,
+            )
         finally:
             doc.close()
 
-        inferred_type = _infer_question_type_from_section(full_text)
-        matches = list(_Q_START_RE.finditer(full_text))
-        for m in matches:
-            qnum = int(m.group(1))
-            body = m.group(2).strip()
-            if len(body) < 15:
-                continue
-            qtype = _infer_question_type_from_section(body) if any(
-                k in body.lower() for k in ("multiple", "numerical", "integer", "match")
-            ) else inferred_type
+        for seq_idx, seg in enumerate(segments, start=1):
+            subj = str(seg.get("subject", "Physics"))
+            subj_qnum = int(seg["qnum"])
+            topic_id = topic_ids_by_subj.get(subj, topic_ids_by_subj["Physics"])
+            body = seg["body"]
+            qtype = seg["question_type"]
+            if any(k in body.lower() for k in ("multiple correct", "one or more than one")):
+                qtype = "MCQ_MULTIPLE"
+            elif any(k in body.lower() for k in ("match the following", "list-i", "column-i")):
+                qtype = "MATCHING"
 
             opts = _OPT_RE.findall(body)
-            opts_payload = [
-                {"option_key": k, "option_text": v.strip()} for k, v in opts[:4]
-            ]
-            chash = compute_content_hash(body, opts_payload, f"{paper_identifier}_Q{qnum}_UNVERIFIED")
-            if self.db.query(Question).filter(Question.content_hash == chash).first():
+            opts_payload: List[Dict[str, str]] = []
+            seen_opt_keys: set[str] = set()
+            for k, v in opts:
+                k_up = k.strip().upper()
+                if k_up in seen_opt_keys:
+                    continue
+                seen_opt_keys.add(k_up)
+                opts_payload.append({"option_key": k_up, "option_text": re.sub(r"\s+", " ", v).strip()[:500]})
+                if len(opts_payload) >= 4:
+                    break
+
+            chash = compute_content_hash(
+                body,
+                opts_payload,
+                f"{paper_identifier}_{subj[:4].upper()}_Q{subj_qnum}_SEQ{seq_idx}_UNVERIFIED",
+            )
+            evidence = json.dumps(
+                {
+                    "source_pdf_page": seg["source_pdf_page"],
+                    "subject": subj,
+                    "subject_question_number": subj_qnum,
+                    "has_drawings": bool(seg["has_drawings"]),
+                    "segmentation_engine": "layout_block_v2",
+                }
+            )
+            if seg.get("diagram_asset_url"):
+                diagram_assets_saved += 1
+
+            existing_by_hash = self.db.query(Question).filter(Question.content_hash == chash).first()
+            if existing_by_hash:
+                if seg.get("diagram_asset_url") and not existing_by_hash.diagram_asset_url:
+                    existing_by_hash.diagram_asset_url = seg["diagram_asset_url"]
                 skipped_duplicates += 1
+                type_counts[qtype] = type_counts.get(qtype, 0) + 1
+                continue
+
+            existing_q = (
+                self.db.query(Question)
+                .filter(
+                    Question.exam_paper_id == paper.id,
+                    Question.paper_question_number == seq_idx,
+                    Question.answer_verification_status == "UNVERIFIED",
+                )
+                .first()
+            )
+            if existing_q:
+                existing_q.topic_id = topic_id
+                existing_q.question_type = qtype
+                existing_q.question_text = body[:2500]
+                existing_q.diagram_asset_url = seg.get("diagram_asset_url")
+                existing_q.official_status_evidence = evidence
+                existing_q.content_hash = chash
+                self.db.query(QuestionOption).filter(QuestionOption.question_id == existing_q.id).delete()
+                self.db.flush()
+                for sort_i, op in enumerate(opts_payload):
+                    self.db.add(
+                        QuestionOption(
+                            id=str(uuid.uuid4()),
+                            question_id=existing_q.id,
+                            option_key=op["option_key"],
+                            option_text=op["option_text"],
+                            is_correct=False,
+                            sort_order=sort_i,
+                        )
+                    )
+                updated_existing += 1
+                type_counts[qtype] = type_counts.get(qtype, 0) + 1
                 continue
 
             qid = str(uuid.uuid4())
@@ -259,13 +491,15 @@ class PYQProcessingEngine:
                 Question(
                     id=qid,
                     exam_paper_id=paper.id,
-                    paper_question_number=qnum,
+                    paper_question_number=seq_idx,
                     topic_id=topic_id,
                     question_type=qtype,
                     question_text=body[:2500],
+                    diagram_asset_url=seg.get("diagram_asset_url"),
                     correct_answer_raw=None,
                     answer_verification_status="UNVERIFIED",
                     official_status="REGULAR",
+                    official_status_evidence=evidence,
                     quarantine_status="REVIEW_REQUIRED",
                     eligibility_for_scoring="INELIGIBLE_UNVERIFIED_KEY",
                     verification_status="EXTRACTED",
@@ -289,13 +523,142 @@ class PYQProcessingEngine:
             extracted_count += 1
             type_counts[qtype] = type_counts.get(qtype, 0) + 1
 
-        paper.total_questions = max(paper.total_questions, extracted_count)
+        paper.total_questions = max(paper.total_questions, len(segments))
         self.db.commit()
         return {
             "paper_identifier": paper_identifier,
+            "segmented_total": len(segments),
             "extracted_unverified": extracted_count,
+            "updated_existing": updated_existing,
             "skipped_duplicates": skipped_duplicates,
+            "diagram_assets_saved": diagram_assets_saved,
             "question_types": type_counts,
+        }
+
+    def recover_neet_2021_visual_assets(
+        self,
+        *,
+        pdf_path: Path = REPO_ROOT / "GSEB-Dataset" / "Dataset" / "Dataset" / "Neet" / "neet-2021.pdf",
+        audit_path: Path = DEFAULT_NEET_2021_AUDIT,
+        assets_root: Path = DEFAULT_PYQ_ASSETS_ROOT,
+    ) -> Dict[str, Any]:
+        """
+        Crop visual diagram regions from NEET 2021 M4 PDF for quarantined diagram-dependent
+        questions and link Question.diagram_asset_url while keeping them REVIEW_PENDING
+        until academic reviewer approval.
+        """
+        if not pdf_path.exists():
+            raise FileNotFoundError(f"NEET PDF not found: {pdf_path}")
+        if not audit_path.exists():
+            raise FileNotFoundError(f"NEET audit JSON not found: {audit_path}")
+
+        paper = self.db.query(ExamPaper).filter(ExamPaper.paper_identifier == "NEET_2021_M4").first()
+        if not paper:
+            raise ValueError("ExamPaper NEET_2021_M4 not found in database.")
+
+        audit_rows = json.loads(audit_path.read_text(encoding="utf-8"))
+        page_by_qnum = {
+            int(r["question_number"]): int(r["source_pdf_page"])
+            for r in audit_rows
+            if r.get("question_number") and r.get("source_pdf_page")
+        }
+        diagram_qnums = {
+            int(r["question_number"])
+            for r in audit_rows
+            if r.get("question_number")
+            and (
+                r.get("reconciliation_status") == "RECONCILED_QUARANTINED"
+                or r.get("scoring_eligibility") == "INELIGIBLE_REQUIRES_ASSET"
+                or bool(r.get("diagram_dependent"))
+            )
+        }
+
+        all_paper_qs = (
+            self.db.query(Question)
+            .filter(Question.exam_paper_id == paper.id)
+            .order_by(Question.paper_question_number.asc())
+            .all()
+        )
+        quarantined_qs = [
+            q for q in all_paper_qs
+            if q.quarantine_status != "CLEAN" or int(q.paper_question_number or 0) in diagram_qnums
+        ]
+
+        out_dir = assets_root / "neet_2021_m4"
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        doc = pymupdf.open(str(pdf_path))
+        recovered = 0
+        missing_anchors: List[int] = []
+        try:
+            for q in quarantined_qs:
+                qnum = int(q.paper_question_number or 0)
+                src_page = page_by_qnum.get(qnum)
+                if not src_page or src_page < 1 or src_page > len(doc):
+                    missing_anchors.append(qnum)
+                    continue
+                page = doc[src_page - 1]
+                pw, ph = float(page.rect.width), float(page.rect.height)
+                mid = pw * 0.5
+                blocks = [b for b in page.get_text("blocks") if len(b) >= 7 and b[6] == 0]
+                target_block = None
+                q_pat = re.compile(rf"^\s*{qnum}\.\s")
+                for b in blocks:
+                    if q_pat.match(str(b[4])):
+                        target_block = b
+                        break
+                is_left = True
+                if target_block:
+                    is_left = float(target_block[0]) < mid
+                    y0 = max(36.0, float(target_block[1]) - 6.0)
+                else:
+                    # Fallback anchor for image-embedded question numbers (e.g. Q26 below Q25)
+                    prev_pat = re.compile(rf"^\s*{qnum - 1}\.\s")
+                    prev_block = next((b for b in blocks if prev_pat.match(str(b[4]))), None)
+                    if not prev_block:
+                        missing_anchors.append(qnum)
+                        continue
+                    is_left = float(prev_block[0]) < mid
+                    y0 = min(ph - 180.0, float(prev_block[3]) + 60.0)
+
+                col_x0 = 24.0 if is_left else mid + 2.0
+                col_x1 = mid - 4.0 if is_left else pw - 24.0
+                y1 = ph - 45.0
+                for b in blocks:
+                    bx0, by0 = float(b[0]), float(b[1])
+                    if ((bx0 < mid) == is_left) and by0 > y0 + 10.0:
+                        if _NEET_Q_START_RE.match(str(b[4])):
+                            y1 = min(y1, by0 - 6.0)
+                            break
+                if y1 <= y0 + 20.0:
+                    y1 = min(ph - 45.0, y0 + 220.0)
+
+                clip = pymupdf.Rect(col_x0, y0, col_x1, y1)
+                fname = f"q{qnum}.png"
+                page.get_pixmap(clip=clip, dpi=150).save(str(out_dir / fname))
+                q.diagram_asset_url = f"/api/v1/exams/assets/neet_2021_m4/{fname}"
+                self.db.add(
+                    QuestionVerificationLog(
+                        id=str(uuid.uuid4()),
+                        question_id=q.id,
+                        verified_by="pyq_processing_engine",
+                        previous_status=q.verification_status,
+                        new_status=q.verification_status,
+                        action_type="VISUAL_ASSET_RECOVERED",
+                        review_notes=f"Cropped visual asset from page {src_page} to {q.diagram_asset_url}; awaiting academic review.",
+                    )
+                )
+                recovered += 1
+        finally:
+            doc.close()
+
+        self.db.commit()
+        return {
+            "paper_identifier": "NEET_2021_M4",
+            "quarantined_total": len(quarantined_qs),
+            "recovered_visual_assets": recovered,
+            "missing_anchors": missing_anchors,
+            "assets_dir": str(out_dir),
         }
 
     def reconcile_official_answer_key(

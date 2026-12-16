@@ -153,7 +153,7 @@ def test_exact_deadline_grace_boundary(tmp_path):
     SessionLocal, prof_id, ch_id = _setup_world(tmp_path)
     with SessionLocal() as db:
         svc = ChapterExamService(db)
-        s = svc.start_exam(student_id=prof_id, exam_code="JEE_MAIN", chapter_ids=[ch_id], question_count=1, duration_minutes=5)
+        s = svc.start_exam(student_id=prof_id, exam_code="NCERT_CHAPTER", chapter_ids=[ch_id], question_count=1, duration_minutes=5)
         sid = s["session_id"]
         qid = s["questions"][0]["question_id"]
 

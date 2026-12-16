@@ -106,9 +106,14 @@ if errorlevel 1 (
 )
 echo [OK] Runtime database ready: %RUNTIME_DB%
 
-:: 5. Clean up any stale processes listening on ports 8000 and 3000
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000 " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>&1
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000 " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>&1
+:: 5. Configurable isolated EduNavika ports (default 8001 backend, 3000 frontend)
+if "%EDUNAVIKA_BACKEND_PORT%"=="" set "EDUNAVIKA_BACKEND_PORT=8001"
+if "%EDUNAVIKA_FRONTEND_PORT%"=="" set "EDUNAVIKA_FRONTEND_PORT=3000"
+set "VITE_API_PROXY_TARGET=http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%"
+set "VITE_PORT=%EDUNAVIKA_FRONTEND_PORT%"
+
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":%EDUNAVIKA_BACKEND_PORT% " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>&1
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":%EDUNAVIKA_FRONTEND_PORT% " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>&1
 
 echo.
 echo =====================================================================
@@ -117,15 +122,15 @@ echo =====================================================================
 echo.
 
 :: 6. Launch Backend & Frontend in separate windows without broken nested quotes
-start "EduNavika Backend" /D "%~dp0" cmd /k ""%PYTHON_EXE%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000"
-start "EduNavika Frontend" /D "%~dp0frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 3000"
+start "EduNavika Backend" /D "%~dp0" cmd /k ""%PYTHON_EXE%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port %EDUNAVIKA_BACKEND_PORT%"
+start "EduNavika Frontend" /D "%~dp0frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port %EDUNAVIKA_FRONTEND_PORT%"
 
 :: 7. Poll backend /health until ready (up to 20s)
-echo [*] Waiting for backend health check at http://127.0.0.1:8000/health ...
+echo [*] Waiting for backend health check at http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%/health ...
 set /a TRIES=0
 :WAIT_HEALTH
 set /a TRIES+=1
-"%PYTHON_EXE%" -c "import urllib.request, sys; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=1); sys.exit(0 if r.status==200 else 1)" >nul 2>&1
+"%PYTHON_EXE%" -c "import urllib.request, sys; r=urllib.request.urlopen('http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%/health', timeout=1); sys.exit(0 if r.status==200 else 1)" >nul 2>&1
 if not errorlevel 1 goto :HEALTH_OK
 if %TRIES% GEQ 20 (
     echo [WARN] Backend did not respond within 20 seconds; check the EduNavika Backend window.
@@ -138,15 +143,15 @@ goto :WAIT_HEALTH
 echo [OK] Backend is healthy.
 
 :OPEN_BROWSER
-echo [*] Opening application in browser: http://127.0.0.1:3000
-start "" "http://127.0.0.1:3000"
+echo [*] Opening application in browser: http://127.0.0.1:%EDUNAVIKA_FRONTEND_PORT%
+start "" "http://127.0.0.1:%EDUNAVIKA_FRONTEND_PORT%"
 
 echo.
 echo =====================================================================
 echo                    SERVICES ARE RUNNING!
 echo =====================================================================
-echo   * Frontend Web App:     http://127.0.0.1:3000
-echo   * Backend REST API:     http://127.0.0.1:8000/docs
+echo   * Frontend Web App:     http://127.0.0.1:%EDUNAVIKA_FRONTEND_PORT%
+echo   * Backend REST API:     http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%/docs
 echo   * Runtime Database:     %RUNTIME_DB%
 echo.
 echo  Keep this window open. Press any key to stop all EduNavika services.

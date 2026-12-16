@@ -2,6 +2,10 @@ from typing import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from backend.app.core.config import settings
+from backend.app.core.db_guard import validate_writable_database_target
+
+# Fail-closed guard: never open a writable application engine to edunavika.db, backups/, or incident_recovery/
+validate_writable_database_target(settings.DATABASE_URL)
 
 # Configure SQLite or PostgreSQL engine
 connect_args = {}

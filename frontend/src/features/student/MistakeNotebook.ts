@@ -6,6 +6,7 @@ import {
   RecommendedActionsResponse,
 } from '../../services/chapterExamService';
 import { escapeHtml } from '../../utils/sanitize';
+import { bindCopilotWidgetEvents, renderCopilotWidget } from './CopilotDrawer';
 
 declare const window: any;
 
@@ -178,7 +179,11 @@ export function studentMistakeNotebook(): string {
             <div class="tiny" style="color:var(--text-2);margin-bottom:6px">
               Your Response: <strong>${escapeHtml(e.submitted_response)}</strong> ·
               Correct Answer: <strong>${escapeHtml(e.correct_answer || 'N/A')}</strong> ·
-              Incorrect Count: <strong>${e.incorrect_count}</strong>
+              Incorrect Count: <strong>${e.incorrect_count}</strong>${
+                (e as any).resolution_type
+                  ? ` · Status: <strong>${escapeHtml(String((e as any).resolution_type))}</strong>`
+                  : ''
+              }
             </div>
             ${
               e.solution
@@ -202,6 +207,14 @@ export function studentMistakeNotebook(): string {
             )
             .join('')
     }
+    ${renderCopilotWidget({
+      title: 'Mistake Notebook & Intelligence Hub Copilot',
+      suggestions: [
+        'Explain my recent mistake',
+        'Which chapter should I revise next?',
+        'Show related verified PYQs',
+      ],
+    })}
   </div>`;
 }
 
@@ -230,4 +243,15 @@ export function bindMistakeNotebookEvents(rerender: () => void): void {
       rerender();
     };
   }
+  bindCopilotWidgetEvents(
+    {
+      title: 'Mistake Notebook & Intelligence Hub Copilot',
+      suggestions: [
+        'Explain my recent mistake',
+        'Which chapter should I revise next?',
+        'Show related verified PYQs',
+      ],
+    },
+    rerender
+  );
 }

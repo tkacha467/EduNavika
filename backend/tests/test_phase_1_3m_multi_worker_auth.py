@@ -128,13 +128,14 @@ def test_1_multi_worker_refresh_race_condition(m_db):
     family_id = parent_session.family_id
     db_setup.close()
 
-    barrier = threading.Barrier(2)
+    barrier = threading.Barrier(2, timeout=5.0)
+    loser_checked_in_flight = threading.Event()
     results = [None] * 2
 
     def worker_rotate(idx):
         worker_db = Session()
         try:
-            barrier.wait()
+            barrier.wait(timeout=5.0)
             svc = AuthenticationService(worker_db)
             res = svc.rotate(raw_refresh)
             if res is not None:
@@ -144,11 +145,37 @@ def test_1_multi_worker_refresh_race_condition(m_db):
         finally:
             worker_db.close()
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        f1 = executor.submit(worker_rotate, 0)
-        f2 = executor.submit(worker_rotate, 1)
-        f1.result()
-        f2.result()
+    orig_create = AuthenticationService.create_session
+    orig_ensure_utc = _ensure_utc
+    ensure_lock = threading.Lock()
+    ensure_calls = 0
+
+    def _tracked_ensure_utc(dt):
+        nonlocal ensure_calls
+        res = orig_ensure_utc(dt)
+        with ensure_lock:
+            ensure_calls += 1
+            # Both workers have passed in-flight detection (lines 73-88) and
+            # read the AuthSession row before either acquires the write lock.
+            if ensure_calls >= 2:
+                loser_checked_in_flight.set()
+        return res
+
+    def _coordinated_create(self, user_id, parent_session=None):
+        assert loser_checked_in_flight.wait(timeout=5.0), (
+            "Timed out waiting for concurrent worker to reach in-flight detection."
+        )
+        return orig_create(self, user_id, parent_session)
+
+    with (
+        patch("backend.app.services.authentication_service._ensure_utc", _tracked_ensure_utc),
+        patch.object(AuthenticationService, "create_session", _coordinated_create),
+    ):
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            f1 = executor.submit(worker_rotate, 0)
+            f2 = executor.submit(worker_rotate, 1)
+            f1.result(timeout=15.0)
+            f2.result(timeout=15.0)
 
     # Exactly one worker should succeed
     successes = [r for r in results if r is not None]

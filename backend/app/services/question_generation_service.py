@@ -2075,6 +2075,134 @@ class QuestionGenerationService:
         self.db = db
         self.provider = provider or DeterministicTemplateProvider()
 
+    @staticmethod
+    def compute_template_fingerprint(template_id: str) -> str:
+        import hashlib
+        import json
+
+        tmpl = TEMPLATE_REGISTRY.get(template_id)
+        if not tmpl:
+            raise ValueError(f"Unknown template_id '{template_id}'.")
+        payload = json.dumps(
+            {
+                "template_id": tmpl.template_id,
+                "template_version": tmpl.template_version,
+                "subject": tmpl.subject,
+                "chapter_hint": tmpl.chapter_hint,
+                "concept_hint": tmpl.concept_hint,
+                "learning_objective": tmpl.learning_objective,
+                "parameter_domain": tmpl.parameter_domain,
+                "supported_question_type": tmpl.supported_question_type,
+            },
+            sort_keys=True,
+        )
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+    def approve_template_for_practice(
+        self,
+        *,
+        template_id: str,
+        reviewer_id: str,
+        template_version: Optional[str] = None,
+        purpose: str = "OPERATIONAL_PRACTICE",
+        notes: str = "",
+    ) -> Dict[str, Any]:
+        from datetime import datetime, timezone
+        from backend.app.models.competitive_models import TemplateApprovalRecord
+
+        if template_id not in TEMPLATE_REGISTRY:
+            raise ValueError(f"Unknown template_id '{template_id}'.")
+        tmpl = TEMPLATE_REGISTRY[template_id]
+        if template_version and template_version != tmpl.template_version:
+            raise ValueError(
+                f"Template version mismatch for '{template_id}': expected '{tmpl.template_version}', got '{template_version}'."
+            )
+        if len((notes or "").strip()) < 5:
+            raise ValueError("Substantive academic review notes are required for template approval.")
+
+        fp = self.compute_template_fingerprint(template_id)
+        now = datetime.now(timezone.utc)
+        rec = (
+            self.db.query(TemplateApprovalRecord)
+            .filter(
+                TemplateApprovalRecord.template_id == template_id,
+                TemplateApprovalRecord.template_version == tmpl.template_version,
+                TemplateApprovalRecord.purpose == purpose,
+            )
+            .first()
+        )
+        event = {
+            "timestamp": now.isoformat(),
+            "reviewer_id": reviewer_id,
+            "review_status": "ACADEMICALLY_APPROVED",
+            "content_fingerprint": fp,
+            "notes": notes.strip(),
+        }
+        if rec:
+            hist = list(rec.audit_history or [])
+            hist.append(event)
+            rec.content_fingerprint = fp
+            rec.review_status = "ACADEMICALLY_APPROVED"
+            rec.reviewer_id = reviewer_id
+            rec.notes = notes.strip()
+            rec.approved_at = now
+            rec.audit_history = hist
+        else:
+            rec = TemplateApprovalRecord(
+                id=str(uuid.uuid4()),
+                template_id=template_id,
+                template_version=tmpl.template_version,
+                content_fingerprint=fp,
+                purpose=purpose,
+                review_status="ACADEMICALLY_APPROVED",
+                reviewer_id=reviewer_id,
+                notes=notes.strip(),
+                approved_at=now,
+                audit_history=[event],
+            )
+            self.db.add(rec)
+        self.db.commit()
+        return {
+            "template_id": template_id,
+            "template_version": tmpl.template_version,
+            "content_fingerprint": fp,
+            "purpose": purpose,
+            "review_status": "ACADEMICALLY_APPROVED",
+            "reviewer_id": reviewer_id,
+            "approved_at": now.isoformat(),
+        }
+
+    def get_template_review_status(
+        self,
+        template_id: str,
+        template_version: Optional[str] = None,
+        purpose: str = "OPERATIONAL_PRACTICE",
+    ) -> str:
+        from backend.app.models.competitive_models import TemplateApprovalRecord
+
+        tmpl = TEMPLATE_REGISTRY.get(template_id)
+        if not tmpl:
+            return "UNKNOWN"
+        ver = template_version or tmpl.template_version
+        if ver != tmpl.template_version:
+            return "TEMPLATE_REGISTERED_CANDIDATE_ONLY"
+
+        rec = (
+            self.db.query(TemplateApprovalRecord)
+            .filter(
+                TemplateApprovalRecord.template_id == template_id,
+                TemplateApprovalRecord.template_version == ver,
+                TemplateApprovalRecord.purpose == purpose,
+            )
+            .first()
+        )
+        if not rec or rec.review_status != "ACADEMICALLY_APPROVED":
+            return tmpl.review_status
+        current_fp = self.compute_template_fingerprint(template_id)
+        if rec.content_fingerprint != current_fp:
+            return "TEMPLATE_INVALIDATED_CONTENT_CHANGED"
+        return str(rec.review_status)
+
     def generate_and_stage_drafts(
         self,
         *,
@@ -2083,7 +2211,15 @@ class QuestionGenerationService:
         params_list: List[Dict[str, Any]],
         source_content_id: Optional[str] = None,
         source_question_id: Optional[str] = None,
+        operational_practice: bool = False,
     ) -> Dict[str, Any]:
+        review_status = self.get_template_review_status(template_id)
+        if operational_practice and review_status != "ACADEMICALLY_APPROVED":
+            raise ValueError(
+                f"Template '{template_id}' has status '{review_status}' and requires academic approval "
+                "before generating student-facing operational practice items."
+            )
+
         if source_content_id:
             lc = self.db.query(LearningContent).filter(LearningContent.id == source_content_id).first()
             if not lc:

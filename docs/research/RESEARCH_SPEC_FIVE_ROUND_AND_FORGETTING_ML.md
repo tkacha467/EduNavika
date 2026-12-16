@@ -289,3 +289,4 @@ Phase F will extend `PointInTimeFeatureExtractor`, `CausalDatasetGenerator`, `Ob
 - **Readiness Verdicts:**
   - `DATASET_ENGINEERING_READINESS: PASS`
   - `SCIENTIFIC_MODEL_TRAINING_READINESS: NOT_READY` (zero real consented observations, zero formally verified pilot items, institutional/guardian approvals not yet obtained).
+  - **Sprint 5 Pilot Readiness (`ResearchPilotReadinessService`):** Audits the `330`-item blueprint (`10` R1 + `15` R2 + `10` R3 + `10` R4 + `10` R5 + `11` reserve = `66`/topic across 5 Grade 10 Science topics), prepares `66` on-demand `DRAFT` candidates (`formal_assessment_eligible=False`, not persisted in `edunavika.db` or `data/edunavika_runtime.db`), enforces `0` overlap between R2 and formal rounds, and maintains `SCIENTIFIC_MODEL_TRAINING: NOT_READY`.

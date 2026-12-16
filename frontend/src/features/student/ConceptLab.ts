@@ -6,6 +6,7 @@ import {
   ConceptMapItem,
 } from '../../services/chapterExamService';
 import { escapeHtml } from '../../utils/sanitize';
+import { bindCopilotWidgetEvents, renderCopilotWidget } from './CopilotDrawer';
 
 export type SimulationKind = 'OHMS_LAW' | 'KINEMATICS' | 'QUADRATIC' | 'PROJECTILE' | 'IDEAL_GAS';
 
@@ -439,7 +440,11 @@ export function studentConceptLab(): string {
           </div>
           <p class="tiny mb-4" style="color:var(--text-2)">${escapeHtml(lab.recommended_next_action)}</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-xs btn-primary" data-go="student/exams">Practice Chapter Exam</button>
+            ${
+              lab.eligible_practice_count > 0
+                ? `<button type="button" class="btn btn-xs btn-primary" data-go="student/exams">Practice Chapter Exam (${lab.eligible_practice_count})</button>`
+                : `<button type="button" class="btn btn-xs btn-outline" disabled title="Requires academically approved practice items">No Eligible Practice Qs Yet</button>`
+            }
             <button type="button" class="btn btn-xs btn-outline" data-go="student/pyqs">Verified PYQs</button>
             <button type="button" class="btn btn-xs btn-outline" data-go="student/knowledge">Concept Map</button>
             <button type="button" class="btn btn-xs btn-outline" data-go="student/checkpoints">Knowledge Checkpoints</button>
@@ -472,6 +477,15 @@ export function studentConceptLab(): string {
       </div>
       ${renderActiveSimulation()}
     </div>
+    ${renderCopilotWidget({
+      title: lab ? `Concept Lab: ${lab.topic_title}` : 'Concept Lab Copilot',
+      topicId: lab?.topic_id,
+      suggestions: [
+        lab ? `Explain ${lab.topic_title}` : 'Explain this concept',
+        'Show related verified PYQs',
+        'What should I practice next?',
+      ],
+    })}
   </div>`;
 }
 
@@ -540,6 +554,20 @@ export function bindConceptLabEvents(rerender: () => void): void {
 
   bindRange('simProjV0', (v) => (conceptLabState.proj.v0 = v));
   bindRange('simProjAng', (v) => (conceptLabState.proj.angle = v));
+
+  const lab = conceptLabState.labData;
+  bindCopilotWidgetEvents(
+    {
+      title: lab ? `Concept Lab: ${lab.topic_title}` : 'Concept Lab Copilot',
+      topicId: lab?.topic_id,
+      suggestions: [
+        lab ? `Explain ${lab.topic_title}` : 'Explain this concept',
+        'Show related verified PYQs',
+        'What should I practice next?',
+      ],
+    },
+    rerender
+  );
 
   bindRange('simGasN', (v) => (conceptLabState.gas.n = v));
   bindRange('simGasT', (v) => (conceptLabState.gas.t = v));

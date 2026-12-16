@@ -11,6 +11,7 @@ Provides:
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 import uuid
 
@@ -282,6 +283,165 @@ class AcademicReviewService:
             "reviewed_at": now_iso,
             "purpose_eligibility": elig,
             "history_count": len(history),
+        }
+
+    def list_pyq_review_queue(
+        self,
+        *,
+        paper_identifier: Optional[str] = None,
+        quarantine_status: Optional[str] = None,
+        has_diagram: Optional[bool] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Dict[str, Any]:
+        """List quarantined or diagram-bearing PYQ questions for academic review."""
+        from backend.app.models.competitive_models import ExamPaper, Question
+
+        q = self.db.query(Question, ExamPaper).join(ExamPaper, Question.exam_paper_id == ExamPaper.id)
+        if paper_identifier:
+            q = q.filter(ExamPaper.paper_identifier == paper_identifier)
+        if quarantine_status:
+            q = q.filter(Question.quarantine_status == quarantine_status.upper())
+        else:
+            q = q.filter(
+                (Question.quarantine_status != "CLEAN") | (Question.diagram_asset_url.isnot(None))
+            )
+        if has_diagram is True:
+            q = q.filter(Question.diagram_asset_url.isnot(None))
+        elif has_diagram is False:
+            q = q.filter(Question.diagram_asset_url.is_(None))
+
+        rows = q.order_by(ExamPaper.exam_year.desc(), Question.paper_question_number.asc()).all()
+        items = []
+        for question, paper in rows:
+            items.append(
+                {
+                    "question_id": question.id,
+                    "paper_identifier": paper.paper_identifier,
+                    "exam_code": paper.exam_code,
+                    "exam_year": paper.exam_year,
+                    "paper_question_number": question.paper_question_number,
+                    "question_type": question.question_type,
+                    "question_text": question.question_text,
+                    "diagram_asset_url": question.diagram_asset_url,
+                    "source_document_name": Path(paper.source_pdf_path).name if paper.source_pdf_path else paper.paper_identifier,
+                    "source_reference": f"{paper.paper_identifier} Q{question.paper_question_number}",
+                    "source_evidence": question.official_status_evidence,
+                    "quarantine_status": question.quarantine_status,
+                    "verification_status": question.verification_status,
+                    "answer_verification_status": question.answer_verification_status,
+                    "eligibility_for_scoring": question.eligibility_for_scoring,
+                    "publish_permission": question.publish_permission,
+                    "correct_answer_raw": question.correct_answer_raw,
+                    "options": [
+                        {
+                            "option_key": op.option_key,
+                            "option_text": op.option_text,
+                            "diagram_asset_url": op.diagram_asset_url,
+                            "is_correct": bool(op.is_correct),
+                        }
+                        for op in sorted(question.options, key=lambda o: o.sort_order)
+                    ],
+                }
+            )
+
+        total = len(items)
+        return {
+            "total": total,
+            "quarantined_count": sum(1 for i in items if i["quarantine_status"] != "CLEAN"),
+            "with_diagram_count": sum(1 for i in items if i["diagram_asset_url"]),
+            "items": items[offset : offset + limit],
+        }
+
+    def submit_pyq_review_decision(
+        self,
+        *,
+        question_id: str,
+        reviewer_id: str,
+        decision: str,
+        notes: str = "",
+        corrected_text: Optional[str] = None,
+        official_answer: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Approve, reject, or request correction on a multimodal/quarantined PYQ question."""
+        from backend.app.models.competitive_models import Question, QuestionVerificationLog
+
+        dec_upper = decision.strip().upper()
+        if dec_upper not in VALID_DECISIONS:
+            raise ValueError(f"Unsupported decision '{decision}'. Must be one of {sorted(VALID_DECISIONS)}.")
+
+        q = self.db.query(Question).filter(Question.id == question_id).first()
+        if not q:
+            raise ValueError("PYQ Question record not found.")
+
+        prev_status = q.verification_status
+        if corrected_text and corrected_text.strip():
+            q.question_text = corrected_text.strip()
+
+        if dec_upper == "APPROVE":
+            if len((q.question_text or "").strip()) < 10:
+                raise ValueError("Cannot approve PYQ question with incomplete stem text.")
+            if len((notes or "").strip()) < 5:
+                raise ValueError("Cannot approve PYQ question without substantive academic review notes.")
+            low_stem = (q.question_text or "").lower()
+            if (
+                q.eligibility_for_scoring == "INELIGIBLE_REQUIRES_ASSET"
+                or any(p in low_stem for p in ("shown in the figure", "shown in figure", "adjacent figure"))
+            ) and not q.diagram_asset_url:
+                raise ValueError("Diagram-dependent PYQ question cannot be approved without an attached visual asset.")
+            ans_to_use = (official_answer or q.correct_answer_raw or "").strip()
+            if not ans_to_use and q.official_status not in ("DROPPED", "BONUS"):
+                raise ValueError(
+                    "Cannot approve PYQ question for scoring without an official verified answer."
+                )
+            if q.question_type in ("SCQ", "MCQ_MULTIPLE") and q.official_status not in ("DROPPED", "BONUS"):
+                if len(q.options) < 2:
+                    raise ValueError("Objective PYQ question cannot be approved without complete options.")
+                opt_keys = {op.option_key.upper() for op in q.options}
+                ans_keys = {k.strip().upper() for k in ans_to_use.split(",") if k.strip()}
+                if not ans_keys or not ans_keys.issubset(opt_keys):
+                    raise ValueError(
+                        f"Official answer '{ans_to_use}' does not match available option keys {sorted(opt_keys)}."
+                    )
+                for op in q.options:
+                    op.is_correct = op.option_key.upper() in ans_keys
+            if official_answer and official_answer.strip():
+                q.correct_answer_raw = official_answer.strip()
+            q.answer_verification_status = "VERIFIED"
+            q.quarantine_status = "CLEAN"
+            q.verification_status = "VERIFIED"
+            q.eligibility_for_scoring = "ELIGIBLE_FOR_SCORING"
+            q.publish_permission = "APPROVED"
+        elif dec_upper == "REJECT":
+            q.quarantine_status = "REJECTED"
+            q.verification_status = "REJECTED"
+            q.eligibility_for_scoring = "INELIGIBLE_REJECTED"
+            q.publish_permission = "FORBIDDEN"
+        else:
+            q.quarantine_status = "REVIEW_REQUIRED"
+            q.verification_status = "REVIEW_PENDING"
+            q.publish_permission = "FORBIDDEN"
+
+        self.db.add(
+            QuestionVerificationLog(
+                id=str(uuid.uuid4()),
+                question_id=q.id,
+                verified_by=reviewer_id,
+                previous_status=prev_status,
+                new_status=q.verification_status,
+                action_type=f"ACADEMIC_PYQ_{dec_upper}",
+                review_notes=notes or f"Academic reviewer decision: {dec_upper}",
+            )
+        )
+        self.db.commit()
+        self.db.refresh(q)
+        return {
+            "question_id": q.id,
+            "quarantine_status": q.quarantine_status,
+            "verification_status": q.verification_status,
+            "eligibility_for_scoring": q.eligibility_for_scoring,
+            "publish_permission": q.publish_permission,
+            "diagram_asset_url": q.diagram_asset_url,
         }
 
 

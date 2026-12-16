@@ -90,3 +90,49 @@ def submit_academic_review_decision(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+class PYQReviewDecisionRequest(BaseModel):
+    decision: str = Field(..., description="APPROVE, REJECT, or REQUEST_CORRECTION")
+    notes: str = Field(default="", max_length=2000)
+    corrected_text: Optional[str] = Field(default=None)
+    official_answer: Optional[str] = Field(default=None, max_length=64)
+
+
+@router.get("/pyq-queue", summary="List multimodal/quarantined PYQ questions for academic review")
+def list_pyq_review_queue(
+    paper_identifier: Optional[str] = Query(None),
+    quarantine_status: Optional[str] = Query(None),
+    has_diagram: Optional[bool] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    return AcademicReviewService(db).list_pyq_review_queue(
+        paper_identifier=paper_identifier,
+        quarantine_status=quarantine_status,
+        has_diagram=has_diagram,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post("/pyq/{question_id}/decision", summary="Approve, reject, or request correction on a multimodal PYQ question")
+def submit_pyq_review_decision(
+    question_id: str,
+    payload: PYQReviewDecisionRequest,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    try:
+        return AcademicReviewService(db).submit_pyq_review_decision(
+            question_id=question_id,
+            reviewer_id=current_user.id,
+            decision=payload.decision,
+            notes=payload.notes,
+            corrected_text=payload.corrected_text,
+            official_answer=payload.official_answer,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

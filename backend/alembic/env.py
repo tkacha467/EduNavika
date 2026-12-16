@@ -7,7 +7,7 @@ from alembic import context
 # Ensure project root is on sys.path
 sys.path.insert(0, os.path.abspath("."))
 
-from backend.app.core.config import settings
+from backend.app.core.db_guard import validate_migration_target
 from backend.app.models import Base
 
 config = context.config
@@ -15,9 +15,17 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Override sqlalchemy.url with dynamic app configuration or env var
-db_url = os.environ.get("DATABASE_URL") or settings.DATABASE_URL
-config.set_main_option("sqlalchemy.url", db_url)
+# Fail-closed: require explicit DATABASE_URL env var or -x db_url=...; reject conflicting targets
+x_args = context.get_x_argument(as_dictionary=True)
+x_db_url = x_args.get("db_url")
+env_db_url = os.environ.get("DATABASE_URL")
+if x_db_url and env_db_url and x_db_url.strip() != env_db_url.strip():
+    raise RuntimeError(
+        "Migration aborted: conflicting migration targets between -x db_url and DATABASE_URL."
+    )
+raw_db_url = x_db_url or env_db_url
+validated_db_url = validate_migration_target(raw_db_url)
+config.set_main_option("sqlalchemy.url", validated_db_url)
 
 target_metadata = Base.metadata
 
@@ -39,7 +47,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
-    target_url = config.get_main_option("sqlalchemy.url") or settings.DATABASE_URL
+    target_url = validate_migration_target(config.get_main_option("sqlalchemy.url"))
     is_sqlite = target_url.startswith("sqlite")
 
     connect_args = {"timeout": 30.0} if is_sqlite else {}

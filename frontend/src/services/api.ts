@@ -139,3 +139,52 @@ export const api = {
   delete: <T>(endpoint: string, options?: RequestInit & { timeoutMs?: number }) =>
     request<T>(endpoint, { method: 'DELETE', ...options }),
 };
+
+const APPROVED_ASSET_PREFIX = '/api/v1/exams/assets/';
+
+export function isApprovedSameOriginAssetUrl(src: string | null | undefined): boolean {
+  if (!src) return false;
+  if (!src.startsWith(APPROVED_ASSET_PREFIX)) return false;
+  if (src.startsWith('//') || src.includes('://') || src.includes('\\')) return false;
+  return true;
+}
+
+export async function hydrateProtectedAssetImages(container: HTMLElement): Promise<void> {
+  if (typeof fetch === 'undefined' || typeof localStorage === 'undefined') return;
+  const token = localStorage.getItem(STORAGE_KEY_TOKEN);
+  const imgs = Array.from(container.querySelectorAll<HTMLImageElement>('img[data-protected-src]'));
+  await Promise.all(
+    imgs.map(async (img) => {
+      const src = img.getAttribute('data-protected-src');
+      if (!isApprovedSameOriginAssetUrl(src) || img.dataset.loaded === '1') return;
+      img.dataset.loaded = '1';
+      try {
+        const resp = await fetch(src!, {
+          credentials: 'same-origin',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!resp.ok) return;
+        const blob = await resp.blob();
+        if (img.dataset.objectUrl) {
+          URL.revokeObjectURL(img.dataset.objectUrl);
+        }
+        const objUrl = URL.createObjectURL(blob);
+        img.dataset.objectUrl = objUrl;
+        img.src = objUrl;
+        img.style.display = 'block';
+        img.addEventListener(
+          'error',
+          () => {
+            if (img.dataset.objectUrl) {
+              URL.revokeObjectURL(img.dataset.objectUrl);
+              delete img.dataset.objectUrl;
+            }
+          },
+          { once: true }
+        );
+      } catch {
+        // Keep fallback alt text visible
+      }
+    })
+  );
+}

@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     # Environment & Database
     ENV: str = Field(default="development")
     DATABASE_URL: str = Field(
-        default="sqlite:///./edunavika.db",
-        description="Database connection URL. SQLite is designated for local development and automated testing. PostgreSQL (e.g. postgresql://user:pass@host:5432/edunavika) is the production and research database hosting the longitudinal dataset."
+        default="sqlite:///./data/edunavika_runtime.db",
+        description="Database connection URL. SQLite runtime DB is designated for local development; PostgreSQL is the production and research database."
     )
     
     # Security
@@ -29,6 +29,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
+        "http://localhost:8001",
+        "http://127.0.0.1:8001",
     ]
     
     # On-Device SLM (Small Language Model) Inference

@@ -12,6 +12,8 @@ import {
   ExamPublicQuestion,
 } from '../../services/chapterExamService';
 import { escapeHtml } from '../../utils/sanitize';
+import { hydrateProtectedAssetImages } from '../../services/api';
+import { bindCopilotWidgetEvents, renderCopilotWidget } from './CopilotDrawer';
 
 const STORAGE_ACTIVE_EXAM_SESSION = 'edunavika_active_chapter_exam_session_id';
 
@@ -361,6 +363,16 @@ function renderActiveCbtView(): string {
           </div>
           <div class="exam-question-stem" style="font-size:15.5px;line-height:1.6;font-weight:500;margin-bottom:18px">
             ${escapeHtml(q.question_text)}
+            ${
+              q.diagram_asset_url
+                ? `<div class="exam-diagram-wrap" style="margin-top:12px">
+                    <img data-protected-src="${escapeHtml(q.diagram_asset_url)}" alt="Diagram for question ${
+                      idx + 1
+                    }" class="exam-diagram-img" data-zoomable-diagram="true" style="display:none;max-width:100%;max-height:320px;border-radius:8px;border:1px solid var(--border-2);cursor:zoom-in;background:#fff;padding:4px" />
+                    <div class="tiny" style="color:var(--text-3);margin-top:4px">Click diagram to enlarge</div>
+                  </div>`
+                : ''
+            }
           </div>
           ${
             q.question_type === 'NUMERICAL'
@@ -392,6 +404,13 @@ function renderActiveCbtView(): string {
                     <div>
                       <strong style="margin-right:6px">${escapeHtml(optKey)}.</strong>
                       <span>${escapeHtml(optText)}</span>
+                      ${
+                        opt.diagram_asset_url
+                          ? `<div style="margin-top:6px"><img data-protected-src="${escapeHtml(
+                              opt.diagram_asset_url
+                            )}" alt="Option ${escapeHtml(optKey)} diagram" data-zoomable-diagram="true" style="display:none;max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--border-2);cursor:zoom-in;background:#fff;padding:2px" /></div>`
+                          : ''
+                      }
                     </div>
                   </label>`;
                 })
@@ -583,6 +602,14 @@ function renderResultsView(): string {
               .join('')
       }
     </div>
+    ${renderCopilotWidget({
+      title: 'Post-Exam Review Copilot',
+      sessionId: res.session_id,
+      suggestions: [
+        'Explain the concepts I missed in this exam',
+        'What should I practice next?',
+      ],
+    })}
   </div>`;
 }
 
@@ -1191,4 +1218,60 @@ export function bindExamWorkspaceEvents(rerender: () => void): void {
       rerender();
     };
   });
+
+  if (examWorkspaceState.phase === 'RESULTS' && examWorkspaceState.results) {
+    bindCopilotWidgetEvents(
+      {
+        title: 'Post-Exam Review Copilot',
+        sessionId: examWorkspaceState.results.session_id,
+        suggestions: [
+          'Explain the concepts I missed in this exam',
+          'What should I practice next?',
+        ],
+      },
+      rerender
+    );
+  }
+
+  if (typeof document !== 'undefined') {
+    void hydrateProtectedAssetImages(document.body);
+    document.querySelectorAll<HTMLImageElement>('img[data-zoomable-diagram="true"]').forEach((img) => {
+      img.tabIndex = 0;
+      const openZoom = () => {
+        if (!img.src) return;
+        const overlay = document.createElement('div');
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-label', img.alt || 'Enlarged diagram');
+        overlay.style.cssText =
+          'position:fixed;inset:0;background:rgba(15,23,42,0.75);display:flex;align-items:center;justify-content:center;z-index:9999;padding:24px;cursor:zoom-out';
+        const big = document.createElement('img');
+        big.src = img.src;
+        big.alt = img.alt;
+        big.style.cssText = 'max-width:95vw;max-height:90vh;border-radius:10px;background:#fff;padding:8px';
+        const onKey = (kev: KeyboardEvent) => {
+          if (kev.key === 'Escape') {
+            overlay.remove();
+            document.removeEventListener('keydown', onKey);
+          }
+        };
+        document.addEventListener('keydown', onKey);
+        overlay.appendChild(big);
+        overlay.onclick = () => {
+          overlay.remove();
+          document.removeEventListener('keydown', onKey);
+        };
+        document.body.appendChild(overlay);
+      };
+      img.onclick = (ev) => {
+        ev.preventDefault();
+        openZoom();
+      };
+      img.onkeydown = (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          openZoom();
+        }
+      };
+    });
+  }
 }

@@ -270,3 +270,21 @@ class CompetitiveAssessmentResponse(BaseModelMixin, Base):
     saved_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
 
     session = relationship("CompetitiveAssessmentSession", back_populates="responses")
+
+
+class TemplateApprovalRecord(BaseModelMixin, Base):
+    """Persistent version-bound academic approval record for question-generation templates."""
+    __tablename__ = "template_approval_records"
+    __table_args__ = (
+        UniqueConstraint("template_id", "template_version", "purpose", name="uq_template_version_purpose"),
+    )
+
+    template_id = Column(String(100), nullable=False, index=True)
+    template_version = Column(String(64), nullable=False)
+    content_fingerprint = Column(String(64), nullable=False)
+    purpose = Column(String(64), nullable=False, default="OPERATIONAL_PRACTICE")
+    review_status = Column(String(64), nullable=False, default="ACADEMICALLY_APPROVED")
+    reviewer_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    notes = Column(String(2000), nullable=False, default="")
+    approved_at = Column(DateTime(timezone=True), default=get_utc_now, nullable=False)
+    audit_history = Column(JSON, nullable=False, default=list)
