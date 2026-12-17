@@ -46,9 +46,11 @@ class AcademicReviewService:
         standard_id: Optional[str] = None,
         subject_id: Optional[str] = None,
         chapter_id: Optional[str] = None,
+        topic_id: Optional[str] = None,
         status: Optional[str] = None,
         search: Optional[str] = None,
         issue_type: Optional[str] = None,
+        prioritize_complete_chapters: bool = True,
         limit: int = 50,
         offset: int = 0,
     ) -> Dict[str, Any]:
@@ -65,6 +67,8 @@ class AcademicReviewService:
             q = q.filter(Subject.id == subject_id)
         if chapter_id:
             q = q.filter(Chapter.id == chapter_id)
+        if topic_id:
+            q = q.filter(Topic.id == topic_id)
 
         rows = q.order_by(Standard.grade_number.asc(), Chapter.chapter_number.asc(), LearningContent.source_page.asc()).all()
 
@@ -119,14 +123,29 @@ class AcademicReviewService:
             if issue_type == "QUARANTINED_REGIONS" and not has_quarantined:
                 continue
 
+            missing_prov = (not lc.source_document) or (lc.source_page is None)
+            sci_issues = sum(
+                1
+                for r in regions_out
+                if r["processing_status"]
+                in (
+                    RegionProcessingStatus.QUARANTINED,
+                    RegionProcessingStatus.FAILED,
+                    RegionProcessingStatus.RECOVERED_UNVERIFIED,
+                )
+            )
             items.append(
                 {
                     "content_id": lc.id,
+                    "chapter_id": ch.id,
+                    "topic_id": topic.id,
                     "title": lc.title,
                     "content_text": lc.content_text,
                     "source_document": lc.source_document,
                     "source_page": lc.source_page,
                     "source_reference": lc.source_reference,
+                    "missing_provenance": missing_prov,
+                    "scientific_issue_count": sci_issues,
                     "standard_name": std.name,
                     "grade_number": std.grade_number,
                     "subject_name": subj.name,
@@ -154,6 +173,33 @@ class AcademicReviewService:
                 }
             )
 
+        # Compute chapter-wise review progress and prioritize near-complete pending chapters
+        ch_totals: Dict[str, Dict[str, int]] = {}
+        for it in items:
+            cid = it["chapter_id"]
+            if cid not in ch_totals:
+                ch_totals[cid] = {"total": 0, "approved": 0, "pending": 0}
+            ch_totals[cid]["total"] += 1
+            if it["verification_status"] == "HUMAN_APPROVED":
+                ch_totals[cid]["approved"] += 1
+            elif it["verification_status"] == "PENDING_ACADEMIC_REVIEW":
+                ch_totals[cid]["pending"] += 1
+
+        for it in items:
+            prog = ch_totals[it["chapter_id"]]
+            it["chapter_review_progress"] = prog
+
+        if prioritize_complete_chapters:
+            items.sort(
+                key=lambda it: (
+                    0 if it["verification_status"] == "PENDING_ACADEMIC_REVIEW" else 1,
+                    it["scientific_issue_count"],
+                    it["chapter_review_progress"]["pending"],
+                    it["grade_number"],
+                    it["chapter_number"],
+                )
+            )
+
         total = len(items)
         backlog_stats = {
             "total": total,
@@ -161,6 +207,7 @@ class AcademicReviewService:
             "approved": sum(1 for i in items if i["verification_status"] == "HUMAN_APPROVED"),
             "rejected": sum(1 for i in items if i["verification_status"] == "REJECTED"),
             "correction_requested": sum(1 for i in items if i["verification_status"] == "CORRECTION_REQUESTED"),
+            "missing_provenance": sum(1 for i in items if i["missing_provenance"]),
         }
         return {
             "total": total,

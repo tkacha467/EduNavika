@@ -29,74 +29,181 @@ export const mistakeNotebookState = {
 
 export const intelligenceHubState = {
   loading: false,
+  error: null as string | null,
   data: null as RecommendedActionsResponse | null,
 };
 
 let mnLoadedOnce = false;
 let hubLoadedOnce = false;
+let mistakeHubEpoch = 0;
+
+export function resetMistakeAndHubCache(): void {
+  mistakeHubEpoch += 1;
+  mnLoadedOnce = false;
+  hubLoadedOnce = false;
+  mistakeNotebookState.loading = false;
+  mistakeNotebookState.error = null;
+  mistakeNotebookState.entries = [];
+  mistakeNotebookState.summary = {
+    total_entries: 0,
+    unresolved_count: 0,
+    resolved_count: 0,
+    repeated_count: 0,
+    unattempted_count: 0,
+  };
+  intelligenceHubState.loading = false;
+  intelligenceHubState.error = null;
+  intelligenceHubState.data = null;
+}
 
 export async function loadMistakeNotebook(force = false): Promise<void> {
   if (mistakeNotebookState.loading) return;
   if (mnLoadedOnce && !force) return;
+  const epoch = mistakeHubEpoch;
   mistakeNotebookState.loading = true;
   mistakeNotebookState.error = null;
   try {
     const res = await chapterExamService.getMistakeNotebook();
+    if (epoch !== mistakeHubEpoch) return;
     mistakeNotebookState.summary = res.summary || mistakeNotebookState.summary;
     mistakeNotebookState.entries = res.entries || [];
     mistakeNotebookState.governanceNote = res.governance_note || mistakeNotebookState.governanceNote;
     mnLoadedOnce = true;
   } catch (err: any) {
+    if (epoch !== mistakeHubEpoch) return;
     mistakeNotebookState.error = err?.message || 'Unable to load Mistake Notebook.';
   } finally {
-    mistakeNotebookState.loading = false;
+    if (epoch === mistakeHubEpoch) {
+      mistakeNotebookState.loading = false;
+    }
   }
 }
 
 export async function loadIntelligenceHub(force = false): Promise<void> {
   if (intelligenceHubState.loading) return;
   if (hubLoadedOnce && !force) return;
+  const epoch = mistakeHubEpoch;
   intelligenceHubState.loading = true;
+  intelligenceHubState.error = null;
   try {
-    intelligenceHubState.data = await chapterExamService.getRecommendedActions();
+    const data = await chapterExamService.getRecommendedActions();
+    if (epoch !== mistakeHubEpoch) return;
+    intelligenceHubState.data = data;
     hubLoadedOnce = true;
-  } catch {
+  } catch (err: any) {
+    if (epoch !== mistakeHubEpoch) return;
     intelligenceHubState.data = null;
+    intelligenceHubState.error = err?.message || 'Unable to load Learning Navigator recommendation.';
   } finally {
-    intelligenceHubState.loading = false;
+    if (epoch === mistakeHubEpoch) {
+      intelligenceHubState.loading = false;
+    }
   }
 }
 
 export function renderIntelligenceHubCard(): string {
-  const hub = intelligenceHubState.data;
+  const hub: any = intelligenceHubState.data;
   const primary = hub?.primary_action;
+  const alt = hub?.alternative_action;
+  const isLoading = intelligenceHubState.loading && !hub;
+  const errMsg = intelligenceHubState.error;
+  const readinessState = primary?.content_availability?.primary_readiness_state;
+  const isContentRestricted =
+    primary?.action_type === 'EXPLORE_CURRICULUM' ||
+    readinessState === 'STRUCTURE_ONLY' ||
+    readinessState === 'REVIEW_REQUIRED';
+
+  const evidenceEntries = primary?.supporting_evidence
+    ? Object.entries(primary.supporting_evidence as Record<string, unknown>)
+    : [];
+
   return `
-  <section class="card pad-lg mb-5" id="intelligenceHubCard" aria-label="EduNavika Intelligence Hub">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px">
-      <div>
-        <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Recommended Next Action</div>
-        <h3 class="h3" style="margin:2px 0">${
-          primary ? escapeHtml(primary.target_title) : 'Start Your Learning Journey'
-        }</h3>
-        <p class="tiny" style="color:var(--text-2);margin:4px 0 0 0">${
-          primary
-            ? escapeHtml(primary.reason)
-            : 'Take a chapter examination or explore Concept Lab to generate observed evidence.'
-        }</p>
+  <section class="card pad-lg mb-5 nav-hub-card edu-fade-in" id="intelligenceHubCard" aria-label="EduNavika Learning Navigator">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:14px">
+      <div style="flex:1;min-width:240px">
+        <div class="tiny" style="font-weight:700;color:#38BDF8;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">
+          Learning Navigator · Recommended Next Action
+        </div>
+        ${
+          isLoading
+            ? `<h2 class="h3" style="margin:4px 0;color:#F8FAFC">Loading your personalized learning pathway…</h2>
+               <p class="tiny" style="color:#94A3B8;margin:4px 0 0 0">Checking observed assessment evidence, due revisions, and approved content availability.</p>`
+            : errMsg && !primary
+            ? `<h2 class="h3" style="margin:4px 0;color:#F8FAFC">Learning Navigator Unavailable</h2>
+               <p class="tiny" style="color:#FCA5A5;margin:4px 0 0 0">${escapeHtml(errMsg)}</p>`
+            : `<h2 class="h3" style="margin:4px 0;color:#F8FAFC;font-size:22px">${
+                primary ? escapeHtml(primary.target_title) : 'Start Your Learning Journey'
+              }</h2>
+               <p style="font-size:13.5px;color:#CBD5E1;margin:6px 0 0 0;line-height:1.55">${
+                 primary
+                   ? escapeHtml(primary.reason)
+                   : 'Complete a chapter check or explore Concept Lab to generate observed learning evidence.'
+               }</p>
+               ${
+                 primary?.completion_criteria
+                   ? `<div class="tiny" style="color:#E2E8F0;margin-top:8px"><strong>Completion criteria:</strong> ${escapeHtml(
+                       primary.completion_criteria
+                     )}</div>`
+                   : ''
+               }`
+        }
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-sm btn-primary" data-go="${escapeHtml(
-          primary?.route || 'student/exams'
-        )}">${primary ? 'Continue Recommended Action' : 'Start Chapter Exam'}</button>
-        <button type="button" class="btn btn-sm btn-outline" data-go="student/mistakes">Mistake Notebook</button>
-        <button type="button" class="btn btn-sm btn-outline" data-go="student/concept-lab">Concept Lab</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        ${
+          primary?.action_type
+            ? `<span class="status-pill ${isContentRestricted ? 'pending' : 'ready'}">${escapeHtml(
+                primary.action_type.replace(/_/g, ' ')
+              )}</span>`
+            : ''
+        }
+        ${
+          primary?.evidence_sufficiency
+            ? `<span class="status-pill ${
+                primary.evidence_sufficiency === 'SUFFICIENT_OBSERVED_EVIDENCE' ? 'ready' : 'unavailable'
+              }">${escapeHtml(primary.evidence_sufficiency.replace(/_/g, ' '))}</span>`
+            : ''
+        }
       </div>
     </div>
+
+    ${
+      isContentRestricted
+        ? `<div style="padding:10px 12px;border-radius:8px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35);color:#FDE68A;font-size:12px;margin-bottom:12px">
+             <strong>Academic Content Notice:</strong> Some chapters currently have staged or pending-review materials (${escapeHtml(
+               readinessState || 'REVIEW_REQUIRED'
+             )}). Only academically approved items are offered for practice and assessment.
+           </div>`
+        : ''
+    }
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button type="button" class="btn btn-sm btn-primary" data-go="${escapeHtml(
+        primary?.route || 'student/learning'
+      )}">${primary ? 'Continue Recommended Action' : 'Explore Curriculum'}</button>
+      ${
+        alt
+          ? `<button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#F8FAFC;border:1px solid rgba(255,255,255,.22)" data-go="${escapeHtml(
+              alt.route
+            )}">Alternative: ${escapeHtml(alt.target_title)}</button>`
+          : ''
+      }
+      <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.08);color:#E2E8F0;border:1px solid rgba(255,255,255,.16)" data-go="student/learning">Learn by Chapter</button>
+      <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.08);color:#E2E8F0;border:1px solid rgba(255,255,255,.16)" data-go="student/concept-lab">Concept Lab</button>
+    </div>
+
     ${
       primary
-        ? `<div style="font-size:11.5px;color:var(--text-3)">Evidence Basis: <strong>${escapeHtml(
-            primary.evidence_basis
-          )}</strong> · ${escapeHtml(hub?.governance_note || '')}</div>`
+        ? `<div style="font-size:12px;color:#94A3B8;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+             <span>Evidence Basis: <strong style="color:#E2E8F0">${escapeHtml(primary.evidence_basis)}</strong></span>
+             ${
+               evidenceEntries.length > 0
+                 ? `<span>Observed Signals: <strong style="color:#E2E8F0">${evidenceEntries
+                     .map(([k, v]) => `${escapeHtml(k.replace(/_/g, ' '))}: ${escapeHtml(String(v))}`)
+                     .join(' · ')}</strong></span>`
+                 : ''
+             }
+             ${hub?.governance_note ? `<span>${escapeHtml(hub.governance_note)}</span>` : ''}
+           </div>`
         : ''
     }
   </section>`;
@@ -223,6 +330,20 @@ export function bindMistakeNotebookEvents(rerender: () => void): void {
     loadIntelligenceHub().then(() => rerender());
   }
 
+  if (document.getElementById('btnOpenCopilot') || document.getElementById('copilotDrawer')) {
+    bindCopilotWidgetEvents(
+      {
+        title: 'Learning Copilot',
+        suggestions: [
+          'Explain what I should study next',
+          'Summarize approved sources for my current focus',
+          'How do I resolve mistakes in my notebook?',
+        ],
+      },
+      rerender
+    );
+  }
+
   if (!document.getElementById('mistakeNotebookContainer')) return;
   if (!mnLoadedOnce && !mistakeNotebookState.loading) {
     loadMistakeNotebook().then(() => rerender());
@@ -243,15 +364,4 @@ export function bindMistakeNotebookEvents(rerender: () => void): void {
       rerender();
     };
   }
-  bindCopilotWidgetEvents(
-    {
-      title: 'Mistake Notebook & Intelligence Hub Copilot',
-      suggestions: [
-        'Explain my recent mistake',
-        'Which chapter should I revise next?',
-        'Show related verified PYQs',
-      ],
-    },
-    rerender
-  );
 }

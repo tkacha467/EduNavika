@@ -14,6 +14,8 @@ import {
 import { escapeHtml } from '../../utils/sanitize';
 import { hydrateProtectedAssetImages } from '../../services/api';
 import { bindCopilotWidgetEvents, renderCopilotWidget } from './CopilotDrawer';
+import { resetMistakeAndHubCache } from './MistakeNotebook';
+import { resetConceptMapCache } from './ConceptPerformanceMap';
 
 const STORAGE_ACTIVE_EXAM_SESSION = 'edunavika_active_chapter_exam_session_id';
 
@@ -705,8 +707,13 @@ export function renderStudentExamWorkspace(): string {
                     .map((ch) => {
                       const checked = examWorkspaceState.selectedChapterIds.includes(ch.chapter_id);
                       const type = examWorkspaceState.examMode === 'SINGLE_CHAPTER' ? 'radio' : 'checkbox';
+                      const flags = ch.readiness_flags || [];
+                      const canStudy = flags.includes('LEARNING_AVAILABLE') || ch.validated_learning_content_count > 0;
+                      const canPractice = flags.includes('PRACTICE_AVAILABLE') || ch.approved_question_count > 0;
+                      const canAssess = flags.includes('ASSESSMENT_AVAILABLE') || (ch.formal_assessment_eligible_count || 0) > 0;
+                      const reviewReq = flags.includes('REVIEW_REQUIRED');
                       return `
-                      <label style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;background:${
+                      <label style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;gap:8px;flex-wrap:wrap;background:${
                         checked ? 'rgba(79,70,229,0.06)' : 'transparent'
                       }">
                         <span style="display:flex;align-items:center;gap:8px;font-size:13.5px">
@@ -715,12 +722,16 @@ export function renderStudentExamWorkspace(): string {
                       )}" data-exam-chapter-pick="true" ${checked ? 'checked' : ''} />
                           <span>Ch. ${ch.chapter_number}: ${escapeHtml(ch.title)}</span>
                         </span>
-                        <span class="badge ${ch.approved_question_count > 0 ? 'green' : 'grey'}" style="font-size:11px">
-                          ${
-                            ch.approved_question_count > 0
-                              ? `${ch.approved_question_count} approved Qs`
-                              : 'Structure active · Questions pending'
-                          }
+                        <span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+                          <span class="badge ${canStudy ? 'green' : 'grey'}" style="font-size:10.5px">${
+                            canStudy ? 'Study Ready' : 'Study Pending'
+                          }</span>
+                          <span class="badge ${canPractice ? 'indigo' : 'grey'}" style="font-size:10.5px">${
+                            canPractice ? `Practice (${ch.approved_question_count})` : 'No Practice Qs'
+                          }</span>
+                          <span class="badge ${canAssess ? 'green' : reviewReq ? 'amber' : 'grey'}" style="font-size:10.5px">${
+                            canAssess ? 'Assessment Ready' : reviewReq ? 'Review Required' : 'Structure Only'
+                          }</span>
                         </span>
                       </label>`;
                     })
@@ -906,6 +917,12 @@ async function submitActiveExam(rerender: () => void): Promise<void> {
   rerender();
   try {
     const results = await chapterExamService.submitExam(sess.session_id);
+    resetMistakeAndHubCache();
+    resetConceptMapCache();
+    if (typeof window !== 'undefined') {
+      (window as any).__eduDashLoads = {};
+      (window as any).__eduKnowledgeLoads = {};
+    }
     stopCountdown();
     setStoredSessionId(null);
     examWorkspaceState.results = results;

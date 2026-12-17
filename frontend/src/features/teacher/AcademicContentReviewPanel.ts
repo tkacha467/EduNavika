@@ -231,6 +231,16 @@ export function renderAcademicContentReviewPanel(): string {
                           ? '<span class="badge coral" style="font-size:10px">Quarantined Regions</span>'
                           : ''
                       }
+                      ${
+                        (item as any).missing_provenance
+                          ? '<span class="badge coral" style="font-size:10px">Missing Provenance</span>'
+                          : ''
+                      }
+                      ${
+                        (item as any).chapter_review_progress
+                          ? `<span class="badge grey" style="font-size:10px">Ch. ${(item as any).chapter_review_progress.approved}/${(item as any).chapter_review_progress.total}</span>`
+                          : ''
+                      }
                     </div>
                   </button>`;
                 })

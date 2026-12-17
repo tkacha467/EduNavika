@@ -492,22 +492,51 @@ def get_student_mistake_notebook(
     )
 
 
-@router.get("/recommended-actions", summary="Deterministic, explainable next learning actions")
-def get_student_recommended_actions(
-    current_user: User = Depends(get_current_student),
-    db: Session = Depends(get_db),
-):
-    student_id = _resolve_student_profile_id(current_user, db)
-    allowed_grades = []
+def _resolve_allowed_grades(current_user: User, db: Session) -> List[int]:
+    allowed_grades: List[int] = []
     for st in db.query(Standard).filter(Standard.is_active == True).all():
         try:
             verify_curriculum_standard_access(current_user, db, standard_id=st.id)
             allowed_grades.append(st.grade_number)
         except HTTPException:
             continue
+    return allowed_grades or [10]
+
+
+@router.get("/recommended-actions", summary="Deterministic, explainable next learning actions")
+def get_student_recommended_actions(
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    student_id = _resolve_student_profile_id(current_user, db)
     return ChapterExamService(db).get_recommended_actions(
         student_id=student_id,
-        allowed_grade_numbers=allowed_grades or [10],
+        allowed_grade_numbers=_resolve_allowed_grades(current_user, db),
+    )
+
+
+@router.get("/navigator", summary="Unified Learning Navigator decision contract")
+def get_learning_navigator(
+    topic_id: Optional[str] = Query(None),
+    chapter_id: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.learning_navigator_service import LearningNavigatorService
+
+    student_id = _resolve_student_profile_id(current_user, db)
+    if chapter_id:
+        verify_curriculum_standard_access(current_user, db, chapter_id=chapter_id)
+    elif topic_id:
+        t = db.query(Topic).filter(Topic.id == topic_id).first()
+        if t:
+            verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
+
+    return LearningNavigatorService(db).recommend_pathway(
+        student_id=student_id,
+        allowed_grade_numbers=_resolve_allowed_grades(current_user, db),
+        topic_id=topic_id,
+        chapter_id=chapter_id,
     )
 
 

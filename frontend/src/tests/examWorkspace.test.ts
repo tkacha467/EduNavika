@@ -75,8 +75,10 @@ describe('ExamWorkspace UI (Sprint 1 Batch 3)', () => {
 
     const html = renderStudentExamWorkspace();
     expect(html).toContain('Units and Measurements');
-    expect(html).toContain('10 approved Qs');
-    expect(html).toContain('Structure active · Questions pending');
+    expect(html).toContain('Practice (10)');
+    expect(html).toContain('Study Pending');
+    expect(html).toContain('No Practice Qs');
+    expect(html).toContain('Structure Only');
     expect(html).toContain('Fresh Unseen Questions: <strong>8</strong>');
   });
 

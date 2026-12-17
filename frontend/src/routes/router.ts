@@ -43,6 +43,7 @@ import {
   studentPyqs,
   openAIPanel,
   loadRevisionPlansFromBackend,
+  clearStudentViewsExamCache,
 } from '../features/student/StudentViews';
 import {
   studentCheckpoints,
@@ -126,6 +127,7 @@ export const ROUTES: Record<string, ViewRenderer> = {
 };
 
 let currentRoute = 'student/dashboard';
+let lastActiveUserId: string | null = null;
 
 export function getCurrentRoute(): string {
   return currentRoute;
@@ -278,6 +280,11 @@ export function renderCurrentRoute(): void {
   }
 
   const user = getCurrentUser();
+  const nextUserId = user?.id || null;
+  if (lastActiveUserId !== nextUserId) {
+    lastActiveUserId = nextUserId;
+    clearStudentViewsExamCache();
+  }
   const cleanRoute = currentRoute.split('?')[0];
 
   // If navigating to student revision or student dashboard, sync backend revision plans
@@ -291,6 +298,7 @@ export function renderCurrentRoute(): void {
         root.innerHTML = renderAppShell(user, currentClean, freshHtml);
         bindShellInteractions();
         bindLongitudinalEvents(() => renderCurrentRoute());
+        bindMistakeNotebookEvents(() => renderCurrentRoute());
       }
     }).catch(() => {});
   }
@@ -335,6 +343,8 @@ function bindShellInteractions(): void {
   const btnLogout = document.getElementById('btnAppLogout');
   if (btnLogout) {
     btnLogout.onclick = () => {
+      lastActiveUserId = null;
+      clearStudentViewsExamCache();
       authService.logout();
       navigate('login');
     };

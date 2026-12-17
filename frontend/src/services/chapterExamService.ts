@@ -10,6 +10,13 @@ export interface CatalogChapterItem {
   concept_count: number;
   approved_question_count: number;
   validated_learning_content_count: number;
+  eligible_practice_count?: number;
+  formal_assessment_eligible_count?: number;
+  verified_pyq_count?: number;
+  review_pending_content_count?: number;
+  quarantined_content_count?: number;
+  readiness_flags?: string[];
+  primary_readiness_state?: string;
   content_publication_status: string;
 }
 
@@ -262,7 +269,7 @@ export const chapterExamService = {
   },
 
   getRecommendedActions(): Promise<RecommendedActionsResponse> {
-    return request<RecommendedActionsResponse>('/exams/recommended-actions');
+    return request<RecommendedActionsResponse>('/exams/navigator');
   },
 };
 
@@ -417,14 +424,24 @@ export interface MistakeNotebookResponse {
 
 export interface RecommendedActionItem {
   action_type: string;
+  topic_id?: string | null;
+  chapter_id?: string | null;
   target_title: string;
   reason: string;
   evidence_basis: string;
+  evidence_sufficiency?: string;
+  supporting_evidence?: Record<string, unknown>;
+  completion_criteria?: string;
+  content_availability?: { primary_readiness_state?: string; [key: string]: unknown };
   route: string;
 }
 
 export interface RecommendedActionsResponse {
+  student_id?: string;
+  policy_version?: string;
   primary_action: RecommendedActionItem;
+  alternative_action?: RecommendedActionItem | null;
   secondary_actions: RecommendedActionItem[];
+  recommended_actions?: RecommendedActionItem[];
   governance_note: string;
 }

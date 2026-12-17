@@ -129,8 +129,9 @@ class ResearchPilotReadinessService:
         language: str = "en",
     ) -> Dict[str, Any]:
         """
-        Stage 66 validated DRAFT candidates partitioned across R1, R2, R3, R4, R5, and RESERVE
-        without fabricating human reviewer approvals (formal_assessment_eligible=False).
+        Stage 66 substantively distinct, source-grounded DRAFT candidates partitioned across
+        R1 (10), R2 (15), R3 (10), R4 (10), R5 (10), and RESERVE (11) without fabricating
+        human reviewer approvals (formal_assessment_eligible=False).
         """
         topic = self.db.query(Topic).filter(Topic.id == topic_id).first()
         if not topic:
@@ -139,45 +140,138 @@ class ResearchPilotReadinessService:
         if not lc:
             raise ValueError(f"LearningContent '{source_content_id}' not found.")
 
+        # 66 distinct chemistry scenarios covering 8 core concepts of Chemical Reactions and Equations
+        scenarios = [
+            # Concept 1: Balancing & Conservation of Mass
+            ("Balance: a Fe + b H2O -> Fe3O4 + c H2. What are (a, b, c)?", "(3, 4, 4)", "(2, 3, 3)", "(3, 2, 2)", "(1, 4, 4)", "A", "Conservation of Fe, H, and O atoms gives 3 Fe + 4 H2O -> Fe3O4 + 4 H2.", "Balancing Equations", "EASY"),
+            ("In 2 Mg + O2 -> 2 MgO, if 48 g of Mg reacts completely with O2, what mass of MgO forms? (Mg=24, O=16)", "80 g", "40 g", "64 g", "96 g", "A", "2 mol Mg (48 g) yields 2 mol MgO (2 x 40 g = 80 g).", "Conservation of Mass", "MEDIUM"),
+            ("Which coefficient of O2 balances C3H8 + x O2 -> 3 CO2 + 4 H2O?", "5", "4", "6", "3", "A", "Right side has 3x2 + 4 = 10 O atoms, requiring 5 O2.", "Balancing Equations", "EASY"),
+            ("Why must a skeletal chemical equation be balanced?", "To satisfy the law of conservation of mass", "To increase reaction temperature", "To change reactant state", "To double product yield", "A", "Atoms are neither created nor destroyed in a chemical reaction.", "Conservation of Mass", "EASY"),
+            ("Balance: p Al + q HCl -> r AlCl3 + s H2. What is p + q?", "8", "6", "5", "10", "A", "2 Al + 6 HCl -> 2 AlCl3 + 3 H2, so p + q = 2 + 6 = 8.", "Balancing Equations", "MEDIUM"),
+            ("In N2 + 3 H2 -> 2 NH3, how many moles of H2 are needed for 4 moles of NH3?", "6 mol", "3 mol", "4 mol", "2 mol", "A", "3 mol H2 produces 2 mol NH3, so 4 mol NH3 requires 6 mol H2.", "Stoichiometry", "EASY"),
+            ("Which physical state symbol denotes an aqueous solution in a balanced equation?", "(aq)", "(l)", "(s)", "(g)", "A", "(aq) denotes a substance dissolved in water.", "Chemical Equations", "EASY"),
+            ("Balance: Pb(NO3)2 -> x PbO + y NO2 + O2. What are (x, y)?", "(2, 4)", "(1, 2)", "(2, 2)", "(4, 2)", "A", "2 Pb(NO3)2 -> 2 PbO + 4 NO2 + O2.", "Balancing Equations", "MEDIUM"),
+            ("Which law states total mass of products equals total mass of reactants?", "Law of conservation of mass", "Law of definite volume", "Avogadro's law", "Graham's law", "A", "Mass is conserved across chemical transformations.", "Conservation of Mass", "EASY"),
+            ("In 2 KClO3 -> 2 KCl + 3 O2, how many O2 molecules form from 4 formula units of KClO3?", "6", "3", "4", "2", "A", "Doubling the equation gives 4 KClO3 -> 4 KCl + 6 O2.", "Stoichiometry", "MEDIUM"),
+            # Concept 2: Combination Reactions
+            ("CaO(s) + H2O(l) -> Ca(OH)2(aq) + heat is an example of:", "Exothermic combination reaction", "Endothermic decomposition", "Double displacement", "Photochemical reduction", "A", "Quicklime combines with water releasing heat to form slaked lime.", "Combination Reactions", "EASY"),
+            ("Which substance is formed when quicklime reacts vigorously with water?", "Calcium hydroxide (slaked lime)", "Calcium carbonate", "Calcium chloride", "Calcium sulfate", "A", "CaO + H2O -> Ca(OH)2 (slaked lime).", "Combination Reactions", "EASY"),
+            ("Why do walls whitewashed with Ca(OH)2 turn shiny after 2–3 days?", "Ca(OH)2 reacts with atmospheric CO2 to form CaCO3", "Water evaporates leaving CaO", "Ca(OH)2 melts in sunlight", "O2 oxidizes Ca(OH)2 to CaO2", "A", "Ca(OH)2 + CO2 -> CaCO3 + H2O forms a shiny carbonate layer.", "Combination Reactions", "MEDIUM"),
+            ("Burning of coal: C(s) + O2(g) -> CO2(g) is classified as:", "Combination reaction", "Decomposition reaction", "Displacement reaction", "Precipitation reaction", "A", "Two reactants combine to form a single product CO2.", "Combination Reactions", "EASY"),
+            ("Formation of water from H2(g) and O2(g) is a:", "Combination reaction", "Double displacement", "Thermal decomposition", "Neutralization", "A", "2 H2 + O2 -> 2 H2O forms one compound from two elements.", "Combination Reactions", "EASY"),
+            ("When magnesium ribbon burns in air with a dazzling white flame, the white ash formed is:", "Magnesium oxide (MgO)", "Magnesium nitride only", "Magnesium carbonate", "Magnesium hydroxide", "A", "2 Mg + O2 -> 2 MgO.", "Combination Reactions", "EASY"),
+            ("Why is magnesium ribbon cleaned with sandpaper before burning?", "To remove the protective magnesium oxide/carbonate layer", "To increase its mass", "To coat it with silica", "To cool the ribbon", "A", "Surface oxide layer slows ignition; rubbing exposes fresh Mg.", "Combination Reactions", "EASY"),
+            ("Reaction of NH3(g) + HCl(g) -> NH4Cl(s) represents:", "Combination of two compounds", "Thermal decomposition", "Redox displacement", "Electrolytic decomposition", "A", "Two compounds combine to yield a single solid salt.", "Combination Reactions", "MEDIUM"),
+            # Concept 3: Decomposition Reactions
+            ("Heating ferrous sulfate crystals (FeSO4·7H2O) first loses water and then decomposes to:", "Fe2O3, SO2, and SO3", "FeO and H2S", "Fe3O4 and SO2 only", "Fe and H2SO4", "A", "2 FeSO4(s) -> Fe2O3(s) + SO2(g) + SO3(g).", "Decomposition Reactions", "MEDIUM"),
+            ("Brown fumes evolved on heating lead nitrate Pb(NO3)2 are due to:", "Nitrogen dioxide (NO2)", "Oxygen (O2)", "Nitric oxide (NO)", "Lead oxide vapor", "A", "2 Pb(NO3)2 -> 2 PbO + 4 NO2 (brown fumes) + O2.", "Decomposition Reactions", "EASY"),
+            ("During electrolysis of acidified water, the gas volume ratio H2 : O2 collected is:", "2 : 1", "1 : 2", "1 : 1", "3 : 1", "A", "2 H2O -> 2 H2 + O2 yields twice the volume of H2 as O2.", "Electrolytic Decomposition", "EASY"),
+            ("Why does white silver chloride turn grey in sunlight?", "Photolytic decomposition to metallic Ag and Cl2", "Oxidation to Ag2O", "Absorption of moisture", "Reaction with nitrogen", "A", "2 AgCl(s) --sunlight--> 2 Ag(s) + Cl2(g).", "Photolytic Decomposition", "EASY"),
+            ("Which compound is used in black-and-white photography due to light sensitivity?", "Silver bromide (AgBr)", "Sodium chloride (NaCl)", "Barium sulfate (BaSO4)", "Calcium oxide (CaO)", "A", "2 AgBr --sunlight--> 2 Ag + Br2.", "Photolytic Decomposition", "EASY"),
+            ("Thermal decomposition of limestone CaCO3(s) produces:", "CaO(s) and CO2(g)", "Ca(OH)2 and CO", "CaC2 and O2", "Ca and CO3", "A", "CaCO3(s) --heat--> CaO(s) + CO2(g).", "Thermal Decomposition", "EASY"),
+            ("Why are decomposition reactions generally opposite to combination reactions?", "A single reactant breaks into two or more simpler substances", "Two products merge into one", "Heat is always released", "Ions only exchange partners", "A", "Decomposition splits one compound whereas combination merges reactants.", "Decomposition Reactions", "EASY"),
+            ("In electrolysis of water, which gas collects at the cathode?", "Hydrogen (H2)", "Oxygen (O2)", "Chlorine (Cl2)", "Nitrogen (N2)", "A", "H+ ions gain electrons at the cathode to form H2(g).", "Electrolytic Decomposition", "MEDIUM"),
+            # Concept 4: Single Displacement
+            ("When an iron nail is dipped in blue CuSO4 solution, the solution turns:", "Pale green due to FeSO4 formation", "Deep red due to Fe2O3", "Colorless due to H2SO4", "Bright yellow due to Cu", "A", "Fe + CuSO4 -> FeSO4 (pale green) + Cu (brown deposit).", "Displacement Reactions", "EASY"),
+            ("Why can zinc displace copper from CuSO4(aq) but silver cannot?", "Zinc is more reactive than copper, whereas silver is less reactive", "Zinc is denser than silver", "Copper is more reactive than zinc", "Silver is a liquid metal", "A", "Reactivity order: Zn > Fe > Cu > Ag.", "Displacement Reactions", "EASY"),
+            ("In Pb(s) + CuCl2(aq) -> PbCl2(aq) + Cu(s), which species is displaced?", "Copper (Cu)", "Lead (Pb)", "Chlorine (Cl)", "Water", "A", "More reactive Pb displaces Cu from CuCl2.", "Displacement Reactions", "EASY"),
+            ("Which metal does NOT displace H2 from dilute HCl?", "Copper (Cu)", "Zinc (Zn)", "Magnesium (Mg)", "Iron (Fe)", "A", "Cu lies below hydrogen in the reactivity series.", "Displacement Reactions", "MEDIUM"),
+            ("Brownish deposit formed on an iron nail immersed in CuSO4(aq) is:", "Metallic copper (Cu)", "Iron(III) oxide", "Copper(II) oxide", "Ferrous sulfide", "A", "Cu2+ is reduced to solid Cu on the nail surface.", "Displacement Reactions", "EASY"),
+            ("In Zn + H2SO4 -> ZnSO4 + H2, this reaction is both:", "Displacement and redox reaction", "Combination and endothermic", "Double displacement and precipitation", "Photolytic decomposition", "A", "Zn displaces H2 while Zn is oxidized and H+ is reduced.", "Displacement Reactions", "MEDIUM"),
+            ("Which reaction will NOT occur spontaneously?", "Cu(s) + FeSO4(aq)", "Fe(s) + CuSO4(aq)", "Zn(s) + CuSO4(aq)", "Mg(s) + ZnSO4(aq)", "A", "Cu is less reactive than Fe and cannot displace Fe2+.", "Displacement Reactions", "MEDIUM"),
+            ("When granulated zinc reacts with dilute H2SO4, the gas evolved burns with a:", "Pop sound (Hydrogen)", "Blue flame (CO)", "Relighted splint (O2)", "Pungent odor (SO2)", "A", "Hydrogen gas burns with a characteristic pop sound.", "Displacement Reactions", "EASY"),
+            # Concept 5: Double Displacement & Precipitation
+            ("Mixing Na2SO4(aq) and BaCl2(aq) produces a white precipitate of:", "Barium sulfate (BaSO4)", "Sodium chloride (NaCl)", "Barium sulfide (BaS)", "Sodium sulfate", "A", "Na2SO4 + BaCl2 -> BaSO4(s) + 2 NaCl(aq).", "Double Displacement", "EASY"),
+            ("Why is Na2SO4 + BaCl2 -> BaSO4 + 2 NaCl called a double displacement reaction?", "Ions are exchanged between the two reacting compounds", "Oxygen is added to sodium", "Heat decomposes barium", "A single element displaces two metals", "A", "Ba2+ and Na+ exchange SO4^2- and Cl- anions.", "Double Displacement", "EASY"),
+            ("Mixing Pb(NO3)2(aq) and KI(aq) yields a yellow precipitate of:", "Lead(II) iodide (PbI2)", "Potassium nitrate (KNO3)", "Lead(II) oxide (PbO)", "Iodine (I2)", "A", "Pb(NO3)2 + 2 KI -> PbI2(s, yellow) + 2 KNO3(aq).", "Precipitation Reactions", "EASY"),
+            ("Any reaction that produces an insoluble solid separating from solution is a:", "Precipitation reaction", "Sublimation", "Photolysis", "Combustion", "A", "The insoluble solid formed is a precipitate.", "Precipitation Reactions", "EASY"),
+            ("In AgNO3(aq) + NaCl(aq) -> AgCl(s) + NaNO3(aq), the white precipitate is:", "Silver chloride (AgCl)", "Sodium nitrate (NaNO3)", "Silver oxide (Ag2O)", "Sodium chloride", "A", "Ag+ combines with Cl- to form insoluble white AgCl.", "Double Displacement", "EASY"),
+            ("Neutralization HCl(aq) + NaOH(aq) -> NaCl(aq) + H2O(l) is a type of:", "Double displacement reaction", "Decomposition reaction", "Combination reaction", "Photochemical reaction", "A", "H+ and Na+ exchange Cl- and OH- ions.", "Double Displacement", "MEDIUM"),
+            ("Which spectator ions remain in solution during BaCl2(aq) + Na2SO4(aq)?", "Na+ and Cl-", "Ba2+ and SO4^2-", "H+ and OH-", "Ba2+ and Cl-", "A", "NaCl remains dissolved as Na+ and Cl- ions.", "Double Displacement", "HARD"),
+            ("What color precipitate forms when CuSO4(aq) reacts with H2S(g)?", "Black (CuS)", "White (CuSO4)", "Yellow (CuI)", "Green (CuCO3)", "A", "CuSO4 + H2S -> CuS(s, black) + H2SO4.", "Precipitation Reactions", "HARD"),
+            # Concept 6: Oxidation & Reduction (Redox)
+            ("When copper powder is heated in air, its surface turns black due to:", "Oxidation of Cu to CuO", "Reduction of Cu to Cu2O", "Deposition of soot", "Formation of CuSO4", "A", "2 Cu + O2 --heat--> 2 CuO (black).", "Oxidation", "EASY"),
+            ("Passing H2 gas over heated black CuO turns it brown again because:", "CuO is reduced to metallic Cu and H2 is oxidized to H2O", "CuO decomposes to Cu and O3", "H2 dissolves CuO", "CuO forms Cu(OH)2", "A", "CuO + H2 -> Cu + H2O.", "Redox Reactions", "EASY"),
+            ("In ZnO + C -> Zn + CO, which substance is oxidized?", "Carbon (C)", "Zinc oxide (ZnO)", "Zinc (Zn)", "None", "A", "C gains oxygen to form CO, so C is oxidized.", "Redox Reactions", "EASY"),
+            ("In MnO2 + 4 HCl -> MnCl2 + 2 H2O + Cl2, which substance is reduced?", "MnO2", "HCl", "Cl2", "H2O", "A", "MnO2 loses oxygen (Mn4+ -> Mn2+), so MnO2 is reduced.", "Redox Reactions", "MEDIUM"),
+            ("In 2 PbO + C -> 2 Pb + CO2, which statement is correct?", "PbO is reduced and C is oxidized", "PbO is oxidized and C is reduced", "Both PbO and C are reduced", "Neither is oxidized", "A", "PbO loses oxygen (reduced) while C gains oxygen (oxidized).", "Redox Reactions", "EASY"),
+            ("In 4 Na(s) + O2(g) -> 2 Na2O(s), the oxidizing agent is:", "O2", "Na", "Na2O", "None", "A", "O2 oxidizes Na to Na+ while itself being reduced.", "Redox Reactions", "MEDIUM"),
+            ("In Fe2O3 + 2 Al -> 2 Fe + Al2O3, which species acts as the reducing agent?", "Aluminum (Al)", "Iron(III) oxide (Fe2O3)", "Iron (Fe)", "Aluminum oxide", "A", "Al reduces Fe2O3 to Fe by accepting oxygen.", "Redox Reactions", "MEDIUM"),
+            ("Oxidation in classical terms is defined as:", "Gain of oxygen or loss of hydrogen", "Loss of oxygen or gain of hydrogen", "Gain of electrons only", "Decrease in oxidation state", "A", "Classical oxidation involves O gain or H loss.", "Oxidation", "EASY"),
+            # Concept 7: Exothermic & Endothermic
+            ("Respiration C6H12O6(aq) + 6 O2(aq) -> 6 CO2 + 6 H2O + energy is:", "An exothermic process", "An endothermic process", "A photolytic reaction", "A precipitation reaction", "A", "Glucose oxidation releases energy for cellular work.", "Exothermic Processes", "EASY"),
+            ("Decomposition of vegetable matter into compost is an example of:", "Exothermic reaction", "Endothermic reaction", "Electrolytic decomposition", "Neutralization", "A", "Microbial breakdown releases heat.", "Exothermic Processes", "EASY"),
+            ("Why is photosynthesis considered an endothermic process?", "It absorbs sunlight energy to convert CO2 and H2O into glucose", "It releases heat at night", "It burns oxygen", "It forms a precipitate", "A", "Energy input from sunlight is required.", "Endothermic Processes", "EASY"),
+            ("When Ba(OH)2 reacts with NH4Cl in a test tube, the tube feels cold because the reaction is:", "Endothermic", "Exothermic", "Combustion", "Combination", "A", "It absorbs thermal energy from the surroundings.", "Endothermic Processes", "MEDIUM"),
+            ("Burning of natural gas: CH4(g) + 2 O2(g) -> CO2(g) + 2 H2O(g) is:", "Exothermic", "Endothermic", "Photochemical", "Double displacement", "A", "Combustion of methane releases substantial heat.", "Exothermic Processes", "EASY"),
+            ("Which reaction absorbs energy to proceed?", "2 AgCl(s) -> 2 Ag(s) + Cl2(g) in sunlight", "CaO + H2O -> Ca(OH)2", "CH4 + 2 O2 -> CO2 + 2 H2O", "Zn + H2SO4 -> ZnSO4 + H2", "A", "Photolytic decomposition requires light energy.", "Endothermic Processes", "MEDIUM"),
+            ("Dissolution of quicklime in water causes the beaker temperature to:", "Increase", "Decrease", "Remain strictly constant", "Drop below 0 C", "A", "Slaking of lime is strongly exothermic.", "Exothermic Processes", "EASY"),
+            ("Thermal decomposition of CaCO3 requires continuous heating, making it:", "Endothermic", "Exothermic", "Spontaneous at room temperature", "Neutralization", "A", "Heat is absorbed to break carbonate bonds.", "Endothermic Processes", "EASY"),
+            # Concept 8: Corrosion & Rancidity
+            ("The black coating developed on silver articles exposed to air is:", "Silver sulfide (Ag2S)", "Silver oxide (Ag2O)", "Silver chloride (AgCl)", "Silver carbonate", "A", "Silver reacts with trace H2S in air to form black Ag2S.", "Corrosion", "EASY"),
+            ("The green coating formed on copper vessels in moist air is:", "Basic copper carbonate", "Copper(II) sulfide", "Copper(I) oxide", "Copper(II) sulfate", "A", "Cu reacts with moist CO2 and O2 to form green CuCO3·Cu(OH)2.", "Corrosion", "MEDIUM"),
+            ("Why are potato-chip bags flushed with nitrogen gas?", "To prevent oxidation (rancidity) of fats and oils", "To add crispness by freezing", "To react with starch", "To increase bag mass", "A", "Inert nitrogen displaces oxygen, preventing lipid oxidation.", "Rancidity", "EASY"),
+            ("What is rancidity?", "Slow oxidation of fats and oils causing foul smell and taste", "Rusting of iron pipes", "Evaporation of water", "Fermentation of sugar", "A", "Oxidation of oils/fats alters odor and flavor.", "Rancidity", "EASY"),
+            ("Which method helps prevent iron rusting?", "Galvanization, painting, or oiling", "Immersing in saltwater", "Exposing to moist SO2", "Rubbing with sandpaper daily", "A", "Barrier coatings or sacrificial zinc prevent O2/H2O contact.", "Corrosion", "EASY"),
+            ("Substances added to fatty foods to slow down oxidation are called:", "Antioxidants", "Oxidizing agents", "Catalysts", "Indicators", "A", "Antioxidants inhibit free-radical lipid oxidation.", "Rancidity", "EASY"),
+            ("Rusting of iron requires the simultaneous presence of:", "Oxygen and moisture (water)", "Nitrogen and carbon dioxide", "Dry argon only", "Sunlight and silica", "A", "Both O2 and H2O are required for rust (Fe2O3·xH2O) formation.", "Corrosion", "EASY"),
+            ("Storing food in airtight containers slows rancidity primarily by:", "Limiting exposure to atmospheric oxygen", "Lowering gravitational pressure", "Increasing light intensity", "Adding moisture", "A", "Reduced oxygen contact slows fat oxidation.", "Rancidity", "EASY"),
+        ]
+
+        assert len(scenarios) == 66
+        slot_order = [
+            ("R1_DIAGNOSTIC", 10),
+            ("R2_GUIDED_PRACTICE", 15),
+            ("R3_IMMEDIATE", 10),
+            ("R4_DELAYED", 10),
+            ("R5_CONSOLIDATION", 10),
+            ("RESERVE", 11),
+        ]
+
         created_by_slot: Dict[str, List[str]] = {}
-        difficulties = [QuestionDifficulty.EASY, QuestionDifficulty.MEDIUM, QuestionDifficulty.HARD]
-        item_seq = 0
+        skipped_existing = 0
+        opt_keys = [OptionKey.A, OptionKey.B, OptionKey.C, OptionKey.D]
+        sc_idx = 0
 
-        for slot_name, quota in SLOT_QUOTAS.items():
+        for slot_name, quota in slot_order:
             created_by_slot[slot_name] = []
-            for idx in range(1, quota + 1):
-                item_seq += 1
-                diff = difficulties[(item_seq - 1) % len(difficulties)]
-                v_val = 2 * item_seq + 4
-                r_val = (item_seq % 5) + 2
-                ans_val = round(v_val / r_val, 2)
-                q_text = (
-                    f"[{slot_name} #{idx}] In '{topic.title}', when an experimental trial uses "
-                    f"parameter V={v_val} and R={r_val}, what is the computed ratio V/R?"
-                )
-                opt_a = f"{ans_val}"
-                opt_b = f"{round(ans_val + 1.5, 2)}"
-                opt_c = f"{round(ans_val * 2, 2)}"
-                opt_d = f"{round(max(0.1, ans_val - 0.8), 2)}"
-                expl = f"Computed from {topic.title} ({lc.title}): V/R = {v_val}/{r_val} = {ans_val}."
-                gen_ver = f"pilot-bank-v1.0:{slot_name}:item-{idx}"
+            for item_num in range(1, quota + 1):
+                stem, a_txt, b_txt, c_txt, d_txt, _orig_corr, expl, concept_name, diff_str = scenarios[sc_idx]
+                sc_idx += 1
 
+                # Rotate correct option deterministically across A/B/C/D so answers aren't biased to A
+                rot = (sc_idx - 1) % 4
+                opts_raw = [a_txt, b_txt, c_txt, d_txt]
+                rotated = opts_raw[-rot:] + opts_raw[:-rot] if rot else opts_raw
+                corr_enum = opt_keys[rot]
+
+                existing = (
+                    self.db.query(MCQQuestion)
+                    .filter(MCQQuestion.topic_id == topic_id, MCQQuestion.question_text == stem)
+                    .first()
+                )
+                if existing:
+                    created_by_slot[slot_name].append(existing.id)
+                    skipped_existing += 1
+                    continue
+
+                gen_ver = f"pilot-bank-v2.0:{slot_name}:item-{item_num}"
                 val = QuestionQualityValidator.validate_candidate(
                     self.db,
                     topic_id=topic_id,
-                    question_text=q_text,
-                    option_a=opt_a,
-                    option_b=opt_b,
-                    option_c=opt_c,
-                    option_d=opt_d,
-                    correct_option="A",
+                    question_text=stem,
+                    option_a=rotated[0],
+                    option_b=rotated[1],
+                    option_c=rotated[2],
+                    option_d=rotated[3],
+                    correct_option=corr_enum.value,
                     explanation=expl,
                     source_content_id=source_content_id,
                     language=language,
                     generation_version=gen_ver,
                 )
                 if not val.is_structurally_valid:
-                    raise ValueError(f"Candidate validation failed for {slot_name} #{idx}: {val.errors}")
+                    raise ValueError(f"Candidate validation failed for {slot_name} #{item_num}: {val.errors}")
 
                 qid = str(uuid.uuid4())
                 self.db.add(
@@ -185,17 +279,17 @@ class ResearchPilotReadinessService:
                         id=qid,
                         topic_id=topic_id,
                         source_content_id=source_content_id,
-                        question_text=q_text,
-                        option_a=opt_a,
-                        option_b=opt_b,
-                        option_c=opt_c,
-                        option_d=opt_d,
-                        correct_option=OptionKey.A,
+                        question_text=stem,
+                        option_a=rotated[0],
+                        option_b=rotated[1],
+                        option_c=rotated[2],
+                        option_d=rotated[3],
+                        correct_option=corr_enum,
                         explanation=expl,
-                        difficulty=diff,
+                        difficulty=QuestionDifficulty(diff_str),
                         status=QuestionStatus.DRAFT,
                         language=language,
-                        learning_objective=f"{topic.title} — {slot_name} assessment objective",
+                        learning_objective=f"{topic.title} — {concept_name} ({slot_name})",
                         generation_version=gen_ver,
                         formal_assessment_eligible=False,
                         reviewer_id=None,
@@ -209,6 +303,7 @@ class ResearchPilotReadinessService:
             "topic_id": topic_id,
             "source_content_id": source_content_id,
             "total_staged_drafts": sum(len(v) for v in created_by_slot.values()),
+            "skipped_existing": skipped_existing,
             "slot_counts": {k: len(v) for k, v in created_by_slot.items()},
             "slots": created_by_slot,
             "formal_assessment_eligible": False,

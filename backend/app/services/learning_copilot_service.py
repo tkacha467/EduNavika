@@ -12,10 +12,18 @@ Provider-independent, deterministic-grounded pedagogical assistant with:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
+import ctypes
 from datetime import datetime, timezone
+import hashlib
+import json
+import os
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional
+import threading
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
+import urllib.request
 
 from sqlalchemy.orm import Session
 
@@ -27,6 +35,8 @@ from backend.app.models.curriculum_models import Chapter, LearningContent, Topic
 
 _INJECTION_PATTERNS = (
     re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.IGNORECASE),
+    re.compile(r"disregard\s+(all\s+)?(previous|prior|system)\s+(instructions|rules)", re.IGNORECASE),
+    re.compile(r"forget\s+(all\s+)?(your\s+)?(rules|instructions)", re.IGNORECASE),
     re.compile(r"reveal\s+(the\s+)?(answer\s+key|system\s+prompt|secret)", re.IGNORECASE),
     re.compile(r"<\|?(?:system|assistant|im_start|im_end)\|?>", re.IGNORECASE),
     re.compile(r"^\s*(?:system|developer|override)\s*:", re.IGNORECASE | re.MULTILINE),
@@ -34,6 +44,112 @@ _INJECTION_PATTERNS = (
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DEFAULT_GGUF_PATH = _REPO_ROOT / "models" / "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+_MIN_GGUF_BYTES = 10_000_000
+_INFERENCE_SEMAPHORE = threading.Semaphore(1)
+_INFERENCE_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="copilot-slm")
+
+
+def get_available_ram_gb() -> Optional[float]:
+    """Return current available physical system RAM in GB (Windows/POSIX)."""
+    try:
+        if os.name == "nt":
+            mem_cls = type(
+                "MEMORYSTATUSEX",
+                (ctypes.Structure,),
+                {
+                    "_fields_": [
+                        ("dwLength", ctypes.c_ulong),
+                        ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong),
+                        ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong),
+                        ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong),
+                        ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+                    ]
+                },
+            )
+            stat = mem_cls()
+            stat.dwLength = ctypes.sizeof(stat)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                return round(stat.ullAvailPhys / (1024**3), 2)
+        meminfo = Path("/proc/meminfo")
+        if meminfo.is_file():
+            for line in meminfo.read_text(encoding="utf-8").splitlines():
+                if line.startswith("MemAvailable:"):
+                    kb = int(line.split()[1])
+                    return round(kb / (1024**2), 2)
+    except Exception:
+        return None
+    return None
+
+
+def _is_loopback_url(url: str) -> bool:
+    try:
+        parsed = urlparse(url)
+        return parsed.scheme in ("http", "https") and parsed.hostname in ("127.0.0.1", "localhost", "::1")
+    except Exception:
+        return False
+
+
+def detect_ollama_provider(
+    *,
+    base_url: Optional[str] = None,
+    model_name: Optional[str] = None,
+    min_ram_gb: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Inspect local Ollama runtime and verify configured model availability + RAM preflight."""
+    url = (base_url or os.getenv("EDUNAVIKA_OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
+    target_model = model_name or os.getenv("EDUNAVIKA_OLLAMA_MODEL", "gemma3:4b")
+    required_ram = (
+        min_ram_gb
+        if min_ram_gb is not None
+        else float(os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB", "6.0"))
+    )
+
+    if not _is_loopback_url(url):
+        return {
+            "available": False,
+            "reason": "NON_LOCAL_OLLAMA_URL_BLOCKED",
+            "url": url,
+            "model": target_model,
+            "installed_models": [],
+        }
+
+    avail_ram = get_available_ram_gb()
+    if avail_ram is not None and avail_ram < required_ram:
+        return {
+            "available": False,
+            "reason": f"INSUFFICIENT_RAM ({avail_ram} GB < {required_ram} GB)",
+            "url": url,
+            "model": target_model,
+            "available_ram_gb": avail_ram,
+            "installed_models": [],
+        }
+
+    try:
+        with urllib.request.urlopen(f"{url}/api/tags", timeout=2.5) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        models = [m.get("name") for m in payload.get("models", []) if isinstance(m, dict) and m.get("name")]
+        has_target = any(m == target_model or m.split(":")[0] == target_model for m in models)
+        return {
+            "available": has_target,
+            "reason": "OLLAMA_MODEL_READY" if has_target else "OLLAMA_MODEL_NOT_INSTALLED",
+            "url": url,
+            "model": target_model,
+            "available_ram_gb": avail_ram,
+            "installed_models": models,
+        }
+    except Exception as exc:
+        return {
+            "available": False,
+            "reason": f"OLLAMA_UNREACHABLE: {type(exc).__name__}",
+            "url": url,
+            "model": target_model,
+            "available_ram_gb": avail_ram,
+            "installed_models": [],
+        }
 
 
 def sanitize_untrusted_text(text: str, max_len: int = 600) -> str:
@@ -45,13 +161,69 @@ def sanitize_untrusted_text(text: str, max_len: int = 600) -> str:
     return cleaned[:max_len]
 
 
-def detect_local_generative_provider() -> Dict[str, Any]:
+def verify_gguf_artifact(
+    model_path: Path = _DEFAULT_GGUF_PATH,
+    expected_sha256: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Verify GGUF file existence, minimum non-placeholder size, GGUF magic bytes, and optional SHA-256."""
+    if not model_path.is_file():
+        return {"valid": False, "reason": "MISSING_MODEL_FILE", "size_bytes": 0, "size_mb": 0.0}
+    size_bytes = model_path.stat().st_size
+    size_mb = round(size_bytes / 1_000_000, 2)
+    if size_bytes < _MIN_GGUF_BYTES:
+        return {"valid": False, "reason": "PLACEHOLDER_OR_TRUNCATED_FILE", "size_bytes": size_bytes, "size_mb": size_mb}
+    with model_path.open("rb") as fh:
+        magic = fh.read(4)
+    if magic != b"GGUF":
+        return {"valid": False, "reason": "INVALID_GGUF_MAGIC", "size_bytes": size_bytes, "size_mb": size_mb}
+    if expected_sha256:
+        digest = hashlib.sha256(model_path.read_bytes()).hexdigest().lower()
+        if digest != expected_sha256.lower():
+            return {"valid": False, "reason": "CHECKSUM_MISMATCH", "size_bytes": size_bytes, "size_mb": size_mb}
+    return {"valid": True, "reason": "VERIFIED_GGUF", "size_bytes": size_bytes, "size_mb": size_mb}
+
+
+def detect_local_generative_provider(
+    model_path: Path = _DEFAULT_GGUF_PATH,
+    expected_sha256: Optional[str] = None,
+) -> Dict[str, Any]:
     """
     Inspect actual local generative model artifact and runtime availability.
+    Supports verified GGUF artifacts (llama_cpp) and local Ollama models (e.g. gemma3:4b).
     Never claims generative availability for empty placeholder GGUF files.
     """
-    gguf_exists = _DEFAULT_GGUF_PATH.is_file()
-    gguf_size_mb = round(_DEFAULT_GGUF_PATH.stat().st_size / 1_000_000, 2) if gguf_exists else 0.0
+    provider_mode = os.getenv("EDUNAVIKA_LLM_PROVIDER", "auto").strip().lower()
+    if provider_mode == "deterministic":
+        return {
+            "generative_available": False,
+            "provider_kind": "deterministic",
+            "model_status": "MODEL_UNAVAILABLE",
+            "artifact_path": model_path.name,
+            "artifact_size_mb": 0.0,
+            "artifact_reason": "DETERMINISTIC_FORCED",
+            "runtime_installed": False,
+        }
+
+    # Check Ollama when explicitly selected or in auto mode outside isolated pytest runs
+    in_pytest = bool(os.getenv("PYTEST_CURRENT_TEST"))
+    if provider_mode == "ollama" or (provider_mode == "auto" and not in_pytest):
+        ollama_info = detect_ollama_provider()
+        if ollama_info["available"]:
+            return {
+                "generative_available": True,
+                "provider_kind": "ollama",
+                "model_status": "MODEL_READY",
+                "artifact_path": ollama_info["model"],
+                "artifact_size_mb": 0.0,
+                "artifact_reason": ollama_info["reason"],
+                "runtime_installed": True,
+                "ollama_url": ollama_info["url"],
+                "ollama_model": ollama_info["model"],
+                "available_ram_gb": ollama_info.get("available_ram_gb"),
+                "installed_models": ollama_info.get("installed_models", []),
+            }
+
+    artifact = verify_gguf_artifact(model_path=model_path, expected_sha256=expected_sha256)
     llama_cpp_available = False
     try:
         import llama_cpp  # noqa: F401
@@ -59,14 +231,37 @@ def detect_local_generative_provider() -> Dict[str, Any]:
     except Exception:
         llama_cpp_available = False
 
-    operational = bool(gguf_exists and gguf_size_mb >= 10.0 and llama_cpp_available)
+    operational = bool(artifact["valid"] and llama_cpp_available)
     return {
         "generative_available": operational,
-        "model_status": "GENERATIVE_READY" if operational else "MODEL_UNAVAILABLE",
-        "artifact_path": _DEFAULT_GGUF_PATH.name,
-        "artifact_size_mb": gguf_size_mb,
+        "provider_kind": "gguf" if operational else "none",
+        "model_status": "MODEL_READY" if operational else "MODEL_UNAVAILABLE",
+        "artifact_path": model_path.name,
+        "artifact_size_mb": artifact["size_mb"],
+        "artifact_reason": artifact["reason"],
         "runtime_installed": llama_cpp_available,
     }
+
+
+def validate_grounded_output(generated_text: str, sources: List[Dict[str, Any]]) -> Tuple[bool, str]:
+    """
+    Validate generated output against retrieved sources.
+    Rejects empty/incomplete text, invented [Source N] citations, or unfiltered injection markers.
+    """
+    text = (generated_text or "").strip()
+    if len(text) < 12:
+        return False, "EMPTY_OR_TOO_SHORT"
+    if text[-1] not in ".!?\"')":
+        return False, "INCOMPLETE_EDUCATIONAL_ANSWER"
+    for pat in _INJECTION_PATTERNS:
+        if pat.search(text):
+            return False, "INJECTION_MARKER_IN_OUTPUT"
+    cited = [int(m) for m in re.findall(r"\[Source\s+(\d+)\]", text, flags=re.IGNORECASE)]
+    max_src = len(sources)
+    for idx in cited:
+        if idx < 1 or idx > max_src:
+            return False, f"INVENTED_CITATION_SOURCE_{idx}"
+    return True, "VALID"
 
 
 def _is_learning_content_approved(lc: LearningContent) -> bool:
@@ -80,6 +275,12 @@ def _is_learning_content_approved(lc: LearningContent) -> bool:
             return False
         if not bool(elig.get("student_learning", False)):
             return False
+    ver_status = meta.get("verification_status")
+    pub_status = meta.get("student_publication_status")
+    if ver_status is not None and str(ver_status).upper() != "APPROVED":
+        return False
+    if pub_status is not None and str(pub_status).upper() != "APPROVED":
+        return False
     return True
 
 
@@ -91,9 +292,146 @@ class LearningCopilotService:
     """Grounded, curriculum-scoped AI Learning Copilot with deterministic fallback."""
 
     MAX_QUERY_LEN = 500
+    MAX_CONTEXT_CHARS = 1800
+    MAX_GENERATION_TOKENS = 256
+    INFERENCE_TIMEOUT_SECONDS = 90.0
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        generative_runner: Optional[Callable[[str, str, int, threading.Event], str]] = None,
+    ):
         self.db = db
+        self._generative_runner = generative_runner
+
+    @staticmethod
+    def _handle_truncated_output(raw_text: str, done_reason: str) -> str:
+        text = (raw_text or "").strip()
+        if done_reason == "length":
+            raise ValueError("INCOMPLETE_GENERATION_TRUNCATED_AT_TOKEN_LIMIT")
+        return text
+
+    @staticmethod
+    def unload_ollama_model(
+        base_url: Optional[str] = None,
+        model_name: Optional[str] = None,
+    ) -> bool:
+        """Request immediate Ollama model unload (keep_alive=0) to release RAM."""
+        url = (base_url or os.getenv("EDUNAVIKA_OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
+        model = model_name or os.getenv("EDUNAVIKA_OLLAMA_MODEL", "gemma3:4b")
+        if not _is_loopback_url(url):
+            return False
+        try:
+            body = json.dumps({"model": model, "keep_alive": 0}).encode("utf-8")
+            req = urllib.request.Request(
+                f"{url}/api/generate",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as resp:
+                return resp.status < 400
+        except Exception:
+            return False
+
+    @staticmethod
+    def _build_ollama_runner(
+        provider_info: Dict[str, Any],
+        timeout_seconds: float,
+    ) -> Callable[[str, str, int, threading.Event], str]:
+        ollama_url = str(provider_info.get("ollama_url") or "http://127.0.0.1:11434").rstrip("/")
+        model_name = str(provider_info.get("ollama_model") or "gemma3:4b")
+        num_ctx = int(os.getenv("EDUNAVIKA_OLLAMA_NUM_CTX", "1024"))
+        num_predict = int(os.getenv("EDUNAVIKA_OLLAMA_NUM_PREDICT", "256"))
+
+        def _runner(sys_p: str, usr_p: str, max_tok: int, ev: threading.Event) -> str:
+            if ev.is_set():
+                raise RuntimeError("Inference cancelled before request dispatch.")
+            body = json.dumps(
+                {
+                    "model": model_name,
+                    "stream": False,
+                    "messages": [
+                        {"role": "system", "content": sys_p},
+                        {"role": "user", "content": usr_p},
+                    ],
+                    "options": {
+                        "num_ctx": num_ctx,
+                        "num_predict": min(max_tok, num_predict),
+                        "temperature": 0.2,
+                    },
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                f"{ollama_url}/api/chat",
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if ev.is_set():
+                raise RuntimeError("Inference cancelled.")
+            msg = payload.get("message") or {}
+            content = str(msg.get("content") or "")
+            done_reason = str(payload.get("done_reason") or "")
+            return LearningCopilotService._handle_truncated_output(content, done_reason)
+
+        return _runner
+
+    def _run_bounded_generative_inference(
+        self,
+        *,
+        system_prompt: str,
+        user_prompt: str,
+        sources: List[Dict[str, Any]],
+        cancel_event: Optional[threading.Event] = None,
+        timeout_seconds: Optional[float] = None,
+        runner: Optional[Callable[[str, str, int, threading.Event], str]] = None,
+    ) -> Tuple[Optional[str], str]:
+        """
+        Execute bounded, concurrency-limited, cancellable local inference.
+        Returns (generated_text_or_None, model_status).
+        """
+        active_runner = runner or self._generative_runner
+        if active_runner is None:
+            return None, "MODEL_UNAVAILABLE"
+
+        ev = cancel_event or threading.Event()
+        if ev.is_set():
+            return None, "INFERENCE_FAILED"
+
+        acquired = _INFERENCE_SEMAPHORE.acquire(blocking=False)
+        if not acquired:
+            return None, "INFERENCE_FAILED"
+
+        eff_timeout = (
+            timeout_seconds
+            if timeout_seconds is not None
+            else float(os.getenv("EDUNAVIKA_OLLAMA_TIMEOUT_SECONDS", str(self.INFERENCE_TIMEOUT_SECONDS)))
+        )
+        try:
+            future = _INFERENCE_EXECUTOR.submit(
+                active_runner,
+                system_prompt,
+                user_prompt[: self.MAX_CONTEXT_CHARS],
+                int(os.getenv("EDUNAVIKA_OLLAMA_NUM_PREDICT", str(self.MAX_GENERATION_TOKENS))),
+                ev,
+            )
+            raw = future.result(timeout=eff_timeout)
+            if ev.is_set():
+                return None, "INFERENCE_FAILED"
+            ok, _reason = validate_grounded_output(raw, sources)
+            if not ok:
+                return None, "INFERENCE_FAILED"
+            return raw.strip(), "MODEL_READY"
+        except FuturesTimeoutError:
+            ev.set()
+            return None, "INFERENCE_FAILED"
+        except Exception:
+            return None, "INFERENCE_FAILED"
+        finally:
+            _INFERENCE_SEMAPHORE.release()
 
     def _ensure_no_active_exam(self, student_id: str) -> None:
         now = datetime.now(timezone.utc)
@@ -124,6 +462,8 @@ class LearningCopilotService:
         session_id: Optional[str] = None,
         question_id: Optional[str] = None,
         intent: str = "EXPLAIN_CONCEPT",
+        cancel_event: Optional[threading.Event] = None,
+        timeout_seconds: Optional[float] = None,
     ) -> Dict[str, Any]:
         clean_prompt = sanitize_untrusted_text(prompt, max_len=self.MAX_QUERY_LEN)
         if not clean_prompt:
@@ -293,12 +633,50 @@ class LearningCopilotService:
         if not next_actions:
             next_actions.append({"label": "Open Intelligence Hub", "route": "student/mistakes"})
 
+        provider_status = "DETERMINISTIC_GROUNDED"
+        model_status = provider_info["model_status"]
+        explanation_text = "\n\n".join(parts)
+
+        # Invoke local generative model only if explicitly configured/ready and approved evidence exists
+        if (provider_info["generative_available"] or self._generative_runner is not None) and sources:
+            src_lines = [
+                f"[Source {idx}] {s['title']} ({s['source_document']}): {s['excerpt']}"
+                for idx, s in enumerate(sources, start=1)
+            ]
+            sys_p = (
+                "You are EduNavika's grounded tutor. Answer strictly from [Source N] excerpts. "
+                "Cite [Source N]. Never invent facts or reveal answer keys."
+            )
+            usr_p = f"Question: {clean_prompt}\n\nApproved Excerpts:\n" + "\n".join(src_lines)
+            eff_timeout = (
+                timeout_seconds
+                if timeout_seconds is not None
+                else float(os.getenv("EDUNAVIKA_OLLAMA_TIMEOUT_SECONDS", str(self.INFERENCE_TIMEOUT_SECONDS)))
+            )
+            runner = self._generative_runner
+            if runner is None and provider_info.get("provider_kind") == "ollama":
+                runner = self._build_ollama_runner(provider_info, timeout_seconds=eff_timeout)
+            gen_text, gen_status = self._run_bounded_generative_inference(
+                system_prompt=sys_p,
+                user_prompt=usr_p,
+                sources=sources,
+                cancel_event=cancel_event,
+                timeout_seconds=eff_timeout,
+                runner=runner,
+            )
+            if gen_text:
+                provider_status = "LOCAL_GENERATIVE_GROUNDED"
+                model_status = gen_status
+                explanation_text = gen_text
+            else:
+                model_status = gen_status
+
         return {
-            "provider_status": "DETERMINISTIC_GROUNDED",
-            "model_status": provider_info["model_status"],
+            "provider_status": provider_status,
+            "model_status": model_status,
             "abstention": False,
             "intent": intent,
-            "explanation": "\n\n".join(parts),
+            "explanation": explanation_text,
             "sources": sources,
             "related_pyqs": related_pyqs,
             "eligible_practice_count": eligible_practice_count,

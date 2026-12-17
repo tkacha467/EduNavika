@@ -13,8 +13,13 @@ export interface CopilotSourceItem {
 }
 
 export interface CopilotResponse {
-  provider_status: 'GENERATIVE_GROUNDED' | 'DETERMINISTIC_GROUNDED' | 'INSUFFICIENT_APPROVED_EVIDENCE' | 'MODEL_UNAVAILABLE';
-  model_status: string;
+  provider_status:
+    | 'LOCAL_GENERATIVE_GROUNDED'
+    | 'GENERATIVE_GROUNDED'
+    | 'DETERMINISTIC_GROUNDED'
+    | 'INSUFFICIENT_APPROVED_EVIDENCE'
+    | 'MODEL_UNAVAILABLE';
+  model_status: 'MODEL_UNAVAILABLE' | 'MODEL_LOADING' | 'MODEL_READY' | 'INFERENCE_FAILED' | string;
   abstention: boolean;
   intent: string;
   explanation: string;
@@ -30,6 +35,8 @@ export interface CopilotContext {
   chapterId?: string;
   sessionId?: string;
   questionId?: string;
+  contextLabel?: string;
+  activeFormalAssessment?: boolean;
   suggestions: string[];
 }
 
@@ -66,31 +73,51 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
   if (!copilotState.open) {
     return `
     <div class="mt-4" style="display:flex;justify-content:flex-end">
-      <button type="button" class="btn btn-sm btn-outline" id="btnOpenCopilot" aria-label="Open EduNavika Learning Copilot">
+      <button type="button" class="btn btn-sm btn-outline" id="btnOpenCopilot" aria-expanded="false" aria-label="Open EduNavika Learning Copilot">
         Ask Learning Copilot
       </button>
     </div>`;
   }
 
   const resp = copilotState.response;
+  const contextBadge =
+    ctx.contextLabel ||
+    (ctx.topicId
+      ? 'Topic Context'
+      : ctx.chapterId
+      ? 'Chapter Context'
+      : ctx.sessionId
+      ? 'Session Context'
+      : 'General Curriculum');
+  const isInsufficientEvidence =
+    Boolean(resp?.abstention) || resp?.provider_status === 'INSUFFICIENT_APPROVED_EVIDENCE';
+  const blockedDuringAssessment = Boolean(ctx.activeFormalAssessment);
+
   return `
-  <aside class="card pad-lg mt-4" id="copilotDrawer" role="region" aria-label="EduNavika Grounded Learning Copilot"
-    style="border-left:4px solid var(--primary,#4f46e5);background:var(--surface)">
+  <aside class="card pad-lg mt-4 edu-fade-in" id="copilotDrawer" role="region" aria-label="EduNavika Grounded Learning Copilot"
+    style="border-left:4px solid var(--indigo);background:var(--surface)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       <div>
-        <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Grounded Curriculum Copilot</div>
+        <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Grounded Curriculum Copilot · ${escapeHtml(
+          contextBadge
+        )}</div>
         <h4 class="h4" style="margin:2px 0">${escapeHtml(ctx.title)}</h4>
       </div>
-      <div style="display:flex;gap:8px;align-items:center">
-        ${
-          resp
-            ? `<span class="badge ${resp.abstention ? 'amber' : 'indigo'}">${escapeHtml(resp.provider_status)}</span>`
-            : `<span class="badge grey">DETERMINISTIC_GROUNDED</span>`
-        }
-        <button type="button" class="btn btn-xs btn-outline" id="btnCloseCopilot" aria-label="Close Copilot">Close</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="status-pill ${resp?.abstention ? 'pending' : 'ready'}">${escapeHtml(
+          resp?.provider_status || 'DETERMINISTIC_GROUNDED'
+        )}</span>
+        <span class="status-pill unavailable">${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}</span>
+        <button type="button" class="btn btn-xs btn-outline" id="btnCloseCopilot" aria-expanded="true" aria-label="Close Copilot">Close (Esc)</button>
       </div>
     </div>
 
+    ${
+      blockedDuringAssessment
+        ? `<div style="padding:10px 12px;border-radius:8px;background:var(--coral-50);border:1px solid var(--coral);color:#9B2C2C;font-size:12.5px;margin-bottom:10px">
+             <strong>Active Scored Assessment:</strong> Learning Copilot is restricted during an active formal assessment to prevent answer leakage.
+           </div>`
+        : `
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
       ${ctx.suggestions
         .map(
@@ -110,11 +137,12 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
           ? `<button type="button" class="btn btn-sm btn-outline" id="btnCancelCopilot">Cancel</button>`
           : `<button type="button" class="btn btn-sm btn-primary" id="btnSendCopilot">Ask</button>`
       }
-    </div>
+    </div>`
+    }
 
     ${
       copilotState.error
-        ? `<div class="tiny" style="color:#b91c1c;margin-bottom:8px">${escapeHtml(copilotState.error)}</div>`
+        ? `<div class="tiny" role="alert" style="color:#b91c1c;margin-bottom:8px">${escapeHtml(copilotState.error)}</div>`
         : ''
     }
 
@@ -126,6 +154,13 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
                 resp.model_status
               )}</strong>
             </div>
+            ${
+              isInsufficientEvidence
+                ? `<div class="tiny" style="padding:8px 10px;border-radius:6px;background:var(--amber-50);color:#9A5B00;margin-bottom:8px">
+                     <strong>Insufficient Approved Evidence:</strong> No fabricated explanation is shown. Only verified curriculum sources are cited.
+                   </div>`
+                : ''
+            }
             <div style="font-size:13.5px;line-height:1.55;white-space:pre-line;margin-bottom:10px">${escapeHtml(
               resp.explanation
             )}</div>
@@ -221,6 +256,11 @@ export function bindCopilotWidgetEvents(defaultContext: CopilotContext, rerender
   if (btnSend) {
     btnSend.onclick = async () => {
       const ctx = copilotState.context || defaultContext;
+      if (ctx.activeFormalAssessment) {
+        copilotState.error = 'Copilot is disabled during active scored assessments.';
+        rerender();
+        return;
+      }
       const q = (copilotState.prompt || '').trim();
       if (!q || copilotState.loading) return;
 

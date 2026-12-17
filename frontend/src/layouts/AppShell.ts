@@ -10,22 +10,39 @@ import { escapeHtml } from '../utils/sanitize';
 export const NAV: Record<'student' | 'teacher', NavGroup[]> = {
   student: [
     {
-      group: 'Competitive Preparation',
+      group: 'Home',
       items: [
-        { id: 'student/dashboard', label: 'Dashboard', icon: 'home' },
-        { id: 'student/checkpoints', label: 'Knowledge Checkpoints', icon: 'check' },
+        { id: 'student/dashboard', label: 'Home', icon: 'home' },
+      ],
+    },
+    {
+      group: 'Learn',
+      items: [
         { id: 'student/learning', label: 'Learn by Chapter', icon: 'book' },
+        { id: 'student/concept-lab', label: 'Concept Lab', icon: 'sparkles' },
+        { id: 'student/checkpoints', label: 'Knowledge Checkpoints', icon: 'check' },
+      ],
+    },
+    {
+      group: 'Practice and Exams',
+      items: [
         { id: 'student/practice', label: 'Practice MCQs', icon: 'target' },
         { id: 'student/pyqs', label: 'Previous-Year Papers', icon: 'file' },
         { id: 'student/assessments', label: 'Mock Tests', icon: 'clipboard' },
       ],
     },
     {
-      group: 'Analytics & Revision',
+      group: 'My Intelligence',
       items: [
-        { id: 'student/analytics', label: 'Performance Analytics', icon: 'chart' },
+        { id: 'student/analytics', label: 'Knowledge DNA & Analytics', icon: 'chart' },
+        { id: 'student/mistakes', label: 'Mistake Notebook', icon: 'edit' },
+        { id: 'student/knowledge', label: 'Topic Readiness', icon: 'brain' },
+      ],
+    },
+    {
+      group: 'Revision',
+      items: [
         { id: 'student/revision', label: 'Revision Planner', icon: 'refresh' },
-        { id: 'student/achievements', label: 'Achievements and Streaks', icon: 'award' },
       ],
     },
     {
@@ -83,22 +100,24 @@ function getDynamicBadge(id: string, role: string): string | null {
 
 export const CRUMBS: Record<string, string[]> = {
   'review1': ['Review 1 Showcase'],
-  'student/dashboard': ['Dashboard'],
-  'student/checkpoints': ['Knowledge Checkpoints'],
-  'student/learning': ['Learn by Chapter'],
-  'student/practice': ['Practice MCQs'],
-  'student/pyqs': ['Previous-Year Papers'],
-  'student/assessments': ['Mock Tests'],
-  'student/analytics': ['Performance Analytics'],
-  'student/revision': ['Revision Planner'],
-  'student/achievements': ['Achievements and Streaks'],
-  'student/missions': ['Personalized Learning', 'Daily Missions'],
-  'student/constellation': ['Curriculum Graph', 'Knowledge Constellation'],
-  'student/boss-battle': ['Remediation Challenges', 'Misconception Battle'],
-  'student/memory-guardian': ['Spaced Retrieval', 'Memory Guardian'],
-  'student/timeline': ['Learning History', 'Growth Timeline'],
-  'student/subjects': ['Subjects'],
-  'student/knowledge': ['Insights', 'Knowledge Health'],
+  'student/dashboard': ['Home'],
+  'student/checkpoints': ['Learn', 'Knowledge Checkpoints'],
+  'student/learning': ['Learn', 'Learn by Chapter'],
+  'student/concept-lab': ['Learn', 'Concept Lab'],
+  'student/practice': ['Practice & Exams', 'Practice MCQs'],
+  'student/pyqs': ['Practice & Exams', 'Previous-Year Papers'],
+  'student/assessments': ['Practice & Exams', 'Mock Tests'],
+  'student/analytics': ['My Intelligence', 'Knowledge DNA & Analytics'],
+  'student/mistakes': ['My Intelligence', 'Mistake Notebook'],
+  'student/revision': ['Revision', 'Revision Planner'],
+  'student/achievements': ['My Intelligence', 'Achievements'],
+  'student/missions': ['Learn', 'Daily Missions'],
+  'student/constellation': ['My Intelligence', 'Knowledge Constellation'],
+  'student/boss-battle': ['Practice & Exams', 'Misconception Battle'],
+  'student/memory-guardian': ['Revision', 'Memory Guardian'],
+  'student/timeline': ['My Intelligence', 'Growth Timeline'],
+  'student/subjects': ['Learn', 'Subjects'],
+  'student/knowledge': ['My Intelligence', 'Topic Readiness'],
   'student/skills': ['Insights', 'Skill Mastery'],
   'student/weak': ['Insights', 'Weak Areas'],
   'student/materials': ['Academic', 'Study Materials'],
@@ -153,9 +172,9 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
   let activeGroups = groups;
   if (isClass10) {
     activeGroups = groups.map(g => {
-      if (g.group === 'Competitive Preparation') {
+      if (g.group === 'Practice and Exams') {
         return {
-          group: 'Secondary Curriculum',
+          group: 'Practice and Exams',
           items: g.items.filter(it => it.id !== 'student/pyqs'),
         };
       }
@@ -275,23 +294,23 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
       </div>
     </header>
 
-    <main class="main" id="main">${pageHtml}</main>
+    <main class="main edu-fade-in" id="main">${pageHtml}</main>
     ${role === 'student' ? `
     <nav class="mobile-bottom-nav" aria-label="Quick mobile navigation">
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/dashboard' ? 'on' : ''}" data-go="student/dashboard">
-        ${icon('home')}<span>Dashboard</span>
+      <button type="button" class="mobile-nav-item ${currentRoute === 'student/dashboard' ? 'on' : ''}" data-go="student/dashboard" aria-label="Home">
+        ${icon('home')}<span>Home</span>
       </button>
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/learning' ? 'on' : ''}" data-go="student/learning">
+      <button type="button" class="mobile-nav-item ${['student/learning', 'student/concept-lab', 'student/checkpoints', 'student/subjects'].includes(currentRoute) ? 'on' : ''}" data-go="student/learning" aria-label="Learn">
         ${icon('book')}<span>Learn</span>
       </button>
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/practice' ? 'on' : ''}" data-go="student/practice">
+      <button type="button" class="mobile-nav-item ${['student/practice', 'student/pyqs', 'student/assessments', 'student/exams'].includes(currentRoute) ? 'on' : ''}" data-go="student/practice" aria-label="Practice and Exams">
         ${icon('target')}<span>Practice</span>
       </button>
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/revision' ? 'on' : ''}" data-go="student/revision">
-        ${icon('refresh')}<span>Revision</span>
+      <button type="button" class="mobile-nav-item ${['student/analytics', 'student/knowledge', 'student/mistakes'].includes(currentRoute) ? 'on' : ''}" data-go="student/analytics" aria-label="My Intelligence">
+        ${icon('chart')}<span>Intelligence</span>
       </button>
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/analytics' ? 'on' : ''}" data-go="student/analytics">
-        ${icon('chart')}<span>Analytics</span>
+      <button type="button" class="mobile-nav-item ${currentRoute === 'student/revision' ? 'on' : ''}" data-go="student/revision" aria-label="Revision">
+        ${icon('refresh')}<span>Revision</span>
       </button>
     </nav>` : ''}
   </div>

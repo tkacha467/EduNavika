@@ -7,8 +7,17 @@ import {
 } from './LongitudinalCheckpoints';
 import { renderStudentExamWorkspace } from './ExamWorkspace';
 import { renderStudentPyqWorkspace } from './PyqWorkspace';
-import { renderConceptPerformanceMapCard } from './ConceptPerformanceMap';
-import { renderIntelligenceHubCard } from './MistakeNotebook';
+import { renderConceptPerformanceMapCard, loadConceptPerformanceMap, conceptMapState, resetConceptMapCache } from './ConceptPerformanceMap';
+import {
+  renderIntelligenceHubCard,
+  loadIntelligenceHub,
+  loadMistakeNotebook,
+  bindMistakeNotebookEvents,
+  resetMistakeAndHubCache,
+  intelligenceHubState,
+  mistakeNotebookState,
+} from './MistakeNotebook';
+import { renderCopilotWidget } from './CopilotDrawer';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
   statBlock,
@@ -36,12 +45,10 @@ import { t, getLanguage } from '../../utils/i18n';
 import { getExamMetadata, onExamChange, getSelectedExam } from '../../services/examService';
 import { competitiveService, ExamPaperItem, AssessmentSession, AssessmentSubmission } from '../../services/competitiveService';
 import {
-  FORGETTING_TIMELINE,
   UPCOMING_ASSESSMENTS,
   COMPLETED_ASSESSMENTS,
   NOTIFICATIONS,
   TIMETABLE,
-  CLASS_WEAK_TOPICS,
 } from './studentData';
 
 declare const window: any;
@@ -79,9 +86,14 @@ export function renderActiveExamBanner(): string {
   </div>`;
 }
 
+let studentViewsEpoch = 0;
+
 export function clearStudentViewsExamCache(): void {
+  studentViewsEpoch += 1;
   dashboardHeroState.recommendation = undefined;
   dashboardHeroState.loading = false;
+  gamificationState.data = undefined;
+  gamificationState.loading = false;
   revisionPlanState.data = undefined;
   revisionPlanState.loading = false;
   progressState.data = undefined;
@@ -93,6 +105,12 @@ export function clearStudentViewsExamCache(): void {
   hierarchyState.data = undefined;
   hierarchyState.loading = false;
   hierarchyState.selectedSubjectId = undefined;
+  if (typeof window !== 'undefined') {
+    (window as any).__eduDashLoads = {};
+    (window as any).__eduKnowledgeLoads = {};
+  }
+  resetMistakeAndHubCache();
+  resetConceptMapCache();
 }
 
 if (typeof window !== 'undefined') {
@@ -140,22 +158,26 @@ export async function loadStudentGamification(force: boolean = false): Promise<v
   const lang = getLanguage();
   if (gamificationState.loading) return;
   if (gamificationState.data && gamificationState.studentId === studentId && gamificationState.language === lang && !force) return;
+  const epoch = studentViewsEpoch;
   gamificationState.loading = true;
   gamificationState.studentId = studentId;
   gamificationState.language = lang;
   try {
     const data = await adaptiveService.getGamification(studentId, lang);
+    if (epoch !== studentViewsEpoch) return;
     if (data) {
       gamificationState.data = data;
     }
   } catch (err) {
     console.debug('Failed loading gamification data:', err);
   } finally {
-    gamificationState.loading = false;
+    if (epoch === studentViewsEpoch) {
+      gamificationState.loading = false;
+    }
   }
 }
 
-function renderGamificationSection(g?: GamificationResponse): string {
+export function renderGamificationSection(g?: GamificationResponse): string {
   if (!g) {
     return `
     <div class="card pad-lg mb-6" style="border-radius:14px;border:1px solid var(--border);background:var(--surface)">
@@ -277,7 +299,7 @@ function renderGamificationSection(g?: GamificationResponse): string {
   </div>`;
 }
 
-function renderTodayRevisionSection(rev?: RevisionPlanResponse): string {
+export function renderTodayRevisionSection(rev?: RevisionPlanResponse): string {
   const items: RevisionPlanItem[] = rev?.revisions || [];
   const dueItems = items.filter((i: RevisionPlanItem) => i.is_due_today || i.is_overdue);
 
@@ -347,7 +369,7 @@ function renderTodayRevisionSection(rev?: RevisionPlanResponse): string {
   </div>`;
 }
 
-function renderProgressSection(p?: StudentProgressResponse, firstName: string = 'Student', isNew: boolean = false, topicId: string = '5a321a44-bc06-4db4-a50f-5e53f913b612'): string {
+export function renderProgressSection(p?: StudentProgressResponse, firstName: string = 'Student', isNew: boolean = false, topicId: string = '5a321a44-bc06-4db4-a50f-5e53f913b612'): string {
   const totalAttempts = p?.overall.total_attempts ?? 0;
 
   if (isNew || totalAttempts === 0) {
@@ -418,436 +440,218 @@ function renderProgressSection(p?: StudentProgressResponse, firstName: string = 
 }
 
 export function studentDashboard(): string {
-  const sub = SUBJECTS;
   const user = getCurrentUser();
   const firstName = user.full_name?.split(' ')[0] || user.name?.split(' ')[0] || 'Student';
-  const rec = dashboardHeroState.recommendation;
   const g = gamificationState.data;
   const rev = revisionPlanState.data;
   const prog = progressState.data;
+  const hub = intelligenceHubState.data as any;
+  const primary = hub?.primary_action;
 
-  const totalAttempts = prog?.overall.total_attempts ?? (COMPLETED_ASSESSMENTS.length > 0 ? 5 : 0);
-  const isNew = totalAttempts === 0 && (user.todayGoal || 0) === 0;
+  const totalAttempts = prog?.overall.total_attempts ?? 0;
+  const isNew = totalAttempts === 0;
+
+  const dashboardWindow = typeof window !== 'undefined' ? (window as any) : null;
+  const loadedFlags: Record<string, boolean> =
+    (dashboardWindow && (dashboardWindow.__eduDashLoads ||= {})) || {};
 
   const refreshDashboard = () => {
     if (typeof window !== 'undefined' && window.location.hash.includes('student/dashboard')) {
       const root = document.getElementById('main');
       if (root) {
         root.innerHTML = studentDashboard();
+        bindMistakeNotebookEvents(refreshDashboard);
       }
     }
   };
 
-  // Proactively trigger async loads for live data
-  if (!rec && !dashboardHeroState.loading) {
-    loadDashboardRecommendation().then(refreshDashboard);
+  // Proactively trigger async loads once per session without re-triggering on empty results
+  if (!hub && !intelligenceHubState.loading && !intelligenceHubState.error && !loadedFlags.hub) {
+    loadedFlags.hub = true;
+    loadIntelligenceHub().then(refreshDashboard);
   }
-  if (!g && !gamificationState.loading) {
+  if (!g && !gamificationState.loading && !loadedFlags.gam) {
+    loadedFlags.gam = true;
     loadStudentGamification().then(refreshDashboard);
   }
-  if (!rev && !revisionPlanState.loading) {
+  if (!rev && !revisionPlanState.loading && !loadedFlags.rev) {
+    loadedFlags.rev = true;
     loadRevisionPlan().then(refreshDashboard);
   }
-  if (!prog && !progressState.loading) {
+  if (!prog && !progressState.loading && !loadedFlags.prog) {
+    loadedFlags.prog = true;
     loadStudentProgress().then(refreshDashboard);
   }
+  if (!mistakeNotebookState.loading && !mistakeNotebookState.error && !loadedFlags.mn) {
+    loadedFlags.mn = true;
+    loadMistakeNotebook().then(refreshDashboard);
+  }
+  if (!conceptMapState.loading && !conceptMapState.error && !loadedFlags.cmap) {
+    loadedFlags.cmap = true;
+    loadConceptPerformanceMap().then(refreshDashboard);
+  }
 
-  const topicTitle = rec ? rec.topic_title : 'Chemical Reactions and Equations';
-  const topicId = rec ? rec.topic_id : '5a321a44-bc06-4db4-a50f-5e53f913b612';
-  const mastery = rec ? rec.mastery_level : (isNew ? 'UNASSESSED' : 'NOVICE');
-  const accuracy = rec ? `${rec.accuracy.toFixed(1)}%` : (isNew ? '0.0%' : '0.0%');
-  const recentAccuracy = rec?.recent_accuracy != null ? `${rec.recent_accuracy.toFixed(1)}%` : accuracy;
-  const retentionRisk = rec ? rec.retention_risk : (isNew ? 'UNASSESSED' : 'MODERATE');
-  const trend = rec ? rec.trend : (isNew ? 'INSUFFICIENT_DATA' : 'STABLE');
-  const diff = rec ? rec.recommended_difficulty : 'FOUNDATIONAL';
-  const actionLabel = rec?.recommended_action?.replace(/_/g, ' ') || 'DIAGNOSTIC PRACTICE';
-  const reasonText = rec?.reason || (isNew ? 'Begin with a diagnostic practice set to establish your baseline curriculum knowledge profile.' : 'Adaptive practice tailored to your current knowledge profile.');
+  const dueCount = rev?.due_today_count ?? 0;
+  const upcomingRevCount = rev?.upcoming_count ?? 0;
+  const unresolvedMistakes = mistakeNotebookState.summary.unresolved_count;
+  const repeatedMistakes = mistakeNotebookState.summary.repeated_count;
+  const assessedConcepts = conceptMapState.summary.assessed_concepts;
+  const totalConcepts = conceptMapState.summary.total_concepts;
+  const overallAccuracy =
+    totalAttempts > 0 && prog?.overall.overall_accuracy != null
+      ? `${prog.overall.overall_accuracy.toFixed(1)}%`
+      : 'Insufficient evidence';
+  const evidenceSufficiency =
+    primary?.evidence_sufficiency || (totalAttempts > 0 ? 'SUFFICIENT_OBSERVED_EVIDENCE' : 'INSUFFICIENT_OBSERVED_EVIDENCE');
 
   return `
-  <div class="page with-rail">
+  <div class="page with-rail edu-fade-in">
     ${renderActiveExamBanner()}
+
+    <div class="page-head mb-5">
+      <div>
+        <div class="tiny" style="color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.05em">EduNavika Student Home</div>
+        <h1 class="h2" style="margin:2px 0">Welcome back, ${firstName}</h1>
+        <p style="font-size:13.5px;color:var(--text-2);margin:0">
+          Your unified learning pathway powered by observed assessment evidence, spaced revision, and approved curriculum materials.
+        </p>
+      </div>
+    </div>
+
+    <!-- 1. CENTRAL LEARNING NAVIGATOR -->
     ${renderIntelligenceHubCard()}
 
-    <!-- 1. YOUR LEARNING TODAY (LIVE GAMIFICATION DATA) -->
-    ${renderGamificationSection(gamificationState.data)}
-
-    <!-- 2. RECOMMENDED FOR YOU (PERSONALIZED LEARNING PATH) -->
-    <div class="card pad-lg mb-6" style="background:linear-gradient(135deg, #1E293B, #0F172A);color:#fff;border-radius:16px;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 30px rgba(15,23,42,.35)">
-      <div class="flex-b items-center mb-3">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#38BDF8;display:flex;align-items:center;gap:6px">
-          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#38BDF8;box-shadow:0 0 8px #38BDF8"></span>
-          Recommended for You · Today's Focus
+    <!-- 2. UNIFIED INTELLIGENCE SUMMARY (REVISION, KNOWLEDGE DNA, MISTAKE NOTEBOOK) -->
+    <div class="grid g-3 mb-6" aria-label="Learning Intelligence Summary">
+      <section class="card pad" aria-label="Knowledge DNA Summary">
+        <div class="flex-b mb-2">
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Knowledge DNA</div>
+          <span class="status-pill ${isNew ? 'unavailable' : 'ready'}">${isNew ? 'Unassessed' : 'Observed'}</span>
         </div>
-        <span class="badge" style="background:rgba(56,189,248,.15);color:#38BDF8;border:1px solid rgba(56,189,248,.3);font-size:11px;font-weight:700">
-          ${actionLabel}
-        </span>
-      </div>
-
-      <div class="grid g-3-1 items-center" style="gap:24px">
-        <div>
-          <h2 style="font-size:24px;font-weight:800;line-height:1.3;margin-bottom:8px;color:#F8FAFC">
-            ${topicTitle}
-          </h2>
-          <div style="font-size:13.5px;color:#94A3B8;line-height:1.55;margin-bottom:18px">
-            <b style="color:#CBD5E1">Why this topic?</b> ${reasonText}
-          </div>
-
-          <!-- 4 Pillars Knowledge Grid -->
-          <div class="grid g-4" style="background:rgba(255,255,255,.05);padding:14px 18px;border-radius:12px;border:1px solid rgba(255,255,255,.08);margin-bottom:20px">
-            <div>
-              <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:600;letter-spacing:.03em">Mastery</div>
-              <div style="font-size:16px;font-weight:800;color:#38BDF8;margin-top:2px">${mastery}</div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:600;letter-spacing:.03em">Recent Accuracy</div>
-              <div style="font-size:16px;font-weight:800;color:#4ADE80;margin-top:2px">${recentAccuracy}</div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:600;letter-spacing:.03em">Retention Risk</div>
-              <div style="font-size:16px;font-weight:800;color:#FBBF24;margin-top:2px">${retentionRisk}</div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;font-weight:600;letter-spacing:.03em">Trend</div>
-              <div style="font-size:16px;font-weight:800;color:#A78BFA;margin-top:2px">${trend}</div>
-            </div>
-          </div>
-
-          <div class="flex gap-3 wrap">
-            <button class="btn btn-primary btn-lg" style="background:#2563EB;border-color:#2563EB;padding:12px 24px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px" onclick="loadAdaptivePractice('${topicId}')">
-              ${icon('play')} Practice Now
-            </button>
-            <button class="btn btn-lg" style="background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);padding:12px 22px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px" onclick="openAIPanel()">
-              ${icon('sparkles')} Ask EduNavika AI
-            </button>
-          </div>
+        <div style="font-size:22px;font-weight:800;color:var(--text);margin:4px 0">
+          ${overallAccuracy}
         </div>
-
-        <!-- Provenance and On-Device Assurance Card -->
-        <div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px">
-          <div style="font-size:12px;font-weight:700;color:#38BDF8;text-transform:uppercase;letter-spacing:.04em">
-            ⚡ On-Device Intelligence
-          </div>
-          <div style="font-size:12px;color:#94A3B8;line-height:1.5">
-            Your knowledge profile and recommendations are computed entirely on-device without cloud analytics.
-          </div>
-          <div style="padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#CBD5E1">
-            <b>Textbook Provenance:</b><br>
-            Standard 10 Verified Curriculum
-          </div>
-          <div style="font-size:11px;color:#64748B">
-            Target Tier: <b>${diff}</b>
-          </div>
+        <div class="tiny" style="color:var(--text-2);margin-bottom:10px">
+          ${
+            isNew
+              ? 'Insufficient evidence — complete an approved practice or chapter check to establish your baseline.'
+              : `${totalAttempts} observed attempt(s) · ${assessedConcepts}/${totalConcepts || assessedConcepts} concept(s) assessed`
+          }
         </div>
-      </div>
+        <div class="tiny" style="color:var(--text-3);margin-bottom:10px">
+          Evidence: <strong>${evidenceSufficiency.replace(/_/g, ' ')}</strong><br>
+          Retention Model: <strong>NOT_READY</strong> (0 authorized longitudinal observations)
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" style="width:100%" data-go="student/analytics">Open Knowledge DNA →</button>
+      </section>
+
+      <section class="card pad" aria-label="Revision Summary">
+        <div class="flex-b mb-2">
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Revision Planner</div>
+          <span class="status-pill ${dueCount > 0 ? 'pending' : 'unavailable'}">${dueCount > 0 ? `${dueCount} Due` : 'Up to Date'}</span>
+        </div>
+        <div style="font-size:22px;font-weight:800;color:var(--text);margin:4px 0">
+          ${dueCount} due · ${upcomingRevCount} upcoming
+        </div>
+        <div class="tiny" style="color:var(--text-2);margin-bottom:10px">
+          ${
+            dueCount > 0
+              ? 'Scheduled spaced-retrieval items are ready for review.'
+              : 'No pending revision items due right now.'
+          }
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" style="width:100%" data-go="student/revision">Open Revision Planner →</button>
+      </section>
+
+      <section class="card pad" aria-label="Mistake Notebook Summary">
+        <div class="flex-b mb-2">
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Mistake Notebook</div>
+          <span class="status-pill ${unresolvedMistakes > 0 ? 'restricted' : 'ready'}">${unresolvedMistakes} Unresolved</span>
+        </div>
+        <div style="font-size:22px;font-weight:800;color:var(--text);margin:4px 0">
+          ${mistakeNotebookState.summary.total_entries} logged
+        </div>
+        <div class="tiny" style="color:var(--text-2);margin-bottom:10px">
+          ${
+            unresolvedMistakes > 0
+              ? `${unresolvedMistakes} unresolved (${repeatedMistakes} repeated). Resolved only through re-assessment.`
+              : 'No unresolved mistakes recorded from submitted assessments.'
+          }
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" style="width:100%" data-go="student/mistakes">Review Mistakes →</button>
+      </section>
     </div>
 
+    <!-- 3. CONTINUE LEARNING NAVIGATION -->
+    <div class="sec-head">
+      <div><h2>${icon('book')} Continue Learning</h2><p>Access approved chapters, interactive Concept Lab, and assessments</p></div>
+    </div>
+    <div class="grid g-4 mb-6">
+      <button type="button" class="qa-tile" data-go="student/learning">
+        <div class="qi">${icon('book')}</div>
+        <div><b>Learn by Chapter</b><span>Browse NCERT &amp; GSEB chapters</span></div>
+      </button>
+      <button type="button" class="qa-tile" data-go="student/concept-lab">
+        <div class="qi" style="background:var(--teal-50);color:var(--teal-600)">${icon('sparkles')}</div>
+        <div><b>Concept Lab</b><span>Interactive scientific models</span></div>
+      </button>
+      <button type="button" class="qa-tile" data-go="student/practice">
+        <div class="qi">${icon('target')}</div>
+        <div><b>Practice MCQs</b><span>Approved chapter &amp; topic drills</span></div>
+      </button>
+      <button type="button" class="qa-tile" data-go="student/assessments">
+        <div class="qi">${icon('clipboard')}</div>
+        <div><b>Mock Tests</b><span>Timed CBT examinations</span></div>
+      </button>
+    </div>
+
+    <!-- 4. KNOWLEDGE CHECKPOINTS ACCESS -->
     ${renderKnowledgeCheckpointsCard()}
 
-    <!-- 3. TODAY'S REVISION (LIVE REVISION PLAN DATA) -->
-    ${renderTodayRevisionSection(revisionPlanState.data)}
+    <!-- 5. CONTEXTUAL LEARNING COPILOT -->
+    ${renderCopilotWidget({
+      title: primary?.target_title ? `Learning Context: ${primary.target_title}` : 'Dashboard Learning Context',
+      topicId: primary?.topic_id || undefined,
+      chapterId: primary?.chapter_id || undefined,
+      contextLabel: primary?.target_title ? 'Recommended Topic' : 'General Curriculum',
+      suggestions: [
+        'Explain what I should study next',
+        'Summarize approved sources for my current focus',
+        'How do I resolve mistakes in my notebook?',
+      ],
+    })}
+  </div>
 
-    <!-- 4. YOUR PROGRESS & KNOWLEDGE HEALTH (LIVE TELEMETRY) -->
-    ${renderProgressSection(progressState.data, firstName, isNew, topicId)}
-
-    <!-- 5. Active Practice & Curriculum Focus -->
-    <div class="sec-head">
-      <div><h2>${icon('target')} Curriculum Focus</h2><p>Topics aligned with your Standard 10 GSEB syllabus.</p></div>
-      <div class="right"><button class="btn btn-sm" data-go="student/practice">Adaptive Practice →</button></div>
-    </div>
-    <div class="focus-grid mb-6">
-      <div class="focus-card practice" onclick="loadAdaptivePractice()" style="border:1.5px solid var(--indigo)">
-        <div class="ftag" style="background:var(--indigo-50);color:var(--indigo)">${icon('zap', 'ic-xs')} Active Recommendation</div>
-        <div class="fsub">Science · Chapter 1</div>
-        <h4>Chemical Reactions & Equations</h4>
-        <div class="fmeta">Accuracy: ${accuracy} · ${mastery}</div>
-        <button class="btn btn-sm btn-primary" style="width:100%">Practice Recommended Tier</button>
-      </div>
-
-      <div class="focus-card continue" onclick="startQuiz('Electricity & Circuits')">
-        <div class="ftag">${icon('play', 'ic-xs')} Diagnostic Check</div>
-        <div class="fsub">Science · Chapter 11</div>
-        <h4>Electricity</h4>
-        <div class="fmeta">Standard 10 Core Physics</div>
-        <button class="btn btn-sm" style="width:100%">Start Quiz</button>
-      </div>
-
-      <div class="focus-card revision" onclick="startQuiz('Real Numbers & Polynomials')">
-        <div class="ftag">${icon('refresh', 'ic-xs')} Math Concept Check</div>
-        <div class="fsub">Mathematics · Chapter 1</div>
-        <h4>Real Numbers & Polynomials</h4>
-        <div class="fmeta">Foundational Algebra</div>
-        <button class="btn btn-sm" style="width:100%">Take Quiz</button>
-      </div>
-    </div>
-
-
-    <!-- Knowledge Health + AI Insight -->
-    <div class="grid g-3-1 mb-6">
+  <aside class="rail">
+    <div class="rail-inner">
       <div class="card">
-        <div class="card-h">
-          <div><h3>Knowledge Health</h3><div class="sub">Live model-derived estimate of how stable your learning is</div></div>
-          <div class="right"><span class="badge teal">${icon('sparkles')} EduNavika AI</span></div>
-        </div>
-        <div class="card-b">
-          ${isNew ? `
-            <div class="kh-hero" style="padding:28px 20px;text-align:center;">
-              <div style="font-size:36px;margin-bottom:8px;">🎯</div>
-              <h3 style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:6px;">Ready for Initial Diagnostic Check</h3>
-              <p style="color:var(--text-3);max-width:520px;margin:0 auto 18px auto;font-size:13.5px;line-height:1.5;">
-                Welcome <b>${firstName}</b>! You have a fresh new account. Complete your first practice set in <b>Mathematics</b> or <b>Science</b> to compute your baseline knowledge health and stability curve.
-              </p>
-              <button class="btn btn-primary" onclick="startQuiz('Real Numbers & Polynomials')">
-                ${icon('play', 'ic-xs')} Begin First Practice Quiz
-              </button>
-            </div>
-          ` : `
-            <div class="kh-hero" style="padding:0;border:0">
-              <div class="kh-top">
-                <div class="kh-score">
-                  <div class="big">${Math.min(100, 70 + (user.todayGoal || 1) * 10)}<small>%</small></div>
-                  <div class="cap"><b>Active Knowledge Health</b>Based on your latest practice session</div>
-                </div>
-                <div class="kh-dist">
-                  <div class="kh-bar">
-                    <div class="kh-seg" style="width:60%;background:var(--green)"></div>
-                    <div class="kh-seg" style="width:25%;background:var(--teal)"></div>
-                    <div class="kh-seg" style="width:15%;background:var(--amber)"></div>
-                  </div>
-                  <div class="kh-legend">
-                    <span class="item"><span class="sw" style="background:var(--green)"></span>Strong <b>60%</b></span>
-                    <span class="item"><span class="sw" style="background:var(--teal)"></span>Stable <b>25%</b></span>
-                    <span class="item"><span class="sw" style="background:var(--amber)"></span>Needs review <b>15%</b></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `}
-        </div>
-      </div>
-      <div class="flex-c">
-        ${aiInsight('Diagnostic Baseline',
-          `Welcome to EduNavika, <b>${firstName}</b>! Complete a quick 5-question check on <b>Real Numbers</b> or <b>Chemical Reactions</b> to establish your initial knowledge stability profile.`,
-          'Start first quiz', `startQuiz('Real Numbers & Polynomials')`)}
-        ${aiInsight('Study Strategy',
-          `As a new student, aiming for <b>3 short practice sets daily</b> builds strong memory retention and prepares you for GSEB Standard 10 board exams.`,
-          'Explore syllabus', `navigate('student/subjects')`)}
-      </div>
-    </div>
-
-    <!-- Forgetting Timeline + Upcoming Assessments -->
-    <div class="grid g-2-1 mb-6">
-      <div class="card">
-        <div class="card-h">
-          <div><h3>Your Forgetting Timeline</h3><div class="sub">Estimated forgetting risk across your topics</div></div>
-          <div class="right"><button class="btn btn-sm" data-go="student/knowledge">Details</button></div>
-        </div>
-        <div class="card-b">
-          ${FORGETTING_TIMELINE.length === 0 ? `
-            <div style="padding:28px 20px;text-align:center;color:var(--text-3)">
-              <div style="font-size:28px;margin-bottom:6px">📈</div>
-              <div style="font-weight:600;color:var(--text);font-size:13.5px">No memory decay detected</div>
-              <p style="font-size:12px;max-width:380px;margin:4px auto 0 auto">Take quizzes or practice sessions to allow EduNavika AI to model your memory retention curve.</p>
-            </div>
-          ` : `
-          <div class="timeline">
-            ${FORGETTING_TIMELINE.slice(0, 5).map(t => `
-              <div class="tl-item risk-${t.risk}">
-                <div class="tl-when">${t.when}</div>
-                <div class="tl-title">${t.subject} — ${t.topic}</div>
-                <div class="tl-meta">${t.note} · Knowledge health ${t.kh}%</div>
-                <div class="flex gap-2">
-                  ${riskBadge(t.risk)}
-                  ${t.risk === 'high' ? `<button class="btn btn-sm btn-primary" data-go="student/revision">Review now</button>` : `<button class="btn btn-sm">View topic</button>`}
-                </div>
-              </div>`).join('')}
-          </div>
-          `}
-          <p class="tiny" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border-2);display:flex;gap:6px;align-items:flex-start">
-            ${icon('bulb', 'ic-xs')}
-            <span>Estimates are model-derived from accuracy, response time and revision history. They are not absolute predictions — a single low score never means "forgotten".</span>
+        <div class="card-h" style="padding-bottom:10px"><h3 style="font-size:13.5px">Grounded Intelligence Status</h3></div>
+        <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-2)">
+          <div class="flex-b"><span>Learning Navigator</span><span class="status-pill ready">ACTIVE</span></div>
+          <div class="flex-b"><span>Learning Copilot</span><span class="status-pill ready">DETERMINISTIC</span></div>
+          <div class="flex-b"><span>Generative LLM</span><span class="status-pill unavailable">MODEL_UNAVAILABLE</span></div>
+          <div class="flex-b"><span>Retention ML</span><span class="status-pill unavailable">NOT_READY</span></div>
+          <p class="tiny" style="color:var(--text-3);margin-top:4px">
+            All recommendations use observed assessment evidence and approved content only. Pending or draft items are never shown as approved.
           </p>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-h">
-          <div><h3>Upcoming Assessments</h3><div class="sub">${UPCOMING_ASSESSMENTS.length} scheduled</div></div>
-          <div class="right"><button class="btn btn-sm" data-go="student/assessments">All</button></div>
-        </div>
-        <div class="card-b">
-          <div class="flex-c">
-            ${UPCOMING_ASSESSMENTS.map(a => `
-              <div style="padding:14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)">
-                <div class="flex-b mb-2">
-                  <span class="badge ${a.daysLeft <= 3 ? 'coral' : a.daysLeft <= 7 ? 'amber' : 'indigo'}">${a.daysLeft} days left</span>
-                  <span class="tiny">${a.date}</span>
-                </div>
-                <div style="font-size:13.5px;font-weight:700;margin-bottom:3px">${a.subject} — ${a.topic}</div>
-                <div class="tiny mb-2">${a.time} · ${a.questions} questions · ${a.duration}</div>
-                <div class="flex gap-2" style="font-size:11.5px;color:var(--text-3)">
-                  <span>Preparation</span>
-                  <div class="prog thin" style="flex:1"><i class="fill-${a.prep >= 70 ? 'green' : a.prep >= 50 ? 'amber' : 'coral'}" style="width:${a.prep}%"></i></div>
-                  <b style="color:var(--text)">${a.prep === 0 ? 'Not started' : a.prep + '%'}</b>
-                </div>
-              </div>`).join('')}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Weekly Progress + Subject Performance -->
-    <div class="grid g-3-1 mb-6">
-      <div class="card">
-        <div class="card-h">
-          <div><h3>Learning This Week</h3><div class="sub">Current weekly activity</div></div>
-          <div class="right"><span class="badge grey">Baseline</span></div>
-        </div>
-        <div class="card-b">
-          <div class="grid g-4 mb-5">
-            ${statBlock('Study Time', isNew ? '0m' : '15m', isNew ? '0m' : '+15m', 'clock', 'up')}
-            ${statBlock('Questions Solved', isNew ? '0' : '5', isNew ? '0' : '+5', 'target', 'up')}
-            ${statBlock('Avg. Accuracy', isNew ? '--' : '100%', isNew ? '0%' : '+100%', 'chart', 'up')}
-            ${statBlock('Curriculum Pace', isNew ? 'On Track' : 'Active', 'Standard 10', 'book', 'up')}
-          </div>
-          <div class="grid g-2">
-            <div>
-              <div class="tiny mb-2" style="font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em">Study time · daily</div>
-              ${barChart(isNew ? [0, 0, 0, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 15, 0], ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 400, 130, '#243B6B')}
-            </div>
-            <div>
-              <div class="tiny mb-2" style="font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em">Accuracy trend</div>
-              ${sparkline(isNew ? [0, 0, 0, 0, 0, 0, 0] : [0, 0, 0, 0, 0, 100, 100], 400, 130, '#2E9B68')}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-h">
-          <div><h3>Weak Areas</h3><div class="sub">Priority topics</div></div>
-          <div class="right"><button class="btn btn-sm" data-go="student/weak">View all</button></div>
-        </div>
-        <div class="card-b">
-          ${CLASS_WEAK_TOPICS.length === 0 ? `
-            <div style="padding:24px 12px;text-align:center;color:var(--text-3)">
-              <div style="font-size:24px;margin-bottom:6px">🎯</div>
-              <div style="font-weight:600;color:var(--text);font-size:13px">No weak areas identified</div>
-              <p style="font-size:11.5px;margin-top:4px">Weak concepts will automatically surface here after you attempt quizzes.</p>
-            </div>
-          ` : CLASS_WEAK_TOPICS.slice(0, 3).map(t => `
-            <div style="padding:11px 0;border-bottom:1px solid var(--border-2)">
-              <div class="flex-b mb-2">
-                <span style="font-size:12.5px;font-weight:600">${t.topic}</span>
-                <span class="badge ${t.severity === 'high' ? 'coral' : 'amber'}">${t.mastery}%</span>
-              </div>
-              ${progressBar(t.mastery, t.severity === 'high' ? 'coral' : 'amber')}
-              <div class="tiny" style="margin-top:5px">${t.subject} · ${t.students} students</div>
-            </div>`).join('')}
-        </div>
-      </div>
-    </div>
-
-    <!-- Subject Performance -->
-    <div class="sec-head">
-      <div><h2>${icon('grid')} Subject Performance & Knowledge Health</h2><p>Mastery, stability estimates, and priority topics across your subjects</p></div>
-      <div class="right"><button class="btn btn-sm" data-go="student/subjects">See all subjects →</button></div>
-    </div>
-    <div class="grid g-3">
-      ${sub.map(s => {
-        const isAssessed = s.done > 0 || s.mastery > 0 || (s.id === 'chem' && rec);
-        const subjMastery = (s.id === 'chem' && rec) ? (rec.accuracy ? Math.round(rec.accuracy) : 44) : s.mastery;
-        const subjKhLabel = (s.id === 'chem' && rec) ? (rec.retention_risk === 'HIGH' ? 'Needs attention' : rec.retention_risk === 'MODERATE' ? 'Moderate' : 'Stable') : (s.kh >= 70 ? 'Stable' : s.kh >= 50 ? 'Needs attention' : 'Unassessed');
-        const priorityTopic = (s.id === 'chem' && rec) ? rec.topic_title : (s.topicList[0]?.name || 'Core concept');
-        const nextAction = (s.id === 'chem' && rec) ? actionLabel : (isAssessed ? 'Review topic' : 'Diagnostic check');
-
-        return `
-        <div class="subj-card" onclick="openSubject('${s.id}')" style="display:flex;flex-direction:column;justify-content:space-between">
-          <div>
-            <div class="sc-h mb-3">
-              <div class="subj-ic" style="background:${s.bg};color:${s.color}">${s.code}</div>
-              <div style="flex:1;min-width:0">
-                <h4 style="font-size:15px;font-weight:700">${s.name}</h4>
-                <span class="tiny" style="color:var(--text-3)">Priority: <b>${priorityTopic}</b></span>
-              </div>
-              <span class="badge ${subjKhLabel === 'Needs attention' ? 'amber' : subjKhLabel === 'Stable' ? 'green' : 'grey'}">${subjKhLabel}</span>
-            </div>
-            <div class="subj-metrics mb-3">
-              <div class="m"><div class="l">Mastery</div><div class="v">${isAssessed ? `${subjMastery}%` : 'Baseline'}</div>${progressBar(subjMastery, subjMastery >= 75 ? 'green' : subjMastery >= 50 ? 'indigo' : 'amber')}</div>
-              <div class="m"><div class="l">Knowledge Health</div><div class="v" style="color:${subjKhLabel === 'Stable' ? 'var(--green)' : subjKhLabel === 'Needs attention' ? 'var(--amber)' : 'var(--text-3)'}">${subjKhLabel}</div>${progressBar(s.kh || (isAssessed ? 55 : 0), subjKhLabel === 'Stable' ? 'green' : subjKhLabel === 'Needs attention' ? 'amber' : 'coral')}</div>
-            </div>
-          </div>
-          <div style="padding-top:10px;border-top:1px solid var(--border-2);display:flex;align-items:center;justify-content:space-between">
-            <span class="tiny" style="color:var(--text-2);font-weight:600">Action: ${nextAction}</span>
-            <span class="btn btn-sm btn-ghost" style="padding:2px 8px;font-size:11px">Open →</span>
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-
-    <!-- Learning Reminders & Curriculum Alerts -->
-    <div class="sec-head mt-6">
-      <div><h2>${icon('bell')} Learning Updates & Reminders</h2><p>Curriculum milestones and spaced revision alerts</p></div>
-      <div class="right"><button class="btn btn-sm" data-go="student/notifications">Notification center</button></div>
-    </div>
-    <div class="card">
-      <div class="card-b">
-        <div class="notice">
-          <span class="n-dot urgent"></span>
-          <div class="n-body"><b>Spaced Revision Scheduled</b><p>Electricity & Circuits practice is scheduled for memory stabilization. Recommended preparation: complete today's revision queue.</p><div class="n-time">${icon('clock', 'ic-xs')} Today · Adaptive Scheduler</div></div>
-        </div>
-        <div class="notice">
-          <span class="n-dot teal"></span>
-          <div class="n-body"><b>Standard 10 Science Syllabus Active</b><p>Chemical Reactions and Equations & Acids, Bases and Salts verified learning materials are available locally on this device.</p><div class="n-time">${icon('clock', 'ic-xs')} Active · On-Device Curriculum</div></div>
-        </div>
-        <div class="notice">
-          <span class="n-dot"></span>
-          <div class="n-body"><b>Daily Learning Goal</b><p>Complete 5 meaningful learning activities today to maintain your learning streak and earn +25 bonus XP.</p><div class="n-time">${icon('clock', 'ic-xs')} Daily · Milestones</div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <aside class="rail">
-    <div class="rail-inner">
-      <div class="ai-card">
-        <div class="ai-head"><div class="ai-mark">${icon('sparkles')}</div><b>EduNavika AI</b></div>
-        <div class="ai-body">Welcome <b>${firstName}</b>! Take a 5-minute practice quiz in Mathematics or Science to establish your knowledge health baseline.</div>
-        <div class="ai-actions"><button class="btn btn-sm btn-teal" onclick="startQuiz('Real Numbers & Polynomials')">Start first quiz</button></div>
-      </div>
-
-      <div class="card">
-        <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:13.5px">Quick Actions</h3></div>
+        <div class="card-h" style="padding-bottom:10px"><h3 style="font-size:13.5px">Quick Destinations</h3></div>
         <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px">
-          <button class="qa-tile" onclick="navigate('student/assessments')">
-            <div class="qi">${icon('clipboard')}</div>
-            <div><b>Start MCQ practice</b><span>Pick a topic and begin</span></div>
+          <button type="button" class="qa-tile" data-go="student/checkpoints">
+            <div class="qi">${icon('check')}</div>
+            <div><b>Knowledge Checkpoints</b><span>Longitudinal R1–R5 schedule</span></div>
           </button>
-          <button class="qa-tile" onclick="navigate('student/subjects')">
-            <div class="qi" style="background:var(--indigo-50);color:var(--indigo)">${icon('book')}</div>
-            <div><b>Explore GSEB syllabus</b><span>Standard 10 chapters</span></div>
+          <button type="button" class="qa-tile" data-go="student/knowledge">
+            <div class="qi">${icon('brain')}</div>
+            <div><b>Topic Readiness</b><span>Observed mastery &amp; coverage</span></div>
           </button>
-          <button class="qa-tile" onclick="navigate('student/materials')">
-            <div class="qi" style="background:var(--teal-50);color:var(--teal-600)">${icon('folder')}</div>
-            <div><b>Study materials</b><span>Textbooks, notes, PDFs</span></div>
+          <button type="button" class="qa-tile" data-go="student/revision">
+            <div class="qi">${icon('refresh')}</div>
+            <div><b>Revision Planner</b><span>${dueCount} due today</span></div>
           </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:13.5px">Next Assessment</h3></div>
-        <div class="card-b" style="padding-top:0">
-          <div class="flex-b mb-2">
-            <span class="badge teal">Upcoming</span>
-            <span class="tiny">Standard 10</span>
-          </div>
-          <div style="font-size:14px;font-weight:700;margin-bottom:2px">Diagnostic Mastery Check</div>
-          <div class="small mb-3">Mathematics & Science · 15 min</div>
-          <div class="flex gap-2 mb-3" style="font-size:11.5px;color:var(--text-3)">
-            <span>Readiness</span>
-            <div class="prog thin" style="flex:1"><i class="fill-indigo" style="width:${(user.todayGoal || 0) > 0 ? 100 : 0}%"></i></div>
-            <b style="color:var(--text)">${(user.todayGoal || 0) > 0 ? '100%' : '0%'}</b>
-          </div>
-          <button class="btn btn-primary btn-sm" style="width:100%" onclick="startQuiz('Real Numbers & Polynomials')">Take Diagnostic Test</button>
         </div>
       </div>
     </div>
@@ -1160,18 +964,22 @@ export async function loadRevisionPlan(force: boolean = false): Promise<void> {
   const lang = getLanguage();
   if (revisionPlanState.loading) return;
   if (revisionPlanState.data && revisionPlanState.studentId === studentId && revisionPlanState.language === lang && !force) return;
+  const epoch = studentViewsEpoch;
   revisionPlanState.loading = true;
   revisionPlanState.studentId = studentId;
   revisionPlanState.language = lang;
   try {
     const data = await adaptiveService.getRevisionPlan(studentId, undefined, lang);
+    if (epoch !== studentViewsEpoch) return;
     if (data) {
       revisionPlanState.data = data;
     }
   } catch (err) {
     console.debug('Failed loading revision plan from backend:', err);
   } finally {
-    revisionPlanState.loading = false;
+    if (epoch === studentViewsEpoch) {
+      revisionPlanState.loading = false;
+    }
   }
 }
 
@@ -1306,117 +1114,89 @@ export function studentRevision(): string {
 
 /* ---------- Knowledge Health ---------- */
 export function studentKnowledge(): string {
-  const allTopics = SUBJECTS.flatMap(s => s.topicList);
-  const assessedTopics = allTopics.filter(t => (t.done || 0) > 0 || (t.mastery || 0) > 0);
-  const overallKh = assessedTopics.length > 0 ? Math.round(assessedTopics.reduce((a, b) => a + (b.kh || 0), 0) / assessedTopics.length) : 0;
-  const isZero = assessedTopics.length === 0;
+  const win = typeof window !== 'undefined' ? (window as any) : null;
+  const knFlags: Record<string, boolean> = (win && (win.__eduKnowledgeLoads ||= {})) || {};
+  const refreshKnowledge = () => {
+    if (typeof window !== 'undefined' && window.location.hash.includes('student/knowledge')) {
+      const root = document.getElementById('main');
+      if (root) root.innerHTML = studentKnowledge();
+    }
+  };
+  if (!progressState.data && !progressState.loading && !knFlags.prog) {
+    knFlags.prog = true;
+    loadStudentProgress().then(refreshKnowledge);
+  }
+  if (!revisionPlanState.data && !revisionPlanState.loading && !knFlags.rev) {
+    knFlags.rev = true;
+    loadRevisionPlan().then(refreshKnowledge);
+  }
+  if (!mistakeNotebookState.loading && !mistakeNotebookState.error && !knFlags.mn) {
+    knFlags.mn = true;
+    loadMistakeNotebook().then(refreshKnowledge);
+  }
 
-  const strongTopics = allTopics.filter(t => (t.done || 0) > 0 && (t.kh || 0) >= 75);
-  const attentionTopics = allTopics.filter(t => (t.done || 0) > 0 && (t.kh || 0) >= 45 && (t.kh || 0) < 75);
-  const atRiskTopics = allTopics.filter(t => (t.done || 0) > 0 && (t.kh || 0) < 45);
+  const p = progressState.data;
+  const totalAttempts = p?.overall.total_attempts ?? 0;
+  const isZero = totalAttempts === 0;
+  const accuracy = p?.overall.overall_accuracy ?? 0;
+  const revDue = revisionPlanState.data?.due_today_count ?? 0;
+  const unresolvedMistakes = mistakeNotebookState.summary.unresolved_count;
+  const topics = p?.topics ?? [];
 
   return `
-  <div class="page">
-    ${pageHead('Knowledge Health', 'How stable is your learning?', 'Observed assessment evidence and learning history across your curriculum concepts.')}
+  <div class="page edu-fade-in">
+    ${renderActiveExamBanner()}
+    ${pageHead('Knowledge DNA & Topic Readiness', 'Observed performance & evidence sufficiency', 'Distinguishes observed accuracy, operational mastery estimates, unresolved mistakes, and scientific model readiness.')}
     ${renderConceptPerformanceMapCard()}
 
-    <div class="card mb-6">
-      <div class="card-b" style="padding:24px">
-        <div class="flex gap-5 wrap" style="align-items:center">
-          <div style="text-align:center">${donut(overallKh, 160, 14, isZero ? '#A0AEC0' : '#243B6B')}<div class="small mt-2">${isZero ? 'Unassessed Baseline' : 'Overall Knowledge Health'}</div></div>
-          <div style="flex:1;min-width:280px">
-            <div class="h3 mb-3">${isZero ? 'No topics assessed yet' : `Across 6 subjects and ${assessedTopics.length} active topics`}</div>
-            <div class="kh-bar mb-3" style="height:14px">
-              ${isZero ? `
-                <div class="kh-seg" style="width:100%;background:var(--border-2)"></div>
-              ` : `
-                <div class="kh-seg" style="width:${Math.round((strongTopics.length / assessedTopics.length) * 100)}%;background:var(--green)"></div>
-                <div class="kh-seg" style="width:${Math.round((attentionTopics.length / assessedTopics.length) * 100)}%;background:var(--amber)"></div>
-                <div class="kh-seg" style="width:${Math.round((atRiskTopics.length / assessedTopics.length) * 100)}%;background:var(--coral)"></div>
-              `}
-            </div>
-            <div class="kh-legend">
-              ${isZero ? `
-                <span class="item"><span class="sw" style="background:var(--border-2)"></span>Unassessed <b>100%</b></span>
-              ` : `
-                <span class="item"><span class="sw" style="background:var(--green)"></span>Strong <b>${strongTopics.length}</b></span>
-                <span class="item"><span class="sw" style="background:var(--amber)"></span>Needs revision <b>${attentionTopics.length}</b></span>
-                <span class="item"><span class="sw" style="background:var(--coral)"></span>At risk <b>${atRiskTopics.length}</b></span>
-              `}
-            </div>
-            <p class="tiny mt-4">${icon('bulb', 'ic-xs')} Knowledge Health is calibrated through diagnostic practice and tests.</p>
-          </div>
+    <div class="grid g-4 mb-6">
+      ${statBlock('Observed Accuracy', isZero ? 'Insufficient evidence' : `${accuracy.toFixed(1)}%`, isZero ? '0 submitted attempts' : `${p?.overall.correct_attempts ?? 0}/${totalAttempts} correct`, 'chart', isZero ? 'down' : 'up')}
+      ${statBlock('Evidence Sufficiency', isZero ? 'UNASSESSED' : 'OBSERVED', `${p?.overall.topics_studied ?? 0} of ${p?.overall.total_topics_available ?? 0} topics`, 'book', isZero ? 'down' : 'up')}
+      ${statBlock('Unresolved Mistakes', String(unresolvedMistakes), `${mistakeNotebookState.summary.repeated_count} repeated`, 'edit', unresolvedMistakes === 0 ? 'up' : 'down')}
+      ${statBlock('Revision Status', `${revDue} due`, `${revisionPlanState.data?.upcoming_count ?? 0} upcoming`, 'refresh', revDue === 0 ? 'up' : 'down')}
+    </div>
+
+    <div class="card pad mb-6" role="status" aria-label="Scientific Retention Model Status">
+      <div class="flex-b wrap gap-3">
+        <div>
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Scientific Retention Predictions</div>
+          <h3 class="h4" style="margin:2px 0">Model Status: NOT_READY (MODEL_UNAVAILABLE)</h3>
+          <p class="tiny" style="color:var(--text-2);margin:0">
+            0 authorized longitudinal observations collected. Predicted forgetting probabilities, forgetting dates, and learning rates are withheld until scientific validation completes.
+          </p>
         </div>
+        <span class="status-pill unavailable">NOT_READY</span>
       </div>
     </div>
 
-    ${isZero ? `
-      ${aiInsight('Diagnostic Baseline Ready',
-        `You have not completed any quizzes yet. Complete your first practice set in <b>Mathematics</b> or <b>Science</b> to compute your initial knowledge health and stability curve.`,
-        'Start Diagnostic Practice', `startQuiz('Real Numbers & Polynomials')`)}
-    ` : `
-      ${aiInsight('EduNavika Insight',
-        `Your retention models are active. Spaced revision will trigger automatically when topics approach the forgetting threshold.`,
-        'View revision plan', `navigate('student/revision')`)}
-    `}
-
-    <div class="sec-head mt-6"><div><h2>${icon('grid')} By Subject</h2><p>Knowledge health and trend across your subjects</p></div></div>
-    <div class="grid g-2 mb-6">
-      ${SUBJECTS.map(s => `
-        <div class="card pad">
-          <div class="flex-b mb-3">
-            <div class="flex gap-3">
-              <div class="subj-ic" style="background:${s.bg};color:${s.color};width:40px;height:40px;font-size:12px">${s.code}</div>
-              <div><div class="h4">${s.name}</div><div class="tiny">${s.topics} topics · ${s.done} complete</div></div>
-            </div>
-            <div style="font-size:24px;font-weight:800;font-family:Manrope;color:${s.kh >= 70 ? 'var(--green)' : s.kh >= 55 ? 'var(--amber)' : 'var(--text-3)'}">${s.kh === 0 ? '--' : s.kh + '%'}</div>
-          </div>
-          ${progressBar(s.kh, s.kh >= 70 ? 'green' : s.kh >= 55 ? 'amber' : 'coral')}
-          <div class="flex-b mt-3">
-            <span class="tiny">Mastery ${s.mastery}%</span>
-            ${s.done === 0 ? '<span class="badge grey">Unassessed</span>' : riskBadge(s.risk)}
-          </div>
-        </div>`).join('')}
-    </div>
-
-    <div class="sec-head"><div><h2>${icon('brain')} Topic-level breakdown</h2><p>Subjects ranked by knowledge health</p></div></div>
-    ${isZero ? `
-      <div class="card pad-lg text-center" style="padding:40px 20px;text-align:center;color:var(--text-3)">
-        <div style="font-size:32px;margin-bottom:8px">🎯</div>
-        <h3 class="h3 mb-2">No Topic Scores Yet</h3>
-        <p style="font-size:13px;max-width:440px;margin:0 auto">As you take quizzes, topics will automatically be grouped into Strong, Needs Attention, and At Risk.</p>
-      </div>
-    ` : `
-    <div class="grid g-3">
-      <div class="card">
-        <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:14px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px"></span>Strong (${strongTopics.length})</h3></div>
-        <div class="card-b" style="padding-top:0">
-          <ul style="list-style:none">
-            ${strongTopics.length === 0 ? '<li class="tiny p-3 text-center text-muted">None yet</li>' : strongTopics.map(t => `
-              <li class="flex-b" style="padding:9px 0;border-bottom:1px solid var(--border-2);font-size:13px"><b>${t.name}</b><span style="color:var(--green);font-weight:700">${t.kh}%</span></li>`).join('')}
-          </ul>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:14px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:7px"></span>Needs Attention (${attentionTopics.length})</h3></div>
-        <div class="card-b" style="padding-top:0">
-          <ul style="list-style:none">
-            ${attentionTopics.length === 0 ? '<li class="tiny p-3 text-center text-muted">None yet</li>' : attentionTopics.map(t => `
-              <li class="flex-b" style="padding:9px 0;border-bottom:1px solid var(--border-2);font-size:13px"><b>${t.name}</b><span style="color:var(--amber);font-weight:700">${t.kh}%</span></li>`).join('')}
-          </ul>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:14px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-right:7px"></span>At Risk (${atRiskTopics.length})</h3></div>
-        <div class="card-b" style="padding-top:0">
-          <ul style="list-style:none">
-            ${atRiskTopics.length === 0 ? '<li class="tiny p-3 text-center text-muted">None yet</li>' : atRiskTopics.map(t => `
-              <li class="flex-b" style="padding:9px 0;border-bottom:1px solid var(--border-2);font-size:13px"><b>${t.name}</b><span style="color:var(--coral);font-weight:700">${t.kh}%</span></li>`).join('')}
-          </ul>
-        </div>
-      </div>
-    </div>
-    `}
+    ${
+      isZero
+        ? `<div class="card pad-lg" style="text-align:center;color:var(--text-3)">
+             <h3 class="h3 mb-2">Insufficient Observed Evidence</h3>
+             <p style="font-size:13px;max-width:480px;margin:0 auto 14px auto">
+               No assessment attempts have been recorded yet. Complete an approved chapter practice or assessment to populate your operational mastery breakdown.
+             </p>
+             <button type="button" class="btn btn-primary btn-sm" data-go="student/learning">Explore Approved Chapters</button>
+           </div>`
+        : `<div class="card pad">
+             <h3 class="h4 mb-3">Observed Topic Mastery Estimates</h3>
+             <div style="display:flex;flex-direction:column;gap:10px">
+               ${topics
+                 .filter((t) => t.total_attempts > 0)
+                 .map(
+                   (t) => `
+                 <div class="flex-b" style="padding:8px 0;border-bottom:1px solid var(--border-2)">
+                   <div>
+                     <strong>${t.topic_title}</strong>
+                     <div class="tiny" style="color:var(--text-3)">${t.total_attempts} attempt(s) · Operational level: ${t.mastery_level}</div>
+                   </div>
+                   <span class="badge ${t.accuracy >= 75 ? 'green' : t.accuracy >= 50 ? 'amber' : 'coral'}">${t.accuracy.toFixed(1)}%</span>
+                 </div>`
+                 )
+                 .join('')}
+             </div>
+           </div>`
+    }
   </div>`;
 }
 
@@ -1487,17 +1267,21 @@ export async function loadStudentProgress(force: boolean = false): Promise<void>
   const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
   if (progressState.loading) return;
   if (progressState.data && progressState.studentId === studentId && !force) return;
+  const epoch = studentViewsEpoch;
   progressState.loading = true;
   progressState.studentId = studentId;
   try {
     const data = await adaptiveService.getProgress(studentId);
+    if (epoch !== studentViewsEpoch) return;
     if (data) {
       progressState.data = data;
     }
   } catch (err) {
     console.debug('Failed to load student progress:', err);
   } finally {
-    progressState.loading = false;
+    if (epoch === studentViewsEpoch) {
+      progressState.loading = false;
+    }
   }
 }
 
@@ -1581,7 +1365,7 @@ export function studentAnalytics(): string {
       </div>
 
       <!-- Segmented Bar -->
-      <div style="height:16px;border-radius:8px;overflow:hidden;background:#E2E8F0;display:flex;margin:14px 0 10px 0;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)">
+      <div role="img" aria-label="Mastery distribution: ${masteryDist.mastered} mastered, ${masteryDist.proficient} proficient, ${masteryDist.developing} developing, ${masteryDist.novice} novice, ${masteryDist.unassessed} unassessed topics" style="height:16px;border-radius:8px;overflow:hidden;background:#E2E8F0;display:flex;margin:14px 0 10px 0;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)">
         ${pMastered > 0 ? `<div style="width:${pMastered}%;background:#2E9B68;title:'Mastered: ${masteryDist.mastered}'"></div>` : ''}
         ${pProficient > 0 ? `<div style="width:${pProficient}%;background:#18A6A6;title:'Proficient: ${masteryDist.proficient}'"></div>` : ''}
         ${pDeveloping > 0 ? `<div style="width:${pDeveloping}%;background:#4F46E5;title:'Developing: ${masteryDist.developing}'"></div>` : ''}

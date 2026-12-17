@@ -46,6 +46,34 @@ class Settings(BaseSettings):
         default=2048,
         description="Maximum context window for local on-device SLM inference"
     )
+    EDUNAVIKA_LLM_PROVIDER: str = Field(
+        default=os.getenv("EDUNAVIKA_LLM_PROVIDER", "auto"),
+        description="Local LLM provider selection: auto, ollama, gguf, or deterministic"
+    )
+    EDUNAVIKA_OLLAMA_URL: str = Field(
+        default=os.getenv("EDUNAVIKA_OLLAMA_URL", "http://127.0.0.1:11434"),
+        description="Local Ollama server base URL (loopback only)"
+    )
+    EDUNAVIKA_OLLAMA_MODEL: str = Field(
+        default=os.getenv("EDUNAVIKA_OLLAMA_MODEL", "gemma3:4b"),
+        description="Configured Ollama model tag (e.g. gemma3:4b)"
+    )
+    EDUNAVIKA_OLLAMA_TIMEOUT_SECONDS: float = Field(
+        default=float(os.getenv("EDUNAVIKA_OLLAMA_TIMEOUT_SECONDS", "90")),
+        description="HTTP timeout for local Ollama inference requests"
+    )
+    EDUNAVIKA_OLLAMA_NUM_CTX: int = Field(
+        default=int(os.getenv("EDUNAVIKA_OLLAMA_NUM_CTX", "1024")),
+        description="Context window size for Ollama inference"
+    )
+    EDUNAVIKA_OLLAMA_NUM_PREDICT: int = Field(
+        default=int(os.getenv("EDUNAVIKA_OLLAMA_NUM_PREDICT", "256")),
+        description="Maximum generated tokens for Ollama inference"
+    )
+    EDUNAVIKA_MIN_AVAILABLE_RAM_GB: float = Field(
+        default=float(os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB", "6.0")),
+        description="Conservative minimum available physical RAM (GB) required before loading/invoking Gemma 3 4B"
+    )
     
     model_config = SettingsConfigDict(
         env_file=".env",

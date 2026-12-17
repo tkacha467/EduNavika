@@ -33,15 +33,28 @@ export const conceptMapState: ConceptMapUIState = {
 };
 
 let mapLoadedOnce = false;
+let conceptMapEpoch = 0;
+
+export function resetConceptMapCache(): void {
+  conceptMapEpoch += 1;
+  mapLoadedOnce = false;
+  conceptMapState.loading = false;
+  conceptMapState.error = null;
+  conceptMapState.concepts = [];
+  conceptMapState.recommendations = [];
+  conceptMapState.summary = { total_concepts: 0, assessed_concepts: 0, unassessed_concepts: 0 };
+}
 
 export async function loadConceptPerformanceMap(force = false): Promise<void> {
   if (conceptMapState.loading) return;
   if (mapLoadedOnce && !force && conceptMapState.concepts.length > 0) return;
 
+  const epoch = conceptMapEpoch;
   conceptMapState.loading = true;
   conceptMapState.error = null;
   try {
     const res = await chapterExamService.getConceptPerformanceMap();
+    if (epoch !== conceptMapEpoch) return;
     conceptMapState.summary = res.summary || {
       total_concepts: 0,
       assessed_concepts: 0,
@@ -52,9 +65,12 @@ export async function loadConceptPerformanceMap(force = false): Promise<void> {
     conceptMapState.governanceNote = res.governance_note || conceptMapState.governanceNote;
     mapLoadedOnce = true;
   } catch (err: any) {
+    if (epoch !== conceptMapEpoch) return;
     conceptMapState.error = err?.message || 'Unable to load concept performance map.';
   } finally {
-    conceptMapState.loading = false;
+    if (epoch === conceptMapEpoch) {
+      conceptMapState.loading = false;
+    }
   }
 }
 

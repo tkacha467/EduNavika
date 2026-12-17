@@ -877,9 +877,10 @@ svg{display:block}
   .page{padding:16px 12px 80px}
   .card-h,.card-b,.card-f{padding-left:16px;padding-right:16px}
   .tabs{padding:0 12px}
-  .mobile-bottom-nav{display:flex}
+  .tb-offline-pill,.tb-lang-wrap{display:none !important}
+  .tb-exam-wrap select{max-width:118px;text-overflow:ellipsis}
+  .tb-right{gap:4px}
 }
-
 /* Mobile Bottom Navigation Bar */
 .mobile-bottom-nav{
   display:none;
@@ -896,6 +897,9 @@ svg{display:block}
   justify-content:space-around;
   align-items:center;
   padding:0 8px;
+}
+@media(max-width:640px){
+  .mobile-bottom-nav{display:flex}
 }
 .mobile-nav-item{
   display:flex;
@@ -934,6 +938,41 @@ svg{display:block}
   transform:scale(1.15);
   filter:drop-shadow(0 0 10px rgba(56,189,248,.8));
 }
+
+/* Sprint 6D: Unified Design System, Focus Indicators & Purposeful Motion */
+.app,.content,.page{min-width:0;max-width:100%;overflow-x:clip}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.nav-item:focus-visible,.qa-tile:focus-visible{
+  outline:2px solid var(--indigo);
+  outline-offset:2px;
+}
+
+@keyframes eduFadeInUp{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.edu-fade-in{
+  animation:eduFadeInUp .22s cubic-bezier(.2,.9,.3,1) both;
+}
+
+.nav-hub-card{
+  background:linear-gradient(135deg,#1E293B 0%,#0F172A 100%);
+  color:#F8FAFC;
+  border-radius:var(--r-lg);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:var(--sh-lg);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.nav-hub-card:hover{box-shadow:var(--sh-xl)}
+
+.status-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;
+  font-size:11px;font-weight:700;letter-spacing:.02em;
+}
+.status-pill.ready{background:var(--green-50);color:#146C43}
+.status-pill.pending{background:var(--amber-50);color:#9A5B00}
+.status-pill.unavailable{background:var(--border-2);color:var(--text-2)}
+.status-pill.restricted{background:var(--coral-50);color:#9B2C2C}
 
 /* Accessible animations & reduced motion preference */
 @media (prefers-reduced-motion: reduce){

@@ -2,14 +2,9 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.domain.enums import QuestionStatus
 from backend.app.models import (
     Chapter,
-    CurriculumConcept,
     ExamTopic,
-    LearningContent,
-    MCQQuestion,
-    Question,
     Standard,
     Subject,
     Topic,
@@ -509,52 +504,30 @@ def get_student_curriculum_catalog(
                 .order_by(Chapter.chapter_number.asc())
                 .all()
             )
+            from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
+
             chapters_out = []
             subj_approved_qs = 0
             for ch in chs:
-                t_ids = [t.id for t in db.query(Topic.id).filter(Topic.chapter_id == ch.id).all()]
-                concept_cnt = (
-                    db.query(CurriculumConcept).filter(CurriculumConcept.topic_id.in_(t_ids)).count()
-                    if t_ids
-                    else 0
-                )
-                approved_mcq_cnt = (
-                    db.query(MCQQuestion)
-                    .filter(
-                        MCQQuestion.topic_id.in_(t_ids),
-                        MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
-                    )
-                    .count()
-                    if t_ids
-                    else 0
-                )
-                approved_comp_cnt = (
-                    db.query(Question)
-                    .filter(
-                        Question.topic_id.in_(t_ids),
-                        Question.quarantine_status == "CLEAN",
-                        Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-                    )
-                    .count()
-                    if t_ids
-                    else 0
-                )
-                lc_cnt = (
-                    db.query(LearningContent).filter(LearningContent.topic_id.in_(t_ids)).count()
-                    if t_ids
-                    else 0
-                )
-                total_approved = approved_mcq_cnt + approved_comp_cnt
+                readiness = CurriculumPromotionService.compute_chapter_readiness(db, ch)
+                total_approved = int(readiness["eligible_practice_count"])
                 subj_approved_qs += total_approved
                 chapters_out.append(
                     {
                         "chapter_id": ch.id,
                         "chapter_number": ch.chapter_number,
                         "title": ch.title,
-                        "topic_count": len(t_ids),
-                        "concept_count": concept_cnt,
+                        "topic_count": readiness["topic_count"],
+                        "concept_count": readiness["concept_count"],
                         "approved_question_count": total_approved,
-                        "validated_learning_content_count": lc_cnt,
+                        "validated_learning_content_count": readiness["approved_learning_content_count"],
+                        "eligible_practice_count": total_approved,
+                        "formal_assessment_eligible_count": readiness["formal_assessment_eligible_count"],
+                        "verified_pyq_count": readiness["verified_pyq_count"],
+                        "review_pending_content_count": readiness["review_pending_content_count"],
+                        "quarantined_content_count": readiness["quarantined_content_count"],
+                        "readiness_flags": readiness["readiness_flags"],
+                        "primary_readiness_state": readiness["primary_readiness_state"],
                         "content_publication_status": (
                             "QUESTIONS_AVAILABLE"
                             if total_approved > 0
