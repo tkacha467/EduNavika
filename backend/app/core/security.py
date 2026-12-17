@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from typing import Any, Union, Optional
+from typing import Any, Optional, Sequence, Union
 import bcrypt
 import jwt
 from backend.app.core.config import settings
@@ -256,6 +256,177 @@ def verify_teacher_ownership(
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail=f"Access denied: You are not authorized to {action_description}.",
+    )
+
+
+def verify_institution_membership(
+    current_user: Any,
+    db: Session,
+    institution_id: str,
+    allowed_roles: Optional[Sequence[str]] = None,
+) -> Any:
+    """
+    Tenant isolation guard:
+    - Platform ADMIN is permitted for cross-tenant administration.
+    - Other users must hold an active InstitutionMembership for `institution_id`
+      (and match `allowed_roles` if specified).
+    """
+    from backend.app.models.institutional_models import Institution, InstitutionMembership
+
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() == "ADMIN":
+        return None
+
+    inst = db.query(Institution).filter(Institution.id == institution_id, Institution.is_active == True).first()
+    if not inst:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Institution is inactive or unavailable.",
+        )
+
+    membership = (
+        db.query(InstitutionMembership)
+        .filter(
+            InstitutionMembership.institution_id == institution_id,
+            InstitutionMembership.user_id == current_user.id,
+            InstitutionMembership.is_active == True,
+        )
+        .first()
+    )
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Active institutional membership required for this institution.",
+        )
+    if allowed_roles is not None and membership.institutional_role not in set(allowed_roles):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Insufficient institutional role permissions.",
+        )
+    return membership
+
+
+def verify_institution_admin(
+    current_user: Any,
+    db: Session,
+    institution_id: str,
+) -> Any:
+    """Require platform ADMIN or active INSTITUTION_ADMIN membership for `institution_id`."""
+    return verify_institution_membership(
+        current_user,
+        db,
+        institution_id=institution_id,
+        allowed_roles=("INSTITUTION_ADMIN",),
+    )
+
+
+def verify_teacher_cohort_access(
+    current_user: Any,
+    db: Session,
+    *,
+    student_id: str,
+    subject_id: Optional[str] = None,
+    topic_id: Optional[str] = None,
+    institution_id: Optional[str] = None,
+) -> Any:
+    """
+    Cohort & subject-scoped teacher authorization guard:
+    - Platform ADMIN is permitted.
+    - TEACHER must hold an active InstitutionMembership AND an active TeacherAssignment
+      matching an ACTIVE StudentEnrollment for `student_id` in the same institution
+      (and matching `subject_id` / topic's subject when provided).
+    - Independent students without active institutional enrollment are protected from teacher access.
+    """
+    from backend.app.models.core_models import TeacherProfile
+    from backend.app.models.curriculum_models import Chapter, Topic
+    from backend.app.models.institutional_models import (
+        AcademicYear,
+        ClassSection,
+        Institution,
+        InstitutionMembership,
+        StudentEnrollment,
+        TeacherAssignment,
+    )
+
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() == "ADMIN":
+        return None
+
+    teacher = db.query(TeacherProfile).filter(TeacherProfile.user_id == current_user.id).first()
+    if not teacher:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Teacher profile required.",
+        )
+
+    resolved_subject_id = subject_id
+    if resolved_subject_id is None and topic_id is not None:
+        topic = db.query(Topic).filter(Topic.id == topic_id).first()
+        if topic:
+            ch = db.query(Chapter).filter(Chapter.id == topic.chapter_id).first()
+            if ch:
+                resolved_subject_id = ch.subject_id
+
+    enr_query = db.query(StudentEnrollment).filter(
+        StudentEnrollment.student_id == student_id,
+        StudentEnrollment.status == "ACTIVE",
+    )
+    if institution_id:
+        enr_query = enr_query.filter(StudentEnrollment.institution_id == institution_id)
+    enrollments = enr_query.all()
+    if not enrollments:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Student has no active cohort enrollment.",
+        )
+
+    for enr in enrollments:
+        inst_ok = (
+            db.query(Institution.id)
+            .filter(Institution.id == enr.institution_id, Institution.is_active == True)
+            .first()
+        )
+        sec_ok = (
+            db.query(ClassSection.id)
+            .join(AcademicYear, AcademicYear.id == ClassSection.academic_year_id)
+            .filter(
+                ClassSection.id == enr.section_id,
+                ClassSection.institution_id == enr.institution_id,
+                ClassSection.is_active == True,
+                AcademicYear.is_active == True,
+            )
+            .first()
+        )
+        if not inst_ok or not sec_ok:
+            continue
+
+        membership = (
+            db.query(InstitutionMembership)
+            .filter(
+                InstitutionMembership.institution_id == enr.institution_id,
+                InstitutionMembership.user_id == current_user.id,
+                InstitutionMembership.is_active == True,
+            )
+            .first()
+        )
+        if not membership:
+            continue
+
+        assign_q = db.query(TeacherAssignment).filter(
+            TeacherAssignment.institution_id == enr.institution_id,
+            TeacherAssignment.teacher_id == teacher.id,
+            TeacherAssignment.section_id == enr.section_id,
+            TeacherAssignment.is_active == True,
+        )
+        if resolved_subject_id is not None:
+            assign_q = assign_q.filter(TeacherAssignment.subject_id == resolved_subject_id)
+        assignment = assign_q.first()
+        if assignment:
+            return assignment
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied: Teacher is not assigned to this student's active section or subject.",
     )
 
 

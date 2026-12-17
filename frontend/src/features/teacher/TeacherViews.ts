@@ -6,268 +6,606 @@ import {
   statBlock,
   progressBar,
   statusBadge,
-  aiInsight,
   pageHead,
   closeOverlay,
-  openDrawer,
   toast,
 } from '../../components/common';
 import { getCurrentUser } from '../../services/authService';
-import { CLASS_WEAK_TOPICS } from '../student/studentData';
 import {
-  TEACHER_CLASSES,
-  TEACHER_STUDENTS,
-  CLASS_FORGETTING,
   TEACHER_ASSESSMENTS,
   TEACHER_CONTENT,
 } from './teacherData';
+import {
+  teacherDashboardState,
+  loadTeacherCohorts,
+  loadSelectedCohortData,
+  loadTeacherStudentDrilldown,
+  createCohortIntervention,
+  cancelCohortIntervention,
+  TeacherCohortItem,
+} from '../../services/teacherService';
 
 declare const window: any;
+
+function esc(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function uniqueInstitutions(cohorts: TeacherCohortItem[]): Array<{ id: string; name: string }> {
+  const seen = new Map<string, string>();
+  for (const c of cohorts) {
+    if (!seen.has(c.institution_id)) seen.set(c.institution_id, c.institution_name);
+  }
+  return Array.from(seen.entries()).map(([id, name]) => ({ id, name }));
+}
+
+function sectionsForInstitution(
+  cohorts: TeacherCohortItem[],
+  institutionId: string
+): Array<{ id: string; label: string }> {
+  const seen = new Map<string, string>();
+  for (const c of cohorts) {
+    if (c.institution_id === institutionId && !seen.has(c.section_id)) {
+      seen.set(
+        c.section_id,
+        `Grade ${c.grade_number} · ${c.section_name} (${c.academic_year_label})`
+      );
+    }
+  }
+  return Array.from(seen.entries()).map(([id, label]) => ({ id, label }));
+}
+
+function subjectsForSection(
+  cohorts: TeacherCohortItem[],
+  institutionId: string,
+  sectionId: string
+): Array<{ id: string; name: string; enrolled: number }> {
+  const seen = new Map<string, { name: string; enrolled: number }>();
+  for (const c of cohorts) {
+    if (c.institution_id === institutionId && c.section_id === sectionId && !seen.has(c.subject_id)) {
+      seen.set(c.subject_id, { name: c.subject_name, enrolled: c.active_enrolled_students });
+    }
+  }
+  return Array.from(seen.entries()).map(([id, v]) => ({ id, name: v.name, enrolled: v.enrolled }));
+}
+
+function renderCohortSelectorBar(): string {
+  const { cohorts, selectedInstitutionId, selectedSectionId, selectedSubjectId } = teacherDashboardState;
+  const insts = uniqueInstitutions(cohorts);
+  const secs = sectionsForInstitution(cohorts, selectedInstitutionId);
+  const subjs = subjectsForSection(cohorts, selectedInstitutionId, selectedSectionId);
+
+  return `
+    <div class="card pad-sm mb-6" data-testid="td-selector-bar">
+      <div class="flex wrap gap-3" style="align-items:flex-end;justify-content:space-between">
+        <div class="flex wrap gap-3" style="flex:1;min-width:240px">
+          <label style="display:flex;flex-direction:column;gap:4px;min-width:170px;flex:1">
+            <span class="tiny">Institution</span>
+            <select id="td-inst-select" class="input" aria-label="Select institution">
+              ${insts
+                .map(
+                  (i) =>
+                    `<option value="${esc(i.id)}" ${i.id === selectedInstitutionId ? 'selected' : ''}>${esc(i.name)}</option>`
+                )
+                .join('')}
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;min-width:170px;flex:1">
+            <span class="tiny">Class &amp; Section</span>
+            <select id="td-sec-select" class="input" aria-label="Select class and section">
+              ${secs
+                .map(
+                  (s) =>
+                    `<option value="${esc(s.id)}" ${s.id === selectedSectionId ? 'selected' : ''}>${esc(s.label)}</option>`
+                )
+                .join('')}
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;min-width:150px;flex:1">
+            <span class="tiny">Subject</span>
+            <select id="td-subj-select" class="input" aria-label="Select subject">
+              ${subjs
+                .map(
+                  (sb) =>
+                    `<option value="${esc(sb.id)}" ${sb.id === selectedSubjectId ? 'selected' : ''}>${esc(sb.name)} (${sb.enrolled})</option>`
+                )
+                .join('')}
+            </select>
+          </label>
+        </div>
+        <div class="flex wrap gap-2">
+          <button id="td-refresh-btn" class="btn btn-sm" type="button">${icon('refresh')} Refresh</button>
+          <button id="td-review-link" class="btn btn-sm btn-primary" type="button">${icon('check')} Question Review</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderEpistemicNotice(
+  mlStatus = 'NOT_READY',
+  authorizedObs = 0
+): string {
+  return `
+    <div class="card pad-sm mt-6" data-testid="td-epistemic-notice" style="border-left:3px solid var(--indigo)">
+      <div class="flex wrap gap-3" style="justify-content:space-between;align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <div class="flex wrap gap-2 mb-2">
+            <span class="badge indigo">OBSERVED_EVIDENCE</span>
+            <span class="badge teal">DETERMINISTIC_INDICATORS</span>
+            <span class="badge amber">SCIENTIFIC_ML_PREDICTIONS: ${esc(mlStatus)}</span>
+          </div>
+          <p class="small" style="margin:0;color:var(--text-2)">
+            Classroom accuracy, participation, unresolved mistakes, and revision counts reflect observed enrollment-scoped evidence only.
+            Intervention suggestions are rule-based deterministic indicators.
+            Scientific forgetting predictions remain <b>${esc(mlStatus)}</b> (${authorizedObs} authorized longitudinal observations; no forgetting probabilities are fabricated).
+          </p>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderDrilldownPanel(): string {
+  const { selectedStudentId, loadingDrilldown, drilldown } = teacherDashboardState;
+  if (!selectedStudentId) {
+    return `
+      <div class="card pad-sm mb-6" id="td-drilldown-panel">
+        <div class="flex-b">
+          <div>
+            <h3 class="h4" style="margin:0">Student intelligence drill-down</h3>
+            <div class="small muted">Select any student in the cohort directory to inspect enrollment-scoped observed evidence and deterministic indicators.</div>
+          </div>
+        </div>
+      </div>`;
+  }
+  if (loadingDrilldown) {
+    return `
+      <div class="card pad-sm mb-6" id="td-drilldown-panel">
+        <div class="small muted">Loading student intelligence…</div>
+      </div>`;
+  }
+  if (!drilldown) return '';
+
+  const oe = drilldown.observed_evidence;
+  const di = drilldown.deterministic_indicators;
+  const ml = drilldown.scientific_ml_predictions;
+  const navAction = di.learning_navigator_primary_action || {};
+
+  return `
+    <div class="card mb-6" id="td-drilldown-panel" data-testid="td-drilldown-panel">
+      <div class="card-h">
+        <div>
+          <h3>Student Drill-Down · ${esc(drilldown.roll_number || drilldown.student_id)}</h3>
+          <div class="sub">Enrollment-scoped window: ${esc(drilldown.reporting_period_start.slice(0, 10))} to ${esc(drilldown.reporting_period_end.slice(0, 10))}</div>
+        </div>
+        <div class="right">
+          <button id="td-close-drilldown" class="btn btn-sm" type="button">${icon('x')} Close</button>
+        </div>
+      </div>
+      <div class="card-b">
+        <div class="flex wrap gap-2 mb-4">
+          <span class="badge indigo">OBSERVED_EVIDENCE</span>
+          <span class="badge grey">Sufficiency: ${esc(oe.evidence_sufficiency)}</span>
+        </div>
+        <div class="grid g-4 mb-4">
+          ${statBlock('Attempts', `${oe.attempt_count}`, `${oe.correct_count} correct`, 'clipboard')}
+          ${statBlock('Observed accuracy', oe.observed_accuracy_pct !== null ? `${oe.observed_accuracy_pct}%` : 'N/A', oe.attempt_count > 0 ? 'Enrollment window' : 'Unassessed', 'chart')}
+          ${statBlock('Unresolved mistakes', `${oe.unresolved_mistakes}`, 'Verified mistake bank', 'alert')}
+          ${statBlock('Due revisions', `${oe.due_revisions}`, 'Subject-scoped', 'refresh')}
+        </div>
+        ${oe.mistake_resolution_note ? `<p class="tiny muted mb-3">${esc(oe.mistake_resolution_note)}</p>` : ''}
+        <div class="grid g-2">
+          <div class="card pad-sm">
+            <div class="flex wrap gap-2 mb-2">
+              <span class="badge teal">DETERMINISTIC_INDICATORS</span>
+            </div>
+            <div class="h4 mb-1">Learning Navigator primary action</div>
+            <div class="small"><b>${esc(navAction.action_type || 'NONE')}</b> — ${esc(navAction.reason || di.governance_note || 'No deterministic recommendation available')}</div>
+          </div>
+          <div class="card pad-sm">
+            <div class="flex wrap gap-2 mb-2">
+              <span class="badge amber">SCIENTIFIC_ML_PREDICTIONS</span>
+            </div>
+            <div class="h4 mb-1">Model status: ${esc(ml.model_status)}</div>
+            <div class="small muted">Authorized longitudinal observations: ${ml.authorized_longitudinal_observations}. Forgetting probabilities available: ${ml.forgetting_probabilities_available ? 'Yes' : 'No'}.</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderInterventionsSection(): string {
+  const {
+    analytics,
+    studentsPage,
+    interventionsData,
+    loadingInterventions,
+    creatingIntervention,
+    interventionFeedback,
+    selectedStudentId,
+  } = teacherDashboardState;
+  const students = studentsPage?.students || [];
+  const concepts = analytics?.concept_performance || [];
+  const items = interventionsData?.interventions || [];
+  const summary = interventionsData?.summary || {
+    total: 0,
+    assigned: 0,
+    in_progress: 0,
+    completed: 0,
+    overdue: 0,
+    cancelled: 0,
+  };
+
+  return `
+    <div class="card mb-6" id="td-interventions-section" data-testid="td-interventions-section">
+      <div class="card-h">
+        <div>
+          <h3>Teaching Interventions &amp; Assessment Assignments</h3>
+          <div class="sub">Assign approved practice, mistake remediation, revisions, or chapter assessments</div>
+        </div>
+        <div class="right flex wrap gap-2">
+          <span class="badge indigo">Assigned: ${summary.assigned ?? 0}</span>
+          <span class="badge teal">In Progress: ${summary.in_progress ?? 0}</span>
+          <span class="badge green">Completed: ${summary.completed ?? 0}</span>
+          <span class="badge coral">Overdue: ${summary.overdue ?? 0}</span>
+        </div>
+      </div>
+      <div class="card-b">
+        ${interventionFeedback ? `
+          <div class="card pad-sm mb-4" style="border-left:3px solid ${interventionFeedback.kind === 'good' ? 'var(--green)' : 'var(--coral)'}">
+            <div class="small">${esc(interventionFeedback.text)}</div>
+          </div>
+        ` : ''}
+
+        <div class="card pad-sm mb-4" id="td-intervention-form">
+          <div class="h4 mb-3">Create New Assignment</div>
+          <div class="grid g-4 mb-3">
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span class="tiny">Scope</span>
+              <select id="td-int-scope" class="input" aria-label="Assignment scope">
+                <option value="INDIVIDUAL">Individual Student</option>
+                <option value="CLASSROOM">Entire Classroom</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span class="tiny">Student (for Individual)</span>
+              <select id="td-int-student" class="input" aria-label="Target student">
+                ${students.length === 0 ? `<option value="">No enrolled students</option>` : students.map((s) =>
+                  `<option value="${esc(s.student_id)}" ${s.student_id === selectedStudentId ? 'selected' : ''}>${esc(s.roll_number || s.student_id)}</option>`
+                ).join('')}
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span class="tiny">Intervention Type</span>
+              <select id="td-int-kind" class="input" aria-label="Intervention type">
+                <option value="TARGETED_PRACTICE">Targeted Concept Practice</option>
+                <option value="MISTAKE_REMEDIATION">Mistake Remediation</option>
+                <option value="REVISION_ASSIGNMENT">Revision Assignment</option>
+                <option value="CHAPTER_ASSESSMENT">Approved Chapter Assessment</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span class="tiny">Due Date</span>
+              <input id="td-int-due" type="date" class="input" aria-label="Due date" />
+            </label>
+          </div>
+          <div class="grid g-2 mb-3">
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span class="tiny">Target Topic</span>
+              ${concepts.length > 0 ? `
+                <select id="td-int-topic" class="input" aria-label="Target topic">
+                  ${concepts.map((c) => `<option value="${esc(c.topic_id)}" data-chapter-id="${esc(c.chapter_id)}">${esc(c.topic_title)}</option>`).join('')}
+                </select>
+              ` : `
+                <input id="td-int-topic" type="text" class="input" placeholder="Enter Topic ID (from curriculum)" aria-label="Target topic ID" />
+              `}
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span class="tiny">Pedagogical Reason</span>
+              <input id="td-int-reason" type="text" class="input" placeholder="e.g. Address observed mistakes in balancing equations" aria-label="Intervention reason" />
+            </label>
+          </div>
+          <button id="td-int-submit" class="btn btn-primary btn-sm" type="button" ${creatingIntervention || students.length === 0 ? 'disabled' : ''}>
+            ${creatingIntervention ? 'Assigning…' : 'Assign Intervention'}
+          </button>
+        </div>
+
+        ${loadingInterventions && !interventionsData ? `
+          <div class="small muted">Loading assigned interventions…</div>
+        ` : items.length === 0 ? `
+          <div class="small muted" style="text-align:center;padding:20px">No interventions assigned in this cohort yet.</div>
+        ` : `
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr><th>Student</th><th>Type</th><th>Scope</th><th>Topic / Chapter</th><th>Reason</th><th>Due</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                ${items.map((it) => {
+                  const stColor = it.status === 'COMPLETED' ? 'green' : it.status === 'OVERDUE' ? 'coral' : it.status === 'IN_PROGRESS' ? 'teal' : it.status === 'CANCELLED' ? 'grey' : 'indigo';
+                  const canCancel = it.status === 'ASSIGNED' || it.status === 'IN_PROGRESS' || it.status === 'OVERDUE';
+                  return `
+                    <tr>
+                      <td class="nm">${esc(it.roll_number || it.student_id)}</td>
+                      <td><span class="badge grey">${esc(it.intervention_kind)}</span></td>
+                      <td>${esc(it.assignment_scope)}</td>
+                      <td>${esc(it.topic_title || it.topic_id)}${it.chapter_title ? `<div class="tiny muted">${esc(it.chapter_title)}</div>` : ''}</td>
+                      <td class="small">${esc(it.reason || '')}</td>
+                      <td class="tiny">${it.due_at ? esc(it.due_at.slice(0, 10)) : '—'}</td>
+                      <td><span class="badge ${stColor}">${esc(it.status)}</span></td>
+                      <td class="right">
+                        ${canCancel ? `<button class="btn btn-sm" type="button" data-td-cancel-intervention="${esc(it.id)}">Cancel</button>` : '—'}
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    </div>`;
+}
 
 /* ---------- Teacher Dashboard ---------- */
 export function teacherDashboard(): string {
   const user = getCurrentUser();
-  const students = TEACHER_STUDENTS;
-  const classes = TEACHER_CLASSES;
-  const forgetting = CLASS_FORGETTING;
-  const totalStudents = students.length;
-  const atRiskStudents = students.filter(s => s.status === 'risk');
-  const classAvg = totalStudents > 0 ? Math.round(students.reduce((a, b) => a + b.avg, 0) / totalStudents) : null;
+  const {
+    cohortsLoaded,
+    loadingCohorts,
+    loadingAnalytics,
+    loadingStudents,
+    error,
+    cohorts,
+    analytics,
+    studentsPage,
+    limit,
+    offset,
+  } = teacherDashboardState;
+
+  if (loadingCohorts && !cohortsLoaded) {
+    return `
+      <div class="page">
+        <div class="card pad-lg" style="text-align:center;padding:48px 24px">
+          <div class="h3 mb-2">Loading institutional cohorts…</div>
+          <div class="small muted">Fetching your verified institution, section, and subject assignments.</div>
+        </div>
+      </div>`;
+  }
+
+  if (error) {
+    return `
+      <div class="page">
+        <div class="card pad-lg" style="border-left:4px solid var(--coral)">
+          <div class="h3 mb-2">Unable to load live teacher intelligence</div>
+          <p class="small muted mb-4">${esc(error)}</p>
+          <button id="td-retry-btn" class="btn btn-primary btn-sm" type="button">${icon('refresh')} Retry</button>
+        </div>
+      </div>`;
+  }
+
+  if (cohortsLoaded && cohorts.length === 0) {
+    return `
+      <div class="page">
+        <div class="welcome mb-6">
+          <div class="welcome-c">
+            <div class="welcome-l">
+              <div class="hi">Welcome, ${esc(user.name || 'Faculty Reviewer')}</div>
+              <h1>Faculty &amp; Reviewer Workspace</h1>
+              <p>You have 0 active institutional cohort assignments. Classroom analytics appear here once an institution administrator assigns a class section and subject.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card pad-lg" style="text-align:center;padding:40px 24px">
+          <div class="h3 mb-2">No assigned cohorts yet</div>
+          <p class="small muted mb-4">You can still review pending academic questions and PYQ diagrams while awaiting cohort assignment.</p>
+          <button id="td-review-link" class="btn btn-primary" type="button">${icon('check')} Open Question Review</button>
+        </div>
+        ${renderEpistemicNotice('NOT_READY', 0)}
+      </div>`;
+  }
+
+  const accDisplay = analytics?.observed_accuracy_pct !== null && analytics?.observed_accuracy_pct !== undefined
+    ? `${analytics.observed_accuracy_pct}%`
+    : 'N/A';
+  const partDisplay = analytics?.assessment_participation_pct !== null && analytics?.assessment_participation_pct !== undefined
+    ? `${analytics.assessment_participation_pct}%`
+    : 'N/A';
+  const concepts = analytics?.concept_performance || [];
+  const misconceptions = analytics?.common_misconceptions || [];
+  const interventions = analytics?.intervention_recommendations || [];
+  const students = studentsPage?.students || [];
+  const totalStudents = studentsPage?.total_count ?? analytics?.total_active_enrolled ?? 0;
+  const mlInfo = analytics?.epistemic_contract?.scientific_ml_predictions;
 
   return `
-  <div class="page with-rail">
-    <div class="welcome">
+  <div class="page">
+    <div class="welcome mb-6">
       <div class="welcome-c">
         <div class="welcome-l">
-          <div class="hi">Good morning, ${user.name || 'Faculty Reviewer'}</div>
-          <h1>${totalStudents === 0 ? "Faculty & Reviewer Workspace" : "Here's what your classes need today."}</h1>
-          <p>${totalStudents === 0 ? "Teacher cohort rosters and live class analytics are under development (0 assigned cohorts in current schema). Use Question Review to verify PYQ answers and diagrams." : `${atRiskStudents.length} students need attention, ${forgetting.length} high-priority forgetting events detected.`}</p>
-        </div>
-        <div class="welcome-r">
-          <div class="wstat"><div class="l">Classes</div><div class="v">${classes.length}<small>· ${totalStudents} students</small></div><div class="d">Grade 10 · Science</div></div>
-          <div class="wstat"><div class="l">Class avg</div><div class="v">${classAvg !== null ? classAvg : '--'}<small>${classAvg !== null ? '%' : ''}</small></div><div class="d">${classAvg !== null ? 'Current average' : 'No exam data'}</div></div>
-          <div class="wstat"><div class="l">At risk</div><div class="v">${atRiskStudents.length}<small>students</small></div><div class="d">${atRiskStudents.length > 0 ? 'Requires intervention' : 'None flagged'}</div></div>
-          <div class="wstat"><div class="l">Events</div><div class="v">${forgetting.length}<small>detected</small></div><div class="d">Forgetting alerts</div></div>
+          <div class="hi">Faculty Intelligence · ${esc(user.name || 'Teacher')}</div>
+          <h1>Live Classroom &amp; Cohort Intelligence</h1>
+          <p>${analytics ? `${analytics.assessed_students} of ${analytics.total_active_enrolled} enrolled students assessed · Evidence: ${esc(analytics.evidence_sufficiency)}` : 'Select an assigned cohort to view observed classroom evidence.'}</p>
         </div>
       </div>
     </div>
+
+    ${renderCohortSelectorBar()}
+
+    ${(loadingAnalytics || loadingStudents) && !analytics ? `
+      <div class="card pad-lg mb-6" style="text-align:center">
+        <div class="small muted">Loading cohort analytics and student roster…</div>
+      </div>
+    ` : ''}
 
     <div class="grid g-4 mb-6">
-      ${statBlock('Total students', `${totalStudents}`, 'Across all sections', 'users')}
-      ${statBlock('Class average', classAvg !== null ? `${classAvg}%` : '--', classAvg !== null ? 'Live performance' : 'No tests taken', 'chart', 'up')}
-      ${statBlock('Assessment completion', totalStudents > 0 ? '0%' : '--', 'Across published exams', 'check', 'up')}
-      ${statBlock('Revision compliance', totalStudents > 0 ? '0%' : '--', 'Students completing revision', 'refresh')}
-    </div>
-
-    <div class="grid g-3-1 mb-6">
-      <div class="card">
-        <div class="card-h"><div><h3>Students needing attention</h3><div class="sub">Based on knowledge health, trend and forgetting events</div></div><div class="right"><button class="btn btn-sm" data-go="teacher/students">All students</button></div></div>
-        <table class="tbl">
-          <thead><tr><th>Student</th><th>Avg</th><th>Trend</th><th>Weak topic</th><th>Events</th><th></th></tr></thead>
-          <tbody>
-            ${atRiskStudents.length === 0 ? `
-              <tr>
-                <td colspan="6" style="text-align:center;padding:36px;color:var(--text-3)">
-                  No students currently requiring intervention.
-                </td>
-              </tr>
-            ` : atRiskStudents.map(s => `
-              <tr>
-                <td><div class="flex gap-2"><div class="av sm av-i1">${s.initials}</div><span class="nm">${s.name}</span></div></td>
-                <td><b>${s.avg}%</b></td>
-                <td class="${s.trend >= 0 ? '' : 'coral'}" style="font-weight:700;color:${s.trend >= 0 ? 'var(--green)' : 'var(--coral)'}">${s.trend >= 0 ? '+' : ''}${s.trend}%</td>
-                <td class="muted">${s.weak}</td>
-                <td>${s.events ? `<span class="badge ${s.events > 1 ? 'coral' : 'amber'}">${s.events}</span>` : '—'}</td>
-                <td class="right"><button class="btn btn-sm" onclick="openStudent('${s.id}')">Review</button></td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="flex-c">
-        ${aiInsight('Curriculum Ready', 'All 6 GSEB Standard 10 subjects are active and ready for classroom assessment generation.', 'Create MCQ exam', 'openBuilder()')}
-        ${aiInsight('Assessment Builder', 'Create custom question sets grounded in textbook syllabus with validation safeguards.', 'Generate exam', 'openBuilder()')}
-      </div>
+      ${statBlock('Active enrolled', `${analytics?.total_active_enrolled ?? 0}`, `${analytics?.unassessed_students ?? 0} unassessed`, 'users')}
+      ${statBlock('Observed accuracy', accDisplay, analytics ? `Evidence: ${analytics.evidence_sufficiency}` : 'Awaiting cohort', 'chart', 'up')}
+      ${statBlock('Participation', partDisplay, analytics ? `${analytics.assessed_students}/${analytics.total_active_enrolled} assessed` : '--', 'check', 'up')}
+      ${statBlock('Unresolved mistakes', `${analytics?.unresolved_mistake_count ?? 0}`, `Due revisions: ${analytics?.revision_summary?.due_count ?? 0}`, 'alert')}
     </div>
 
     <div class="grid g-2 mb-6">
       <div class="card">
-        <div class="card-h"><h3>Topics showing decline</h3><div class="right"><span class="badge grey">Class-wide</span></div></div>
-        <div class="card-b">
-          ${CLASS_WEAK_TOPICS.length === 0 ? `
-            <div style="text-align:center;padding:36px;color:var(--text-3)">
-              No topics currently showing mastery decline.
-            </div>
-          ` : CLASS_WEAK_TOPICS.map(t => `
-            <div style="padding:12px 0;border-bottom:1px solid var(--border-2)">
-              <div class="flex-b mb-2">
-                <div><div style="font-size:13.5px;font-weight:600">${t.topic}</div><div class="tiny">${t.subject} · ${t.students} students</div></div>
-                <span class="badge ${t.severity === 'high' ? 'coral' : 'amber'}">${t.trend}%</span>
-              </div>
-              <div class="flex gap-2">${progressBar(t.mastery, t.mastery >= 70 ? 'green' : t.mastery >= 55 ? 'amber' : 'coral')}<b style="font-size:12px">${t.mastery}%</b></div>
-            </div>`).join('')}
+        <div class="card-h">
+          <div><h3>Concept performance</h3><div class="sub">Observed accuracy by curriculum topic</div></div>
+          <span class="badge indigo">OBSERVED_EVIDENCE</span>
+        </div>
+        <div class="card-b" role="region" aria-label="Concept performance chart">
+          ${concepts.length === 0 ? `
+            <div class="small muted" style="text-align:center;padding:28px">No topic attempts recorded in this enrollment window yet.</div>
+          ` : concepts.map((c) => {
+            const pct = c.observed_accuracy_pct ?? 0;
+            const color = c.observed_accuracy_pct === null ? 'grey' : pct >= 70 ? 'green' : pct >= 50 ? 'amber' : 'coral';
+            return `
+              <div style="padding:10px 0;border-bottom:1px solid var(--border-2)">
+                <div class="flex-b mb-1">
+                  <span style="font-size:13px;font-weight:600">${esc(c.topic_title)}</span>
+                  <span class="tiny">${c.observed_accuracy_pct !== null ? `${c.observed_accuracy_pct}%` : 'N/A'} (${c.correct_count}/${c.attempted_count})</span>
+                </div>
+                ${progressBar(pct, color)}
+              </div>`;
+          }).join('')}
         </div>
       </div>
+
       <div class="card">
-        <div class="card-h"><h3>Forgetting events</h3><div class="right"><span class="badge ${forgetting.length > 0 ? 'coral' : 'grey'}">${forgetting.length} detected</span></div></div>
+        <div class="card-h">
+          <div><h3>Observed misconceptions &amp; revisions</h3><div class="sub">Repeated incorrect items and revision status</div></div>
+          <span class="badge grey">${analytics?.revision_summary?.completed_count ?? 0} completed revisions</span>
+        </div>
         <div class="card-b">
-          ${forgetting.length === 0 ? `
-            <div style="text-align:center;padding:36px;color:var(--text-3)">
-              No forgetting alerts detected across your classes.
-            </div>
-          ` : forgetting.map(f => `
-            <div style="padding:12px 0;border-bottom:1px solid var(--border-2)">
-              <div class="flex-b mb-2">
-                <div><b style="font-size:13.5px">${f.student}</b><div class="tiny">${f.topic}</div></div>
-                <span class="badge ${f.severity === 'high' ? 'coral' : 'amber'}">${f.gap}</span>
+          ${misconceptions.length === 0 ? `
+            <div class="small muted" style="text-align:center;padding:28px">No recurring misconceptions observed yet.</div>
+          ` : misconceptions.map((m) => `
+            <div class="flex-b" style="padding:10px 0;border-bottom:1px solid var(--border-2)">
+              <div>
+                <div style="font-size:13px;font-weight:600">${esc(m.topic_title)}</div>
+                <div class="tiny muted">Question ${esc(m.question_id)}</div>
               </div>
-              <div class="flex-b" style="font-size:11.5px;color:var(--text-3)">
-                <span>KH dropped to <b style="color:var(--coral)">${f.kh}%</b></span>
-                <button class="btn btn-sm" onclick="toast('Revision recommended','to ${f.student}','good')">Recommend</button>
-              </div>
+              <span class="badge coral">${m.incorrect_count} wrong · ${m.affected_students} students</span>
             </div>`).join('')}
         </div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-h"><h3>Class performance overview</h3><div class="right"><button class="btn btn-sm" data-go="teacher/analytics">Full analytics</button></div></div>
+    <div class="card mb-6">
+      <div class="card-h">
+        <div><h3>Evidence-based intervention recommendations</h3><div class="sub">Read-only deterministic indicators from observed cohort evidence</div></div>
+        <span class="badge teal">DETERMINISTIC_INDICATORS</span>
+      </div>
       <div class="card-b">
+        ${interventions.length === 0 ? `
+          <div class="small muted" style="text-align:center;padding:24px">No cohort-level interventions triggered for the current evidence window.</div>
+        ` : interventions.map((rec) => `
+          <div class="flex-b" style="padding:10px 0;border-bottom:1px solid var(--border-2)">
+            <div>
+              <div style="font-size:13px;font-weight:600">${esc(rec.title || rec.type || 'Recommended action')}</div>
+              <div class="tiny muted">${esc(rec.rationale || rec.description || '')}</div>
+            </div>
+            <span class="badge amber">${esc(rec.priority || 'INFO')}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card mb-6">
+      <div class="card-h">
+        <div><h3>Student intelligence directory</h3><div class="sub">Showing ${students.length} of ${totalStudents} enrolled students</div></div>
+        <div class="right flex gap-2">
+          <button id="td-prev-page" class="btn btn-sm" type="button" ${offset <= 0 ? 'disabled' : ''}>Prev</button>
+          <button id="td-next-page" class="btn btn-sm" type="button" ${offset + limit >= totalStudents ? 'disabled' : ''}>Next</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
         <table class="tbl">
-          <thead><tr><th>Class</th><th>Students</th><th>Subject</th><th>Average</th><th>Trend</th><th>At risk</th><th>Knowledge Health</th><th></th></tr></thead>
+          <thead>
+            <tr><th>Student / Roll</th><th>Status</th><th>Attempts</th><th>Observed accuracy</th><th>Unresolved mistakes</th><th>Due revisions</th><th>Evidence</th><th></th></tr>
+          </thead>
           <tbody>
-            ${classes.length === 0 ? `
+            ${students.length === 0 ? `
+              <tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-3)">No enrolled students in this section.</td></tr>
+            ` : students.map((s) => `
               <tr>
-                <td colspan="8" style="text-align:center;padding:36px;color:var(--text-3)">
-                  No classes enrolled yet.
-                </td>
-              </tr>
-            ` : classes.map(c => `
-              <tr>
-                <td class="nm">${c.name}</td>
-                <td>${c.students}</td>
-                <td class="muted">${c.subject}</td>
-                <td><b>${c.avg}%</b></td>
-                <td style="color:var(--green);font-weight:700">+${c.trend}%</td>
-                <td><span class="badge ${c.atRisk > 5 ? 'coral' : c.atRisk > 2 ? 'amber' : 'green'}">${c.atRisk}</span></td>
-                <td style="width:160px"><div class="flex gap-2">${progressBar(c.kh, c.kh >= 70 ? 'green' : c.kh >= 55 ? 'amber' : 'coral')}<b style="font-size:12px">${c.kh}%</b></div></td>
-                <td class="right"><button class="btn btn-sm" onclick="navigate('teacher/classes')">Open</button></td>
+                <td class="nm">${esc(s.roll_number || s.student_id)}</td>
+                <td>${s.assessed ? '<span class="badge green dot">Assessed</span>' : '<span class="badge grey dot">Unassessed</span>'}</td>
+                <td>${s.attempt_count}</td>
+                <td><b>${s.observed_accuracy_pct !== null ? `${s.observed_accuracy_pct}%` : 'N/A'}</b></td>
+                <td>${s.unresolved_mistakes}</td>
+                <td>${s.due_revisions}</td>
+                <td><span class="badge grey">${esc(s.evidence_sufficiency)}</span></td>
+                <td class="right"><button class="btn btn-sm" type="button" data-td-inspect-student="${esc(s.student_id)}">Inspect</button></td>
               </tr>`).join('')}
           </tbody>
         </table>
       </div>
     </div>
-  </div>
 
-  <aside class="rail">
-    <div class="rail-inner">
-      <div class="ai-card">
-        <div class="ai-head"><div class="ai-mark">${icon('sparkles')}</div><b>EduNavika AI</b></div>
-        <div class="ai-body">Teacher workspace active. Use the Assessment Builder to generate fresh, syllabus-grounded exams for your classes.</div>
-        <div class="ai-actions"><button class="btn btn-sm btn-teal" onclick="openBuilder()">Create exam</button></div>
-      </div>
-
-      <div class="card">
-        <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:13.5px">Quick Actions</h3></div>
-        <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px">
-          <button class="qa-tile" onclick="openBuilder()"><div class="qi">${icon('plus')}</div><div><b>Create MCQ exam</b><span>Real-time generation</span></div></button>
-          <button class="qa-tile" onclick="navigate('teacher/students')"><div class="qi" style="background:var(--indigo-50);color:var(--indigo)">${icon('users')}</div><div><b>View students</b><span>${totalStudents} enrolled</span></div></button>
-          <button class="qa-tile" onclick="navigate('teacher/content')"><div class="qi" style="background:var(--teal-50);color:var(--teal-600)">${icon('folder')}</div><div><b>Manage content</b><span>Upload materials</span></div></button>
-        </div>
-      </div>
-    </div>
-  </aside>`;
+    ${renderDrilldownPanel()}
+    ${renderInterventionsSection()}
+    ${renderEpistemicNotice(mlInfo?.model_status || 'NOT_READY', mlInfo?.authorized_longitudinal_observations ?? 0)}
+  </div>`;
 }
 
 /* ---------- My Classes ---------- */
 export function teacherClasses(): string {
-  const classes = TEACHER_CLASSES;
-  const totalStudents = TEACHER_STUDENTS.length;
-  const atRisk = TEACHER_STUDENTS.filter(s => s.status === 'risk').length;
-
+  const cohorts = teacherDashboardState.cohorts;
   return `
   <div class="page">
-    ${pageHead('My Classes', 'Your classes', `${classes.length} sections · ${totalStudents} students · Grade 10 Science stream.`)}
-    <div class="grid g-4 mb-6">
-      ${statBlock('Total classes', `${classes.length}`, 'Grade 10 · Science', 'graduation')}
-      ${statBlock('Total students', `${totalStudents}`, 'Across all sections', 'users')}
-      ${statBlock('Avg. attendance', '--', 'No attendance taken', 'check')}
-      ${statBlock('At-risk students', `${atRisk}`, atRisk > 0 ? 'Need intervention' : 'None flagged', 'alert')}
-    </div>
-    <div class="grid g-2">
-      ${classes.length === 0 ? `
-        <div class="card pad-lg" style="grid-column:1/-1;text-align:center;color:var(--text-3);padding:48px 24px">
-          No classes enrolled yet. Classes assigned by your school administrator will appear here.
-        </div>
-      ` : classes.map(c => `
-        <div class="card hoverable pad-lg" style="cursor:pointer">
-          <div class="flex-b mb-4">
-            <div>
-              <h3 class="h3 mb-1">${c.name}</h3>
-              <div class="small">${c.subject} · ${c.students} students</div>
+    ${pageHead('My Classes', 'Assigned institutional sections', `${cohorts.length} active teacher assignments.`)}
+    ${cohorts.length === 0 ? `
+      <div class="card pad-lg" style="text-align:center;color:var(--text-3);padding:48px 24px">
+        No classes assigned yet. Institutional sections assigned by your administrator will appear here.
+      </div>
+    ` : `
+      <div class="grid g-2">
+        ${cohorts.map((c) => `
+          <div class="card pad-lg">
+            <div class="flex-b mb-2">
+              <h3 class="h3">${esc(c.institution_name)}</h3>
+              <span class="badge indigo">${c.active_enrolled_students} enrolled</span>
             </div>
-            <span class="badge indigo">${c.students} students</span>
-          </div>
-          <div class="grid g-3 mb-4">
-            <div><div class="tiny">Class average</div><div style="font-size:20px;font-weight:800;font-family:Manrope">${c.avg}%</div></div>
-            <div><div class="tiny">Trend</div><div style="font-size:20px;font-weight:800;font-family:Manrope;color:var(--green)">+${c.trend}%</div></div>
-            <div><div class="tiny">At risk</div><div style="font-size:20px;font-weight:800;font-family:Manrope;color:var(--coral)">${c.atRisk}</div></div>
-          </div>
-          <div class="flex gap-2 mb-2"><span class="tiny" style="width:100px">Knowledge health</span>${progressBar(c.kh, c.kh >= 70 ? 'green' : 'amber')}<b style="font-size:12px">${c.kh}%</b></div>
-          <div class="flex gap-2 mt-3">
-            <button class="btn btn-sm btn-primary" style="flex:1" onclick="toast('Opened ${c.name}','','good')">Open class</button>
-            <button class="btn btn-sm" onclick="navigate('teacher/analytics')">Analytics</button>
-          </div>
-        </div>`).join('')}
-    </div>
+            <div class="small muted mb-3">Grade ${c.grade_number} · ${esc(c.section_name)} · ${esc(c.subject_name)} (${esc(c.academic_year_label)})</div>
+            <button class="btn btn-sm btn-primary" type="button" onclick="navigate('teacher/dashboard')">Open Live Intelligence</button>
+          </div>`).join('')}
+      </div>`}
   </div>`;
 }
 
 /* ---------- Students ---------- */
 export function teacherStudents(): string {
-  const students = TEACHER_STUDENTS;
-  const total = students.length;
-  const above75 = students.filter(s => s.avg >= 75).length;
-  const mid50 = students.filter(s => s.avg >= 50 && s.avg < 75).length;
-  const below50 = students.filter(s => s.avg < 50).length;
+  const students = teacherDashboardState.studentsPage?.students || [];
+  const total = teacherDashboardState.studentsPage?.total_count ?? 0;
 
   return `
   <div class="page">
-    ${pageHead('Students', 'All students', 'Complete overview of every student across your classes.',
-      `<button class="btn" onclick="toast('Student roster exported','CSV generated','good')">${icon('download')} Export list</button>`)}
-
-    <div class="grid g-4 mb-6">
-      ${statBlock('Total students', `${total}`, 'Grade 10 · Science', 'users')}
-      ${statBlock('Above 75%', `${above75}`, total > 0 ? 'Consistently strong' : 'No exam data', 'award', 'up')}
-      ${statBlock('50–75%', `${mid50}`, total > 0 ? 'Steady progress' : 'No exam data', 'chart')}
-      ${statBlock('Below 50%', `${below50}`, total > 0 ? 'Requires intervention' : 'None flagged', 'alert')}
-    </div>
-
+    ${pageHead('Students', 'Cohort students', 'Live enrollment-scoped student roster for the active section and subject.')}
+    ${teacherDashboardState.cohorts.length > 0 ? renderCohortSelectorBar() : ''}
     <div class="card">
       <div class="card-h">
-        <h3>All students</h3>
+        <h3>Enrolled students</h3>
         <div class="right"><span class="badge grey">Showing ${students.length} of ${total}</span></div>
       </div>
       <table class="tbl">
-        <thead><tr><th>Student</th><th>Average</th><th>Trend</th><th>Knowledge Health</th><th>Weak topic</th><th>Events</th><th>Last active</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Student / Roll</th><th>Status</th><th>Attempts</th><th>Observed accuracy</th><th>Unresolved mistakes</th><th>Due revisions</th><th>Evidence</th></tr></thead>
         <tbody>
           ${students.length === 0 ? `
             <tr>
-              <td colspan="9" style="text-align:center;padding:36px;color:var(--text-3)">
-                No students registered yet. Students will appear here once they enroll in your class.
+              <td colspan="7" style="text-align:center;padding:36px;color:var(--text-3)">
+                No enrolled students loaded. Open Teacher Dashboard to select an assigned cohort.
               </td>
             </tr>
-          ` : students.map(s => `
+          ` : students.map((s) => `
             <tr>
-              <td><div class="flex gap-2"><div class="av sm av-i1">${s.initials}</div><span class="nm">${s.name}</span></div></td>
-              <td><b>${s.avg}%</b></td>
-              <td style="font-weight:700;color:${s.trend >= 0 ? 'var(--green)' : 'var(--coral)'}">${s.trend >= 0 ? '+' : ''}${s.trend}%</td>
-              <td><div class="flex gap-2" style="width:130px">${progressBar(s.kh, s.kh >= 70 ? 'green' : s.kh >= 55 ? 'amber' : 'coral')}<b style="font-size:12px">${s.kh}%</b></div></td>
-              <td class="muted">${s.weak}</td>
-              <td>${s.events ? `<span class="badge ${s.events > 1 ? 'coral' : 'amber'}">${s.events}</span>` : '—'}</td>
-              <td class="muted">${s.last}</td>
-              <td>${s.status === 'risk' ? '<span class="badge coral dot">At risk</span>' : s.status === 'watch' ? '<span class="badge amber dot">Watch</span>' : '<span class="badge green dot">On track</span>'}</td>
-              <td class="right"><button class="btn btn-sm" onclick="openStudent('${s.id}')">Open</button></td>
+              <td class="nm">${esc(s.roll_number || s.student_id)}</td>
+              <td>${s.assessed ? '<span class="badge green dot">Assessed</span>' : '<span class="badge grey dot">Unassessed</span>'}</td>
+              <td>${s.attempt_count}</td>
+              <td><b>${s.observed_accuracy_pct !== null ? `${s.observed_accuracy_pct}%` : 'N/A'}</b></td>
+              <td>${s.unresolved_mistakes}</td>
+              <td>${s.due_revisions}</td>
+              <td><span class="badge grey">${esc(s.evidence_sufficiency)}</span></td>
             </tr>`).join('')}
         </tbody>
       </table>
@@ -276,48 +614,13 @@ export function teacherStudents(): string {
 }
 
 /* ---------- Student Drawer View ---------- */
-export function openStudent(id: string): void {
-  const s = TEACHER_STUDENTS.find(x => x.id === id);
-  if (!s) return;
-  openDrawer(`
-    <div class="modal-h" style="border-radius:0">
-      <div class="av md av-i1">${s.initials}</div>
-      <div style="flex:1"><h3>${s.name}</h3><div class="sub">Grade 10 · Section A · ${s.status === 'risk' ? 'At risk' : s.status === 'watch' ? 'Needs watching' : 'On track'}</div></div>
-      <button class="btn btn-sm btn-icon" onclick="closeOverlay()">${icon('x')}</button>
-    </div>
-    <div class="modal-b">
-      <div class="grid g-3 mb-4">
-        <div class="card pad-sm center"><div class="tiny">Average</div><div style="font-size:20px;font-weight:800;font-family:Manrope">${s.avg}%</div></div>
-        <div class="card pad-sm center"><div class="tiny">Trend</div><div style="font-size:20px;font-weight:800;font-family:Manrope;color:${s.trend >= 0 ? 'var(--green)' : 'var(--coral)'}">${s.trend >= 0 ? '+' : ''}${s.trend}%</div></div>
-        <div class="card pad-sm center"><div class="tiny">Events</div><div style="font-size:20px;font-weight:800;font-family:Manrope">${s.events}</div></div>
-      </div>
-
-      <div class="card pad-sm mb-4">
-        <div class="h4 mb-3">Knowledge health by subject</div>
-        ${[['Mathematics', s.avg], ['Physics', s.avg], ['Chemistry', s.avg], ['Biology', s.avg]].map(([n, v]) => `
-          <div class="flex gap-2 mb-3" style="font-size:12.5px">
-            <span style="flex:0 0 100px">${n}</span>
-            ${progressBar(v as number, (v as number) >= 70 ? 'green' : (v as number) >= 55 ? 'amber' : 'coral')}
-            <b style="width:36px;text-align:right">${v}%</b>
-          </div>`).join('')}
-      </div>
-
-      <div class="card pad-sm">
-        <div class="h4 mb-3">Intervention actions</div>
-        <div class="flex wrap gap-2">
-          <button class="btn btn-sm" onclick="toast('Topic review assigned','to ${s.name}','good')">${icon('book')} Assign topic review</button>
-          <button class="btn btn-sm" onclick="toast('Revision recommended','to ${s.name}','good')">${icon('refresh')} Recommend revision</button>
-          <button class="btn btn-sm" onclick="toast('Follow-up scheduled','','good')">${icon('check')} Schedule follow-up</button>
-        </div>
-        <textarea class="input textarea mt-3" placeholder="Add a note about this student…"></textarea>
-        <button class="btn btn-primary btn-sm mt-3" onclick="toast('Note saved','','good')">${icon('check')} Save note</button>
-      </div>
-    </div>`);
+export function openStudent(_id: string): void {
+  loadTeacherStudentDrilldown(_id);
 }
 
 /* ---------- Subjects ---------- */
 export function teacherSubjects(): string {
-  const classes = TEACHER_CLASSES;
+  const classes = teacherDashboardState.cohorts;
   const subjects = [
     { n: 'Mathematics', c: 'MTH', color: '#243B6B', bg: '#E8EDF7', topics: 12, classes: classes.length, avg: '--', kh: '--', weak: 'None flagged' },
     { n: 'Physics', c: 'PHY', color: '#18A6A6', bg: '#E3F5F5', topics: 10, classes: classes.length, avg: '--', kh: '--', weak: 'None flagged' },
@@ -518,139 +821,37 @@ export function teacherContent(): string {
 
 /* ---------- Analytics ---------- */
 export function teacherAnalytics(): string {
-  const students = TEACHER_STUDENTS;
-  const total = students.length;
-  const classAvg = total > 0 ? Math.round(students.reduce((a, b) => a + b.avg, 0) / total) : null;
-
+  const an = teacherDashboardState.analytics;
   return `
   <div class="page">
-    ${pageHead('Analytics', 'Class and subject analytics', 'Deep analytics across performance, knowledge health, revision effectiveness and student consistency.',
-      `<button class="btn" onclick="toast('Full analytical report generated','PDF ready','good')">${icon('download')} Export report</button>`)}
-
+    ${pageHead('Analytics', 'Cohort analytics', 'Observed classroom performance, participation, and concept-level accuracy.')}
+    ${teacherDashboardState.cohorts.length > 0 ? renderCohortSelectorBar() : ''}
     <div class="grid g-4 mb-6">
-      ${statBlock('Class average', classAvg !== null ? `${classAvg}%` : '--', total > 0 ? 'Live average' : 'No exam data', 'chart')}
-      ${statBlock('Assessment completion', total > 0 ? '0%' : '--', 'Across all exams', 'check')}
-      ${statBlock('Revision compliance', total > 0 ? '0%' : '--', 'Students completing revision', 'refresh')}
-      ${statBlock('Topics at risk', '0', 'Below 60% class mastery', 'alert')}
+      ${statBlock('Observed accuracy', an?.observed_accuracy_pct !== null && an?.observed_accuracy_pct !== undefined ? `${an.observed_accuracy_pct}%` : 'N/A', an ? `Evidence: ${an.evidence_sufficiency}` : 'No cohort selected', 'chart')}
+      ${statBlock('Participation', an?.assessment_participation_pct !== null && an?.assessment_participation_pct !== undefined ? `${an.assessment_participation_pct}%` : 'N/A', 'Enrolled cohort', 'check')}
+      ${statBlock('Due revisions', `${an?.revision_summary?.due_count ?? 0}`, `${an?.revision_summary?.completed_count ?? 0} completed`, 'refresh')}
+      ${statBlock('Unresolved mistakes', `${an?.unresolved_mistake_count ?? 0}`, 'Verified mistake bank', 'alert')}
     </div>
-
-    <div class="grid g-2 mb-6">
-      <div class="card">
-        <div class="card-h"><h3>Class performance trend</h3><div class="right"><span class="badge grey">Recent assessments</span></div></div>
-        <div class="card-b">${sparkline([0, 0, 0, 0, 0, 0, 0], 600, 180, '#243B6B')}</div>
-      </div>
-      <div class="card">
-        <div class="card-h"><h3>Score distribution</h3></div>
-        <div class="card-b">
-          ${[
-            ['80–100%', 0, 'green'],
-            ['60–79%', 0, 'indigo'],
-            ['40–59%', 0, 'amber'],
-            ['0–39%', 0, 'coral'],
-          ].map(([n, v, c]) => `
-            <div class="flex gap-3 mb-3" style="font-size:13px">
-              <span style="flex:0 0 90px">${n}</span>
-              ${progressBar(0, c as string)}
-              <b style="width:40px;text-align:right">${v}</b>
-            </div>`).join('')}
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><h3>Subject summary</h3></div>
-      <table class="tbl">
-        <thead><tr><th>Subject</th><th>Students</th><th>Class average</th><th>Trend</th><th>Knowledge health</th><th></th></tr></thead>
-        <tbody>
-          ${[
-            ['Mathematics', total, '--', '—', '--'],
-            ['Physics', total, '--', '—', '--'],
-            ['Chemistry', total, '--', '—', '--'],
-            ['Biology', total, '--', '—', '--'],
-            ['English', total, '--', '—', '--'],
-            ['Social Studies', total, '--', '—', '--'],
-          ].map(([n, st, avg, t, kh]) => `
-            <tr>
-              <td class="nm">${n}</td>
-              <td>${st}</td>
-              <td><b>${avg}</b></td>
-              <td class="muted">${t}</td>
-              <td class="muted">${kh}</td>
-              <td class="right"><button class="btn btn-sm" onclick="toast('Opened ${n} summary','','good')">Open</button></td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>
+    ${renderEpistemicNotice(an?.epistemic_contract?.scientific_ml_predictions?.model_status || 'NOT_READY', an?.epistemic_contract?.scientific_ml_predictions?.authorized_longitudinal_observations ?? 0)}
   </div>`;
 }
 
 /* ---------- Revision Insights ---------- */
 export function teacherRevision(): string {
-  const forgetting = CLASS_FORGETTING;
-  const weakTopics = CLASS_WEAK_TOPICS;
+  const an = teacherDashboardState.analytics;
+  const due = an?.revision_summary?.due_count ?? 0;
+  const completed = an?.revision_summary?.completed_count ?? 0;
 
   return `
   <div class="page">
-    ${pageHead('Revision Insights', 'Class revision overview', 'Which topics need class-wide revision and which students need individual support.')}
-
-    <div class="grid g-4 mb-6">
-      ${statBlock('High priority', `${weakTopics.length}`, 'Topics needing revision', 'alert')}
-      ${statBlock('Forgetting events', `${forgetting.length}`, 'Detected this week', 'refresh')}
-      ${statBlock('Students behind', '0', 'In revision compliance', 'users')}
-      ${statBlock('Avg. revision rate', '--', 'No sessions taken', 'check')}
+    ${pageHead('Revision Insights', 'Class revision overview', 'Subject-scoped revision monitoring for the active cohort.')}
+    ${teacherDashboardState.cohorts.length > 0 ? renderCohortSelectorBar() : ''}
+    <div class="grid g-3 mb-6">
+      ${statBlock('Due revisions', `${due}`, 'Active enrollment window', 'refresh')}
+      ${statBlock('Completed revisions', `${completed}`, 'Active enrollment window', 'check')}
+      ${statBlock('ML forgetting predictions', 'NOT_READY', '0 authorized longitudinal obs', 'alert')}
     </div>
-
-    <div class="card mb-6">
-      <div class="card-h"><h3>Class priority topics</h3><div class="right"><button class="btn btn-sm btn-primary" onclick="toast('Re-teach sessions scheduled','','good')">Schedule re-teach</button></div></div>
-      <table class="tbl">
-        <thead><tr><th>Topic</th><th>Subject</th><th>Class mastery</th><th>Change</th><th>Students affected</th><th>Priority</th><th></th></tr></thead>
-        <tbody>
-          ${weakTopics.length === 0 ? `
-            <tr>
-              <td colspan="7" style="text-align:center;padding:36px;color:var(--text-3)">
-                No topics currently requiring class-wide revision.
-              </td>
-            </tr>
-          ` : weakTopics.map(t => `
-            <tr>
-              <td class="nm">${t.topic}</td>
-              <td class="muted">${t.subject}</td>
-              <td style="width:160px"><div class="flex gap-2">${progressBar(t.mastery, t.mastery >= 70 ? 'green' : t.mastery >= 55 ? 'amber' : 'coral')}<b style="font-size:12px">${t.mastery}%</b></div></td>
-              <td style="font-weight:700;color:var(--coral)">${t.trend}%</td>
-              <td>${t.students}</td>
-              <td><span class="badge ${t.severity === 'high' ? 'coral' : 'amber'}">${t.severity === 'high' ? 'High' : 'Medium'}</span></td>
-              <td class="right"><button class="btn btn-sm" onclick="toast('Topic added to re-teach list','','good')">Assign</button></td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><h3>Forgetting events — students needing support</h3></div>
-      <table class="tbl">
-        <thead><tr><th>Student</th><th>Topic</th><th>Time gap</th><th>Change</th><th>KH</th><th>Severity</th><th></th></tr></thead>
-        <tbody>
-          ${forgetting.length === 0 ? `
-            <tr>
-              <td colspan="7" style="text-align:center;padding:36px;color:var(--text-3)">
-                No forgetting alerts detected across your classes.
-              </td>
-            </tr>
-          ` : forgetting.map(f => `
-            <tr>
-              <td class="nm">${f.student}</td>
-              <td class="muted">${f.topic}</td>
-              <td>${f.gap}</td>
-              <td style="color:var(--coral);font-weight:700">${f.drop}</td>
-              <td><b>${f.kh}%</b></td>
-              <td><span class="badge ${f.severity === 'high' ? 'coral' : 'amber'}">${f.severity === 'high' ? 'High' : 'Medium'}</span></td>
-              <td class="right">
-                <button class="btn btn-sm" onclick="toast('Revision recommended','to ${f.student}','good')">${icon('refresh')} Recommend</button>
-              </td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
-    </div>
+    ${renderEpistemicNotice(an?.epistemic_contract?.scientific_ml_predictions?.model_status || 'NOT_READY', an?.epistemic_contract?.scientific_ml_predictions?.authorized_longitudinal_observations ?? 0)}
   </div>`;
 }
 
@@ -677,7 +878,7 @@ export function teacherNotifications(): string {
 /* ---------- Teacher Profile ---------- */
 export function teacherProfile(): string {
   const u = getCurrentUser();
-  const studentsCount = TEACHER_STUDENTS.length;
+  const studentsCount = teacherDashboardState.analytics?.total_active_enrolled ?? 0;
   return `
   <div class="page">
     ${pageHead('Profile', 'Your profile', 'Personal and professional information.', `<button class="btn btn-primary" onclick="window.openChangePasswordModal()">${icon('lock', 'ic-xs')} Change Password</button>`)}
@@ -726,6 +927,189 @@ export function teacherProfile(): string {
       </div>
     </div>
   </div>`;
+}
+
+export function bindTeacherDashboardEvents(rerender: () => void): void {
+  if (!teacherDashboardState.cohortsLoaded && !teacherDashboardState.loadingCohorts) {
+    loadTeacherCohorts()
+      .then(() => {
+        if (
+          teacherDashboardState.selectedSectionId &&
+          !teacherDashboardState.analytics &&
+          !teacherDashboardState.loadingAnalytics
+        ) {
+          return loadSelectedCohortData();
+        }
+        return undefined;
+      })
+      .then(() => rerender());
+  }
+
+  const instSel = document.getElementById('td-inst-select') as HTMLSelectElement | null;
+  if (instSel) {
+    instSel.onchange = () => {
+      const nextInst = instSel.value;
+      const secs = sectionsForInstitution(teacherDashboardState.cohorts, nextInst);
+      const nextSec = secs[0]?.id || '';
+      const subjs = subjectsForSection(teacherDashboardState.cohorts, nextInst, nextSec);
+      teacherDashboardState.selectedInstitutionId = nextInst;
+      teacherDashboardState.selectedSectionId = nextSec;
+      teacherDashboardState.selectedSubjectId = subjs[0]?.id || '';
+      teacherDashboardState.offset = 0;
+      teacherDashboardState.selectedStudentId = null;
+      teacherDashboardState.drilldown = null;
+      teacherDashboardState.analytics = null;
+      teacherDashboardState.studentsPage = null;
+      rerender();
+      loadSelectedCohortData().then(() => rerender());
+    };
+  }
+
+  const secSel = document.getElementById('td-sec-select') as HTMLSelectElement | null;
+  if (secSel) {
+    secSel.onchange = () => {
+      const nextSec = secSel.value;
+      const subjs = subjectsForSection(
+        teacherDashboardState.cohorts,
+        teacherDashboardState.selectedInstitutionId,
+        nextSec
+      );
+      teacherDashboardState.selectedSectionId = nextSec;
+      teacherDashboardState.selectedSubjectId = subjs[0]?.id || '';
+      teacherDashboardState.offset = 0;
+      teacherDashboardState.selectedStudentId = null;
+      teacherDashboardState.drilldown = null;
+      teacherDashboardState.analytics = null;
+      teacherDashboardState.studentsPage = null;
+      rerender();
+      loadSelectedCohortData().then(() => rerender());
+    };
+  }
+
+  const subjSel = document.getElementById('td-subj-select') as HTMLSelectElement | null;
+  if (subjSel) {
+    subjSel.onchange = () => {
+      teacherDashboardState.selectedSubjectId = subjSel.value;
+      teacherDashboardState.offset = 0;
+      teacherDashboardState.selectedStudentId = null;
+      teacherDashboardState.drilldown = null;
+      teacherDashboardState.analytics = null;
+      teacherDashboardState.studentsPage = null;
+      rerender();
+      loadSelectedCohortData().then(() => rerender());
+    };
+  }
+
+  const refreshBtn = document.getElementById('td-refresh-btn');
+  if (refreshBtn) {
+    refreshBtn.onclick = () => {
+      loadTeacherCohorts(true)
+        .then(() => loadSelectedCohortData())
+        .then(() => rerender());
+    };
+  }
+
+  const retryBtn = document.getElementById('td-retry-btn');
+  if (retryBtn) {
+    retryBtn.onclick = () => {
+      loadTeacherCohorts(true)
+        .then(() => loadSelectedCohortData())
+        .then(() => rerender());
+    };
+  }
+
+  const reviewBtn = document.getElementById('td-review-link');
+  if (reviewBtn) {
+    reviewBtn.onclick = () => {
+      window.navigate?.('teacher/review');
+    };
+  }
+
+  const prevBtn = document.getElementById('td-prev-page');
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      teacherDashboardState.offset = Math.max(0, teacherDashboardState.offset - teacherDashboardState.limit);
+      loadSelectedCohortData().then(() => rerender());
+    };
+  }
+
+  const nextBtn = document.getElementById('td-next-page');
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      teacherDashboardState.offset += teacherDashboardState.limit;
+      loadSelectedCohortData().then(() => rerender());
+    };
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-td-inspect-student]').forEach((btn) => {
+    btn.onclick = () => {
+      const sid = btn.getAttribute('data-td-inspect-student');
+      if (!sid) return;
+      loadTeacherStudentDrilldown(sid).then(() => rerender());
+    };
+  });
+
+  const closeDrilldown = document.getElementById('td-close-drilldown');
+  if (closeDrilldown) {
+    closeDrilldown.onclick = () => {
+      teacherDashboardState.selectedStudentId = null;
+      teacherDashboardState.drilldown = null;
+      rerender();
+    };
+  }
+
+  const intScope = document.getElementById('td-int-scope') as HTMLSelectElement | null;
+  const intStudent = document.getElementById('td-int-student') as HTMLSelectElement | null;
+  if (intScope && intStudent) {
+    intScope.onchange = () => {
+      intStudent.disabled = intScope.value === 'CLASSROOM';
+    };
+  }
+
+  const intSubmit = document.getElementById('td-int-submit');
+  if (intSubmit) {
+    intSubmit.onclick = () => {
+      const scope = (document.getElementById('td-int-scope') as HTMLSelectElement | null)?.value || 'INDIVIDUAL';
+      const studentId = (document.getElementById('td-int-student') as HTMLSelectElement | null)?.value || '';
+      const kind = (document.getElementById('td-int-kind') as HTMLSelectElement | null)?.value || 'TARGETED_PRACTICE';
+      const topicEl = document.getElementById('td-int-topic') as HTMLSelectElement | HTMLInputElement | null;
+      const topicId = topicEl?.value?.trim() || '';
+      const reason = (document.getElementById('td-int-reason') as HTMLInputElement | null)?.value?.trim() || '';
+      const dueRaw = (document.getElementById('td-int-due') as HTMLInputElement | null)?.value || '';
+      if (!topicId || !reason) {
+        teacherDashboardState.interventionFeedback = {
+          kind: 'bad',
+          text: 'Please provide both a target topic and a pedagogical reason.',
+        };
+        rerender();
+        return;
+      }
+      let chapterId: string | null = null;
+      if (topicEl && topicEl instanceof HTMLSelectElement) {
+        const opt = topicEl.selectedOptions[0];
+        chapterId = opt?.getAttribute('data-chapter-id') || null;
+      }
+      const dueAt = dueRaw ? `${dueRaw}T23:59:59Z` : null;
+      rerender();
+      createCohortIntervention({
+        intervention_kind: kind,
+        assignment_scope: scope,
+        student_id: scope === 'INDIVIDUAL' ? studentId : null,
+        topic_id: topicId,
+        chapter_id: chapterId,
+        reason,
+        due_at: dueAt,
+      }).then(() => rerender());
+    };
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-td-cancel-intervention]').forEach((btn) => {
+    btn.onclick = () => {
+      const aid = btn.getAttribute('data-td-cancel-intervention');
+      if (!aid) return;
+      cancelCohortIntervention(aid).then(() => rerender());
+    };
+  });
 }
 
 // Global browser window bindings

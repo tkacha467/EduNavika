@@ -39,6 +39,7 @@ import {
 import { STUDENT, getCurrentUser } from '../../services/authService';
 import { adaptiveService } from '../../services/adaptiveService';
 import { explanationService } from '../../services/explanationService';
+import { teacherService } from '../../services/teacherService';
 import { UI } from '../../services/uiState';
 import { StudentProgressResponse, RevisionPlanResponse, RevisionPlanItem, GamificationResponse } from '../../types';
 import { t, getLanguage } from '../../utils/i18n';
@@ -439,6 +440,75 @@ export function renderProgressSection(p?: StudentProgressResponse, firstName: st
   </div>`;
 }
 
+function renderTeacherAssignedActivitiesCard(activities: any[]): string {
+  if (!activities || activities.length === 0) return '';
+  return `
+    <div class="card pad mb-6" data-testid="student-teacher-assigned-card" style="border-left:4px solid var(--indigo)">
+      <div class="flex-b mb-3" style="flex-wrap:wrap;gap:8px">
+        <div>
+          <div class="flex gap-2 items-center mb-1">
+            <span class="badge indigo">TEACHER_ASSIGNED</span>
+            <span class="tiny muted">Distinct from automated system recommendations</span>
+          </div>
+          <h3 class="h4" style="margin:0">Teacher-Assigned Activities (${activities.length})</h3>
+        </div>
+      </div>
+      <div class="grid g-2" style="gap:12px">
+        ${activities.map((a) => `
+          <div class="card pad-sm" style="background:var(--surface-2)">
+            <div class="flex-b mb-1">
+              <span class="badge grey">${String(a.intervention_kind || 'PRACTICE').replace(/_/g, ' ')}</span>
+              <span class="badge ${a.status === 'OVERDUE' ? 'coral' : a.status === 'IN_PROGRESS' ? 'teal' : 'indigo'}">${a.status || 'ASSIGNED'}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;margin-bottom:4px">${a.topic_title || a.chapter_title || 'Assigned Activity'}</div>
+            <div class="small muted mb-2">${a.reason || ''}</div>
+            <div class="tiny muted mb-3">${a.due_at ? `Due: ${String(a.due_at).slice(0, 10)}` : 'No due date'}</div>
+            <div class="flex wrap gap-2">
+              <button type="button" class="btn btn-primary btn-sm" data-stu-open-intervention="${a.id}" data-stu-route="${a.route || 'student/exams'}">Open Activity</button>
+              <button type="button" class="btn btn-sm" data-stu-complete-intervention="${a.id}">Verify Completion</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+export function bindStudentInterventionEvents(rerender: () => void): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-stu-open-intervention]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.getAttribute('data-stu-open-intervention');
+      const route = btn.getAttribute('data-stu-route') || 'student/exams';
+      if (!id) return;
+      teacherService
+        .openStudentIntervention(id)
+        .then(() => {
+          loadIntelligenceHub(true).catch(() => {});
+          (window as any).navigate?.(route);
+        })
+        .catch((err: any) => {
+          toast('Unable to open assignment', err?.message || 'Eligibility check failed', 'bad');
+        });
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-stu-complete-intervention]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.getAttribute('data-stu-complete-intervention');
+      if (!id) return;
+      teacherService
+        .completeStudentIntervention(id)
+        .then(() => {
+          toast('Assignment completed', 'Verified with eligible learning evidence', 'good');
+          return loadIntelligenceHub(true);
+        })
+        .then(() => rerender())
+        .catch((err: any) => {
+          toast('Completion requires evidence', err?.message || 'Complete an eligible activity first', 'bad');
+        });
+    };
+  });
+}
+
 export function studentDashboard(): string {
   const user = getCurrentUser();
   const firstName = user.full_name?.split(' ')[0] || user.name?.split(' ')[0] || 'Student';
@@ -461,6 +531,7 @@ export function studentDashboard(): string {
       if (root) {
         root.innerHTML = studentDashboard();
         bindMistakeNotebookEvents(refreshDashboard);
+        bindStudentInterventionEvents(refreshDashboard);
       }
     }
   };
@@ -520,6 +591,7 @@ export function studentDashboard(): string {
 
     <!-- 1. CENTRAL LEARNING NAVIGATOR -->
     ${renderIntelligenceHubCard()}
+    ${renderTeacherAssignedActivitiesCard(hub?.teacher_assigned_activities || [])}
 
     <!-- 2. UNIFIED INTELLIGENCE SUMMARY (REVISION, KNOWLEDGE DNA, MISTAKE NOTEBOOK) -->
     <div class="grid g-3 mb-6" aria-label="Learning Intelligence Summary">
@@ -1080,6 +1152,7 @@ export function studentRevision(): string {
     </div>
 
     ${renderLongitudinalScheduleCard()}
+    ${renderTeacherAssignedActivitiesCard(((intelligenceHubState.data as any)?.teacher_assigned_activities || []).filter((a: any) => a.intervention_kind === 'REVISION_ASSIGNMENT'))}
 
     ${isZero ? `
       <div class="card pad-lg mb-6" style="padding:48px 24px;text-align:center">

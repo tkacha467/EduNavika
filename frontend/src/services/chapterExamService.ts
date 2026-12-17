@@ -436,12 +436,32 @@ export interface RecommendedActionItem {
   route: string;
 }
 
+export interface TeacherAssignedActivityItem {
+  id: string;
+  source: string;
+  intervention_kind: string;
+  status: string;
+  topic_id: string;
+  topic_title?: string | null;
+  chapter_id?: string | null;
+  chapter_title?: string | null;
+  subject_id?: string | null;
+  institution_id?: string | null;
+  section_id?: string | null;
+  assignment_scope?: string;
+  reason: string;
+  due_at?: string | null;
+  created_at?: string | null;
+  route: string;
+}
+
 export interface RecommendedActionsResponse {
   student_id?: string;
   policy_version?: string;
   primary_action: RecommendedActionItem;
   alternative_action?: RecommendedActionItem | null;
   secondary_actions: RecommendedActionItem[];
+  teacher_assigned_activities?: TeacherAssignedActivityItem[];
   recommended_actions?: RecommendedActionItem[];
   governance_note: string;
 }

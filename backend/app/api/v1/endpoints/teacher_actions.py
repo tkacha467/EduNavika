@@ -2,7 +2,11 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.core.security import get_current_teacher, verify_teacher_ownership
+from backend.app.core.security import (
+    get_current_teacher,
+    verify_teacher_cohort_access,
+    verify_teacher_ownership,
+)
 from backend.app.models import TeacherProfile, StudentProfile, Topic, TeacherAction, User
 from backend.app.schemas.teacher_action import TeacherActionCreate, TeacherActionResponse
 
@@ -28,6 +32,13 @@ def create_teacher_action(
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
 
+    verify_teacher_cohort_access(
+        current_user,
+        db,
+        student_id=payload.student_id,
+        topic_id=payload.topic_id,
+    )
+
     action = TeacherAction(**payload.model_dump())
     db.add(action)
     db.commit()
@@ -46,4 +57,21 @@ def get_teacher_actions(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Teacher profile not found")
     verify_teacher_ownership(current_user, teacher, "view another teacher's intervention records")
 
-    return db.query(TeacherAction).filter(TeacherAction.teacher_id == id).order_by(TeacherAction.created_at.desc()).all()
+    rows = db.query(TeacherAction).filter(TeacherAction.teacher_id == id).order_by(TeacherAction.created_at.desc()).all()
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() == "ADMIN":
+        return rows
+
+    scoped: List[TeacherAction] = []
+    for act in rows:
+        try:
+            verify_teacher_cohort_access(
+                current_user,
+                db,
+                student_id=act.student_id,
+                topic_id=act.topic_id,
+            )
+            scoped.append(act)
+        except HTTPException:
+            continue
+    return scoped

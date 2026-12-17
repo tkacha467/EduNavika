@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.domain.enums import RevisionCompletionState
 from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
-from backend.app.models.adaptive_models import RevisionPlan
+from backend.app.models.adaptive_models import RevisionPlan, TeacherAction
+from backend.app.models.institutional_models import StudentEnrollment
 from backend.app.services.chapter_exam_service import ChapterExamService
 from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
 
@@ -52,6 +53,76 @@ class LearningNavigatorService:
                 return {"chapter": ch, "readiness": r}
         return None
 
+    @staticmethod
+    def _parse_iso_dt(raw: Any) -> Optional[datetime]:
+        if isinstance(raw, datetime):
+            return raw.replace(tzinfo=timezone.utc) if raw.tzinfo is None else raw.astimezone(timezone.utc)
+        if not raw or not isinstance(raw, str):
+            return None
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+        except Exception:
+            return None
+
+    def _list_active_teacher_assignments(self, student_id: str, now_utc: datetime) -> List[Dict[str, Any]]:
+        rows = (
+            self.db.query(TeacherAction, Topic, Chapter)
+            .join(Topic, Topic.id == TeacherAction.topic_id)
+            .outerjoin(Chapter, Chapter.id == TeacherAction.chapter_id)
+            .filter(
+                TeacherAction.student_id == student_id,
+                TeacherAction.intervention_kind.isnot(None),
+                TeacherAction.status.in_(["ASSIGNED", "IN_PROGRESS"]),
+            )
+            .order_by(TeacherAction.due_at.asc(), TeacherAction.created_at.desc())
+            .all()
+        )
+        out: List[Dict[str, Any]] = []
+        for act, top, ch in rows:
+            if act.institution_id and act.section_id:
+                enr = (
+                    self.db.query(StudentEnrollment.id)
+                    .filter(
+                        StudentEnrollment.student_id == student_id,
+                        StudentEnrollment.institution_id == act.institution_id,
+                        StudentEnrollment.section_id == act.section_id,
+                        StudentEnrollment.status == "ACTIVE",
+                    )
+                    .first()
+                )
+                if not enr:
+                    continue
+            due_dt = self._parse_iso_dt(act.due_at)
+            effective_status = "OVERDUE" if (due_dt and due_dt < now_utc and act.status in ("ASSIGNED", "IN_PROGRESS")) else (act.status or "ASSIGNED")
+            kind = act.intervention_kind or "TARGETED_PRACTICE"
+            route = "student/exams" if kind == "CHAPTER_ASSESSMENT" else (
+                "student/mistakes" if kind == "MISTAKE_REMEDIATION" else (
+                    "student/revision" if kind == "REVISION_ASSIGNMENT" else "student/practice"
+                )
+            )
+            out.append(
+                {
+                    "id": act.id,
+                    "source": "TEACHER_ASSIGNED",
+                    "intervention_kind": kind,
+                    "status": effective_status,
+                    "topic_id": act.topic_id,
+                    "topic_title": top.title if top else None,
+                    "chapter_id": act.chapter_id or (top.chapter_id if top else None),
+                    "chapter_title": ch.title if ch else None,
+                    "subject_id": act.subject_id,
+                    "institution_id": act.institution_id,
+                    "section_id": act.section_id,
+                    "assignment_scope": act.assignment_scope or "INDIVIDUAL",
+                    "reason": act.reason or act.note or "Assigned by teacher",
+                    "due_at": act.due_at.isoformat() if act.due_at else None,
+                    "created_at": act.created_at.isoformat() if act.created_at else None,
+                    "route": route,
+                }
+            )
+        return out
+
     def recommend_pathway(
         self,
         *,
@@ -59,6 +130,8 @@ class LearningNavigatorService:
         allowed_grade_numbers: Sequence[int],
         topic_id: Optional[str] = None,
         chapter_id: Optional[str] = None,
+        since_dt: Optional[datetime] = None,
+        subject_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         # 1. Optional target chapter/topic content-availability check
         target_readiness: Optional[Dict[str, Any]] = None
@@ -112,7 +185,20 @@ class LearningNavigatorService:
             student_id=student_id, allowed_grade_numbers=allowed_grade_numbers
         )
         now_utc = datetime.now(timezone.utc)
-        due_revs = (
+        scoped_since = self._parse_iso_dt(since_dt) if since_dt else None
+        subject_topic_ids: Optional[set[str]] = None
+        if subject_id:
+            subject_topic_ids = {
+                row[0]
+                for row in (
+                    self.db.query(Topic.id)
+                    .join(Chapter, Chapter.id == Topic.chapter_id)
+                    .filter(Chapter.subject_id == subject_id)
+                    .all()
+                )
+            }
+
+        rev_q = (
             self.db.query(RevisionPlan, Topic)
             .join(Topic, Topic.id == RevisionPlan.topic_id)
             .filter(
@@ -120,9 +206,12 @@ class LearningNavigatorService:
                 RevisionPlan.completion_state == RevisionCompletionState.PENDING,
                 RevisionPlan.recommended_revision_at <= now_utc,
             )
-            .order_by(RevisionPlan.recommended_revision_at.asc())
-            .all()
         )
+        if subject_topic_ids is not None:
+            rev_q = rev_q.filter(RevisionPlan.topic_id.in_(list(subject_topic_ids)) if subject_topic_ids else RevisionPlan.topic_id == "__none__")
+        if scoped_since is not None:
+            rev_q = rev_q.filter(RevisionPlan.recommended_revision_at >= scoped_since)
+        due_revs = rev_q.order_by(RevisionPlan.recommended_revision_at.asc()).all()
 
         candidates: List[Dict[str, Any]] = []
 
@@ -147,8 +236,17 @@ class LearningNavigatorService:
 
         # Rule 2: Unresolved Observed Mistakes -> TARGETED_REMEDIATION
         unresolved = [e for e in nb["entries"] if not e["resolved"]]
-        if topic_id:
+        if subject_topic_ids is not None:
+            unresolved = [e for e in unresolved if e.get("topic_id") in subject_topic_ids]
+        if scoped_since is not None:
+            unresolved = [
+                e for e in unresolved
+                if (dt := self._parse_iso_dt(e.get("last_attempted_at"))) is not None and dt >= scoped_since
+            ]
+        if topic_id and not subject_id and scoped_since is None:
             unresolved = [e for e in unresolved if e.get("topic_id") == topic_id] or unresolved
+        elif topic_id:
+            unresolved = [e for e in unresolved if e.get("topic_id") == topic_id]
         if unresolved:
             top = unresolved[0]
             candidates.append(
@@ -172,7 +270,15 @@ class LearningNavigatorService:
             )
 
         # Rule 3: Weak Observed Concepts -> LEARN_CONCEPT or FOUNDATIONAL_PRACTICE
-        weak = [c for c in cmap["concepts"] if c["evidence_status"] == "NEEDS_PRACTICE"]
+        concepts = list(cmap["concepts"])
+        if subject_topic_ids is not None:
+            concepts = [c for c in concepts if c.get("topic_id") in subject_topic_ids]
+        if scoped_since is not None:
+            concepts = [
+                c for c in concepts
+                if (dt := self._parse_iso_dt(c.get("last_attempted_at"))) is not None and dt >= scoped_since
+            ]
+        weak = [c for c in concepts if c["evidence_status"] == "NEEDS_PRACTICE"]
         for c in weak[:2]:
             candidates.append(
                 {
@@ -191,7 +297,7 @@ class LearningNavigatorService:
             )
 
         # Rule 4: Strong Observed Concepts -> ELIGIBLE_ASSESSMENT / APPLICATION_PRACTICE
-        strong = [c for c in cmap["concepts"] if c["evidence_status"] == "STRONG"]
+        strong = [c for c in concepts if c["evidence_status"] == "STRONG"]
         if strong and not weak and not unresolved and not due_revs:
             top_s = strong[0]
             eligible_info = self._find_any_eligible_chapter(allowed_grade_numbers)
@@ -269,11 +375,17 @@ class LearningNavigatorService:
 
         primary = candidates[0]
         alternative = candidates[1] if len(candidates) > 1 else None
+        teacher_assigned = (
+            self._list_active_teacher_assignments(student_id, now_utc)
+            if (scoped_since is None and subject_id is None)
+            else []
+        )
         return {
             "policy_version": self.POLICY_VERSION,
             "primary_action": primary,
             "alternative_action": alternative,
             "secondary_actions": candidates[1:4],
+            "teacher_assigned_activities": teacher_assigned,
             "research_consent_required": False,
             "governance_note": (
                 "Deterministic evidence-based Learning Navigator. Never classifies unassessed students as weak, "

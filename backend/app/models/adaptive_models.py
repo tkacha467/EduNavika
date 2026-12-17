@@ -3,7 +3,7 @@ Adaptive & Longitudinal Learning database models:
 LearningEvent, TopicPerformance, ForgettingSignal, RevisionPlan, TeacherAction.
 """
 
-from sqlalchemy import Column, String, Integer, Float, Boolean, Text, DateTime, Enum as SQLEnum, ForeignKey, Index, JSON, UniqueConstraint, CheckConstraint
+from sqlalchemy import Column, String, Integer, Float, Boolean, Text, DateTime, Enum as SQLEnum, ForeignKey, Index, JSON, UniqueConstraint, CheckConstraint, text
 from sqlalchemy.orm import relationship
 
 from backend.app.core.database import Base
@@ -163,8 +163,24 @@ class RevisionPlan(BaseModelMixin, Base):
 
 
 class TeacherAction(BaseModelMixin, Base):
-    """Teacher pedagogical intervention tracking."""
+    """Teacher pedagogical intervention and assessment assignment tracking."""
     __tablename__ = "teacher_actions"
+    __table_args__ = (
+        Index("ix_teacher_actions_inst_sec_subj", "institution_id", "section_id", "subject_id"),
+        Index("ix_teacher_actions_student_status", "student_id", "status"),
+        Index(
+            "uq_teacher_actions_active_intervention",
+            "student_id",
+            "institution_id",
+            "section_id",
+            "subject_id",
+            "topic_id",
+            "intervention_kind",
+            unique=True,
+            sqlite_where=text("status IN ('ASSIGNED', 'IN_PROGRESS')"),
+            postgresql_where=text("status IN ('ASSIGNED', 'IN_PROGRESS')"),
+        ),
+    )
 
     teacher_id = Column(String(36), ForeignKey("teacher_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
     student_id = Column(String(36), ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -172,6 +188,24 @@ class TeacherAction(BaseModelMixin, Base):
     action_type = Column(SQLEnum(TeacherActionType), nullable=False, index=True)
     note = Column(Text, nullable=True)
     completed_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Sprint 7E: Institutional scope, assignment lifecycle & evidence-backed completion
+    institution_id = Column(String(36), ForeignKey("institutions.id", ondelete="SET NULL"), nullable=True, index=True)
+    academic_year_id = Column(String(36), ForeignKey("academic_years.id", ondelete="SET NULL"), nullable=True)
+    section_id = Column(String(36), ForeignKey("class_sections.id", ondelete="SET NULL"), nullable=True, index=True)
+    subject_id = Column(String(36), ForeignKey("subjects.id", ondelete="SET NULL"), nullable=True, index=True)
+    chapter_id = Column(String(36), ForeignKey("chapters.id", ondelete="SET NULL"), nullable=True)
+    assignment_scope = Column(String(20), nullable=True)  # INDIVIDUAL | CLASSROOM
+    classroom_batch_id = Column(String(36), nullable=True, index=True)
+    intervention_kind = Column(String(40), nullable=True, index=True)  # TARGETED_PRACTICE | MISTAKE_REMEDIATION | REVISION_ASSIGNMENT | CHAPTER_ASSESSMENT
+    status = Column(String(20), nullable=True, index=True)  # ASSIGNED | IN_PROGRESS | COMPLETED | CANCELLED
+    reason = Column(Text, nullable=True)
+    supporting_evidence = Column(JSON, nullable=True)
+    due_at = Column(DateTime(timezone=True), nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    cancelled_at = Column(DateTime(timezone=True), nullable=True)
+    revision_plan_id = Column(String(36), ForeignKey("revision_plans.id", ondelete="SET NULL"), nullable=True)
+    completion_evidence = Column(JSON, nullable=True)
 
     # Relationships
     teacher = relationship("TeacherProfile", back_populates="actions_created")

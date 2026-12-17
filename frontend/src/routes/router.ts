@@ -44,6 +44,7 @@ import {
   openAIPanel,
   loadRevisionPlansFromBackend,
   clearStudentViewsExamCache,
+  bindStudentInterventionEvents,
 } from '../features/student/StudentViews';
 import {
   studentCheckpoints,
@@ -56,6 +57,7 @@ import { bindConceptMapEvents } from '../features/student/ConceptPerformanceMap'
 import { studentConceptLab, bindConceptLabEvents } from '../features/student/ConceptLab';
 import { studentMistakeNotebook, bindMistakeNotebookEvents } from '../features/student/MistakeNotebook';
 import { bindAcademicContentReviewEvents } from '../features/teacher/AcademicContentReviewPanel';
+import { resetTeacherDashboardState } from '../services/teacherService';
 import {
   teacherDashboard,
   teacherClasses,
@@ -69,6 +71,7 @@ import {
   teacherRevision,
   teacherNotifications,
   teacherProfile,
+  bindTeacherDashboardEvents,
 } from '../features/teacher/TeacherViews';
 import { teacherReviewerView } from '../features/teacher/ReviewerView';
 import { startQuiz } from '../features/interactive/QuizRunner';
@@ -284,6 +287,7 @@ export function renderCurrentRoute(): void {
   if (lastActiveUserId !== nextUserId) {
     lastActiveUserId = nextUserId;
     clearStudentViewsExamCache();
+    resetTeacherDashboardState();
   }
   const cleanRoute = currentRoute.split('?')[0];
 
@@ -299,6 +303,7 @@ export function renderCurrentRoute(): void {
         bindShellInteractions();
         bindLongitudinalEvents(() => renderCurrentRoute());
         bindMistakeNotebookEvents(() => renderCurrentRoute());
+        bindStudentInterventionEvents(() => renderCurrentRoute());
       }
     }).catch(() => {});
   }
@@ -316,7 +321,9 @@ export function renderCurrentRoute(): void {
     bindConceptMapEvents(() => renderCurrentRoute());
     bindConceptLabEvents(() => renderCurrentRoute());
     bindMistakeNotebookEvents(() => renderCurrentRoute());
+    bindStudentInterventionEvents(() => renderCurrentRoute());
   } else if (user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    bindTeacherDashboardEvents(() => renderCurrentRoute());
     bindAcademicContentReviewEvents(() => renderCurrentRoute());
   }
 }
@@ -345,6 +352,7 @@ function bindShellInteractions(): void {
     btnLogout.onclick = () => {
       lastActiveUserId = null;
       clearStudentViewsExamCache();
+      resetTeacherDashboardState();
       authService.logout();
       navigate('login');
     };

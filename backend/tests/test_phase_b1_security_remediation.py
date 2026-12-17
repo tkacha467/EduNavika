@@ -17,6 +17,12 @@ from backend.app.models import (
     Subject,
     Chapter,
     Topic,
+    Institution,
+    AcademicYear,
+    ClassSection,
+    InstitutionMembership,
+    TeacherAssignment,
+    StudentEnrollment,
 )
 
 
@@ -57,6 +63,23 @@ def b1_ctx(client, db_session):
     tp1 = TeacherProfile(user_id=t1_u.id, employee_id="T-B1-1")
     tp2 = TeacherProfile(user_id=t2_u.id, employee_id="T-B1-2")
     db_session.add_all([sp, tp1, tp2])
+    db_session.flush()
+
+    from datetime import date
+    inst = Institution(code="B1INST", name="B1 School", board="GSEB", is_active=True)
+    db_session.add(inst)
+    db_session.flush()
+    ay = AcademicYear(institution_id=inst.id, label="2026-2027", starts_on=date(2026, 6, 1), ends_on=date(2027, 4, 30), is_current=True, is_active=True)
+    db_session.add(ay)
+    db_session.flush()
+    sec = ClassSection(institution_id=inst.id, academic_year_id=ay.id, standard_id=std10.id, name="10-A", is_active=True)
+    db_session.add(sec)
+    db_session.flush()
+    db_session.add_all([
+        InstitutionMembership(institution_id=inst.id, user_id=t1_u.id, institutional_role="TEACHER", is_active=True),
+        TeacherAssignment(institution_id=inst.id, teacher_id=tp1.id, section_id=sec.id, subject_id=subj.id, assignment_role="PRIMARY", is_active=True),
+        StudentEnrollment(institution_id=inst.id, academic_year_id=ay.id, student_id=sp.id, section_id=sec.id, status="ACTIVE"),
+    ])
     db_session.commit()
 
     return {

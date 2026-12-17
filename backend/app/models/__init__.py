@@ -79,6 +79,14 @@ from backend.app.models.textbook_models import (
     CurriculumConcept,
     TextbookRegionRecord,
 )
+from backend.app.models.institutional_models import (
+    Institution,
+    AcademicYear,
+    ClassSection,
+    TeacherAssignment,
+    StudentEnrollment,
+    InstitutionMembership,
+)
 
 __all__ = [
     "Base",
@@ -139,5 +147,11 @@ __all__ = [
     "TextbookPageRecord",
     "CurriculumConcept",
     "TextbookRegionRecord",
+    "Institution",
+    "AcademicYear",
+    "ClassSection",
+    "TeacherAssignment",
+    "StudentEnrollment",
+    "InstitutionMembership",
 ]
 

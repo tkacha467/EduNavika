@@ -1,9 +1,22 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+import uuid
+
+from backend.app.models.institutional_models import (
+    AcademicYear,
+    ClassSection,
+    Institution,
+    InstitutionMembership,
+    StudentEnrollment,
+    TeacherAssignment,
+)
 
 
-def test_research_endpoints_and_evidence_contracts(client, seed_data, student_auth_headers, teacher_auth_headers):
+def test_research_endpoints_and_evidence_contracts(client, db_session, seed_data, student_auth_headers, teacher_auth_headers):
+    teacher_user = seed_data["teacher_user"]
     teacher = seed_data["teacher_profile"]
     student = seed_data["student_profile"]
+    standard = seed_data["standard"]
+    subject = seed_data["subject"]
     topic = seed_data["topic"]
 
     # 1. Post LearningEvent directly
@@ -71,7 +84,47 @@ def test_research_endpoints_and_evidence_contracts(client, seed_data, student_au
     assert signals_list.status_code == 200
     assert len(signals_list.json()) >= 1
 
-    # 6. Create and retrieve Teacher Action
+    # 6. Unassigned teacher is explicitly rejected (Sprint 7B tenant/cohort guard)
+    unassigned_act = client.post("/api/v1/teacher-actions", json={
+        "teacher_id": teacher.id,
+        "student_id": student.id,
+        "topic_id": topic.id,
+        "action_type": "RECOMMEND_REVISION",
+        "note": "Should be rejected without institutional assignment",
+    }, headers=teacher_auth_headers)
+    assert unassigned_act.status_code == 403
+
+    # Establish legitimate institutional membership, assignment, and active student enrollment
+    inst = Institution(code=f"RES-{uuid.uuid4().hex[:5]}", name="Research Test Academy", board="NCERT", is_active=True)
+    db_session.add(inst)
+    db_session.flush()
+    ay = AcademicYear(
+        institution_id=inst.id,
+        label="2026-27",
+        starts_on=date(2026, 1, 1),
+        ends_on=date(2027, 12, 31),
+        is_current=True,
+        is_active=True,
+    )
+    db_session.add(ay)
+    db_session.flush()
+    sec = ClassSection(
+        institution_id=inst.id,
+        academic_year_id=ay.id,
+        standard_id=standard.id,
+        name="10-A",
+        is_active=True,
+    )
+    db_session.add(sec)
+    db_session.flush()
+    db_session.add_all([
+        InstitutionMembership(institution_id=inst.id, user_id=teacher_user.id, institutional_role="TEACHER", is_active=True),
+        TeacherAssignment(institution_id=inst.id, teacher_id=teacher.id, section_id=sec.id, subject_id=subject.id, assignment_role="PRIMARY", is_active=True),
+        StudentEnrollment(institution_id=inst.id, academic_year_id=ay.id, section_id=sec.id, student_id=student.id, roll_number="01", status="ACTIVE"),
+    ])
+    db_session.commit()
+
+    # Create and retrieve Teacher Action with legitimate cohort authorization
     act_res = client.post("/api/v1/teacher-actions", json={
         "teacher_id": teacher.id,
         "student_id": student.id,

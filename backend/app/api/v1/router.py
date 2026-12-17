@@ -18,6 +18,8 @@ from backend.app.api.v1.endpoints import (
     exams,
     longitudinal,
     academic_review,
+    institutional,
+    teacher,
 )
 
 api_router = APIRouter()
@@ -72,6 +74,13 @@ api_router.include_router(teacher_actions.router, tags=["Teacher Actions"])
 
 # Academic Content Review (Sprint 2)
 api_router.include_router(academic_review.router)
+
+# Institutional & Cohort Management (Sprint 7B)
+api_router.include_router(institutional.router)
+
+# Teacher Intelligence & Interventions (Sprint 7C / 7E)
+api_router.include_router(teacher.router)
+api_router.include_router(teacher.student_router)
 
 # Users & Profiles
 api_router.include_router(users.router, tags=["Users & Profiles"])
