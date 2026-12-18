@@ -323,8 +323,11 @@ export function renderCurrentRoute(): void {
     bindMistakeNotebookEvents(() => renderCurrentRoute());
     bindStudentInterventionEvents(() => renderCurrentRoute());
   } else if (user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
-    bindTeacherDashboardEvents(() => renderCurrentRoute());
-    bindAcademicContentReviewEvents(() => renderCurrentRoute());
+    if (cleanRoute === 'teacher/review') {
+      bindAcademicContentReviewEvents(() => renderCurrentRoute());
+    } else if (['admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+      bindTeacherDashboardEvents(() => renderCurrentRoute());
+    }
   }
 }
 

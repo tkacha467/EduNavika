@@ -116,6 +116,23 @@ export async function loadAcademicReviewQueue(force = false): Promise<void> {
     } catch {
       // Non-fatal if PYQ queue unavailable
     }
+    try {
+      const mcqRes = await request<{
+        total: number;
+        answer_position_distribution: Record<string, number>;
+        answer_key_bias_detected: boolean;
+        items: any[];
+      }>('/academic-review/mcq-queue?limit=25');
+      (academicReviewState as any).mcqItems = mcqRes.items || [];
+      (academicReviewState as any).mcqDist = mcqRes.answer_position_distribution || {};
+      (academicReviewState as any).mcqBias = Boolean(mcqRes.answer_key_bias_detected);
+      const mcqItems = (academicReviewState as any).mcqItems as any[];
+      if (mcqItems.length > 0 && !(academicReviewState as any).selectedMcqId) {
+        (academicReviewState as any).selectedMcqId = mcqItems[0].id;
+      }
+    } catch {
+      // Non-fatal if MCQ queue unavailable
+    }
     acLoadedOnce = true;
   } catch (err: any) {
     academicReviewState.error = err?.message || 'Unable to load academic content review queue.';
@@ -441,6 +458,70 @@ export function renderAcademicContentReviewPanel(): string {
         }
       </div>`;
     })()}
+
+    ${(() => {
+      const mcqItems = ((academicReviewState as any).mcqItems as any[]) || [];
+      const mcqDist = ((academicReviewState as any).mcqDist as Record<string, number>) || {};
+      const mcqBias = Boolean((academicReviewState as any).mcqBias);
+      const selMcq = mcqItems.find((x) => x.id === (academicReviewState as any).selectedMcqId) || mcqItems[0];
+      return `
+      <div class="card pad mt-4" style="border:1px solid var(--border-2)">
+        <div class="flex-b mb-3" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <h4 class="h4" style="margin:0">Research MCQ Candidates (Five-Round Readiness)</h4>
+            <div class="tiny" style="color:var(--text-3)">Version-bound human review for longitudinal round eligibility (no auto-approval)</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="badge grey">${mcqItems.length} shown</span>
+            <span class="badge ${mcqBias ? 'coral' : 'teal'}">Dist A:${mcqDist.A ?? 0} B:${mcqDist.B ?? 0} C:${mcqDist.C ?? 0} D:${mcqDist.D ?? 0}</span>
+          </div>
+        </div>
+        ${
+          mcqItems.length === 0
+            ? `<div class="tiny" style="color:var(--text-3)">No pending DRAFT MCQ candidates.</div>`
+            : `<div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,2fr);gap:12px">
+                <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto">
+                  ${mcqItems
+                    .map(
+                      (m) => `
+                    <button type="button" class="btn btn-sm ${selMcq?.id === m.id ? 'btn-primary' : 'btn-outline'}"
+                      style="justify-content:flex-start;text-align:left" data-mcq-select="${escapeHtml(m.id)}">
+                      <span>${escapeHtml(m.round_slot || 'UNSLOT')} · ${escapeHtml(String(m.question_text || '').slice(0, 48))}…</span>
+                    </button>`
+                    )
+                    .join('')}
+                </div>
+                ${
+                  selMcq
+                    ? `<div>
+                        <div class="flex-b mb-1">
+                          <span class="badge indigo">${escapeHtml(selMcq.round_slot || 'GENERAL')}</span>
+                          <span class="tiny muted">FP: ${escapeHtml(selMcq.content_fingerprint)}</span>
+                        </div>
+                        <p class="small mb-2"><b>${escapeHtml(selMcq.question_text)}</b></p>
+                        <div class="tiny mb-2">
+                          A: ${escapeHtml(selMcq.options?.A || '')} · B: ${escapeHtml(selMcq.options?.B || '')}<br/>
+                          C: ${escapeHtml(selMcq.options?.C || '')} · D: ${escapeHtml(selMcq.options?.D || '')}<br/>
+                          <b>Key: ${escapeHtml(selMcq.correct_option)}</b> · Lang: ${escapeHtml(selMcq.language || 'MISSING')}
+                        </div>
+                        ${
+                          selMcq.quality_flags?.length
+                            ? `<div class="tiny mb-2" style="color:var(--coral)">Flags: ${escapeHtml(selMcq.quality_flags.join(', '))}</div>`
+                            : `<div class="tiny mb-2" style="color:var(--green)">Structural quality checks passed (awaiting human judgment)</div>`
+                        }
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                          <button type="button" class="btn btn-sm btn-primary" data-mcq-decision="APPROVE" data-mcq-formal="true">Approve (Formal Research)</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="APPROVE" data-mcq-formal="false">Approve (Practice Only)</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="REQUEST_CORRECTION">Request Correction</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="REJECT">Reject</button>
+                        </div>
+                      </div>`
+                    : ''
+                }
+              </div>`
+        }
+      </div>`;
+    })()}
   </section>`;
 }
 
@@ -599,6 +680,43 @@ export function bindAcademicContentReviewEvents(rerender: () => void): void {
         await loadAcademicReviewQueue(true);
       } catch (err: any) {
         academicReviewState.error = err?.message || 'PYQ review submission failed.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-mcq-select]').forEach((btn) => {
+    btn.onclick = () => {
+      (academicReviewState as any).selectedMcqId = btn.getAttribute('data-mcq-select') || '';
+      rerender();
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-mcq-decision]').forEach((btn) => {
+    btn.onclick = async () => {
+      const decision = btn.getAttribute('data-mcq-decision') || '';
+      const formal = btn.getAttribute('data-mcq-formal') === 'true';
+      const qid = (academicReviewState as any).selectedMcqId;
+      const mcqItems = ((academicReviewState as any).mcqItems as any[]) || [];
+      const item = mcqItems.find((x) => x.id === qid);
+      if (!qid || !item || academicReviewState.submitting) return;
+      academicReviewState.submitting = true;
+      academicReviewState.error = null;
+      rerender();
+      try {
+        await request(`/academic-review/mcq/${encodeURIComponent(qid)}/decision`, {
+          method: 'POST',
+          body: JSON.stringify({
+            decision,
+            expected_content_fingerprint: item.content_fingerprint,
+            formal_assessment_eligible: formal,
+          }),
+        });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'MCQ review submission failed.';
       } finally {
         academicReviewState.submitting = false;
         rerender();

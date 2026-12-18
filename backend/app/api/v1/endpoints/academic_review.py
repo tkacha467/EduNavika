@@ -140,3 +140,51 @@ def submit_pyq_review_decision(
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+class MCQReviewDecisionRequest(BaseModel):
+    decision: str = Field(..., description="APPROVE, REJECT, or REQUEST_CORRECTION")
+    expected_content_fingerprint: str = Field(..., min_length=8, max_length=64)
+    formal_assessment_eligible: bool = Field(default=False)
+    notes: str = Field(default="", max_length=2000)
+
+
+@router.get("/mcq-queue", summary="List MCQ candidates with round-eligibility and answer-distribution checks")
+def list_mcq_review_queue(
+    topic_id: Optional[str] = Query(None),
+    round_slot: Optional[str] = Query(None),
+    status_filter: Optional[str] = Query("DRAFT", alias="status"),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    return AcademicReviewService(db).list_mcq_review_queue(
+        topic_id=topic_id,
+        round_slot=round_slot,
+        status_filter=status_filter,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post("/mcq/{question_id}/decision", summary="Version-bound academic review decision on MCQ candidate")
+def submit_mcq_review_decision(
+    question_id: str,
+    payload: MCQReviewDecisionRequest,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    try:
+        return AcademicReviewService(db).submit_mcq_review_decision(
+            question_id=question_id,
+            reviewer_id=current_user.id,
+            decision=payload.decision,
+            expected_content_fingerprint=payload.expected_content_fingerprint,
+            formal_assessment_eligible=payload.formal_assessment_eligible,
+            notes=payload.notes,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

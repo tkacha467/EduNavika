@@ -188,6 +188,33 @@ class LongitudinalDatasetDiagnostics:
     temporal_coverage_end_utc: Optional[str]
     scientific_model_training_ready: bool
     readiness_blockers: List[str]
+    feature_distributions: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    invalid_feature_value_count: int = 0
+    invalid_feature_values: Dict[str, int] = field(default_factory=dict)
+    target_imbalance_ratio: Optional[float] = None
+    minority_class_rate: Optional[float] = None
+    repeated_student_topic_count: int = 0
+    source_data_classification: str = "SYNTHETIC_TEST_FIXTURE"
+
+
+@dataclass
+class StatisticalPowerJustification:
+    study_design_id: str
+    expected_outcome_prevalence: float
+    predictor_parameter_count: int
+    min_events_per_predictor: float
+    required_observed_events: int
+    required_distinct_learners: int
+    justified_by: str
+
+
+@dataclass
+class ScientificTrainingGateReport:
+    is_ready: bool
+    source_data_classification: str
+    observed_eligible_count: int
+    distinct_learners: int
+    blockers: List[str] = field(default_factory=list)
 
 
 @dataclass

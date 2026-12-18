@@ -19,8 +19,9 @@ from backend.app.models import (
     Topic,
     User,
 )
+from backend.app.domain.longitudinal.state_machine import ConsentStatus, GuardianAuthorizationStatus
 from backend.app.models.competitive_models import ExamPaper, Examination, Question
-from backend.app.models.longitudinal_models import RoundItemAssignment
+from backend.app.models.longitudinal_models import ResearchApprovalRecord, ResearchPseudonym, RoundItemAssignment
 from backend.app.services.longitudinal_question_selector import LongitudinalQuestionSelector
 from backend.app.services.longitudinal_service import (
     LongitudinalAssessmentService,
@@ -144,7 +145,41 @@ def _seed_bank(db, approved_count: int = 8, draft_count: int = 2):
         )
     )
     db.commit()
-    return {"s": s, "topic": topic, "approved": approved}
+    return {"s": s, "rev": rev, "topic": topic, "approved": approved}
+
+
+def _grant_strict_auth(db, student_id: str, verifier_id: str, protocol_version: str, now: datetime) -> None:
+    ref = f"IRB-E3-{protocol_version}"
+    db.add(
+        ResearchApprovalRecord(
+            id=str(uuid.uuid4()),
+            approval_ref=ref,
+            protocol_version=protocol_version,
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=365),
+            verification_status="VERIFIED",
+            verified_by_user_id=verifier_id,
+            verified_at=now,
+        )
+    )
+    pseudo = db.query(ResearchPseudonym).filter(ResearchPseudonym.student_id == student_id).first()
+    if not pseudo:
+        pseudo = ResearchPseudonym(
+            id=str(uuid.uuid4()),
+            student_id=student_id,
+            pseudonym_id=str(uuid.uuid4()),
+        )
+        db.add(pseudo)
+    pseudo.consent_status = ConsentStatus.CONSENTED.value
+    pseudo.consent_version = "v1.0"
+    pseudo.consented_at = now - timedelta(days=1)
+    pseudo.guardian_authorization_status = GuardianAuthorizationStatus.VERIFIED.value
+    pseudo.minor_assent_status = "VERIFIED"
+    pseudo.institutional_approval_ref = ref
+    pseudo.authorized_protocol_version = protocol_version
+    pseudo.consent_expires_at = now + timedelta(days=365)
+    pseudo.approval_expires_at = now + timedelta(days=365)
+    db.flush()
 
 
 def test_strict_research_disjoint_selection_and_insufficient_rejection(db_session):
@@ -164,6 +199,7 @@ def test_strict_research_disjoint_selection_and_insufficient_rejection(db_sessio
         r5_item_count=3,
         question_selection_policy="STRICT_RESEARCH",
     )
+    _grant_strict_auth(db_session, seeded["s"].id, seeded["rev"].id, proto_too_big.version, t0)
     with pytest.raises(LongitudinalValidationError, match="Insufficient unseen approved items"):
         svc.create_cycle(
             db_session,
@@ -196,6 +232,7 @@ def test_strict_research_disjoint_selection_and_insufficient_rejection(db_sessio
         r2_min_practice_attempts=1,
         question_selection_policy="STRICT_RESEARCH",
     )
+    _grant_strict_auth(db_session, seeded["s"].id, seeded["rev"].id, proto_2.version, t0)
     # Only 7 unseen left (8 - 1 exposed), need 8 -> rejected!
     with pytest.raises(LongitudinalValidationError):
         svc.create_cycle(
@@ -222,6 +259,7 @@ def test_strict_research_reserved_protection_determinism_and_scoring(db_session)
         r2_min_practice_attempts=1,
         question_selection_policy="STRICT_RESEARCH",
     )
+    _grant_strict_auth(db_session, seeded["s"].id, seeded["rev"].id, proto.version, t0)
 
     reserved = LongitudinalQuestionSelector.get_reserved_question_ids_for_cycle(
         db_session, student_id=seeded["s"].id, topic_id=seeded["topic"].id, protocol=proto

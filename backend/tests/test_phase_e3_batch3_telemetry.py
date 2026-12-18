@@ -7,6 +7,8 @@ import uuid
 
 from backend.app.domain.enums import EventType, OptionKey, QuestionDifficulty, QuestionStatus, UserRole
 from backend.app.domain.longitudinal.state_machine import (
+    ConsentStatus,
+    GuardianAuthorizationStatus,
     InterventionType,
     ObservationValidity,
     RoundLifecycleState,
@@ -22,7 +24,12 @@ from backend.app.models import (
     Topic,
     User,
 )
-from backend.app.models.longitudinal_models import InterventionExposure, LongitudinalRoundRecord
+from backend.app.models.longitudinal_models import (
+    InterventionExposure,
+    LongitudinalRoundRecord,
+    ResearchApprovalRecord,
+    ResearchPseudonym,
+)
 from backend.app.services.event_recorder import EventRecorderService
 from backend.app.services.longitudinal_service import LongitudinalAssessmentService
 
@@ -85,7 +92,41 @@ def _seed_telemetry_fixtures(db):
         db.add(q)
         mcqs.append(q)
     db.commit()
-    return {"s": s, "topic": topic, "mcqs": mcqs}
+    return {"s": s, "rev": rev, "topic": topic, "mcqs": mcqs}
+
+
+def _grant_strict_auth(db, student_id: str, verifier_id: str, protocol_version: str, now: datetime) -> None:
+    ref = f"IRB-E3T-{protocol_version}"
+    db.add(
+        ResearchApprovalRecord(
+            id=str(uuid.uuid4()),
+            approval_ref=ref,
+            protocol_version=protocol_version,
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=365),
+            verification_status="VERIFIED",
+            verified_by_user_id=verifier_id,
+            verified_at=now,
+        )
+    )
+    pseudo = db.query(ResearchPseudonym).filter(ResearchPseudonym.student_id == student_id).first()
+    if not pseudo:
+        pseudo = ResearchPseudonym(
+            id=str(uuid.uuid4()),
+            student_id=student_id,
+            pseudonym_id=str(uuid.uuid4()),
+        )
+        db.add(pseudo)
+    pseudo.consent_status = ConsentStatus.CONSENTED.value
+    pseudo.consent_version = "v1.0"
+    pseudo.consented_at = now - timedelta(days=1)
+    pseudo.guardian_authorization_status = GuardianAuthorizationStatus.VERIFIED.value
+    pseudo.minor_assent_status = "VERIFIED"
+    pseudo.institutional_approval_ref = ref
+    pseudo.authorized_protocol_version = protocol_version
+    pseudo.consent_expires_at = now + timedelta(days=365)
+    pseudo.approval_expires_at = now + timedelta(days=365)
+    db.flush()
 
 
 def test_r2_post_r3_interventions_dedup_and_point_in_time_isolation(db_session):
@@ -104,6 +145,7 @@ def test_r2_post_r3_interventions_dedup_and_point_in_time_isolation(db_session):
         r2_min_practice_attempts=2,
         question_selection_policy="STRICT_RESEARCH",
     )
+    _grant_strict_auth(db_session, seeded["s"].id, seeded["rev"].id, proto.version, t0)
     cycle = svc.create_cycle(
         db_session, student_id=seeded["s"].id, topic_id=seeded["topic"].id, protocol_version=proto.version
     )
@@ -251,6 +293,7 @@ def test_interrupted_r4_expiry_records_partial_retrieval_and_rollback_safety(db_
         r2_min_practice_attempts=1,
         question_selection_policy="STRICT_RESEARCH",
     )
+    _grant_strict_auth(db_session, seeded["s"].id, seeded["rev"].id, proto.version, t0)
     cycle = svc.create_cycle(
         db_session, student_id=seeded["s"].id, topic_id=seeded["topic"].id, protocol_version=proto.version
     )
@@ -341,6 +384,7 @@ def test_never_started_r4_with_preassigned_items_does_not_mark_retrieval(db_sess
         r2_min_practice_attempts=1,
         question_selection_policy="STRICT_RESEARCH",
     )
+    _grant_strict_auth(db_session, seeded["s"].id, seeded["rev"].id, proto.version, t0)
     cycle = svc.create_cycle(
         db_session, student_id=seeded["s"].id, topic_id=seeded["topic"].id, protocol_version=proto.version
     )

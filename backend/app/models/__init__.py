@@ -72,6 +72,7 @@ from backend.app.models.longitudinal_models import (
     RoundItemAssignment,
     InterventionExposure,
     ResearchPseudonym,
+    ResearchApprovalRecord,
 )
 from backend.app.models.textbook_models import (
     TextbookVolume,
@@ -143,6 +144,7 @@ __all__ = [
     "RoundItemAssignment",
     "InterventionExposure",
     "ResearchPseudonym",
+    "ResearchApprovalRecord",
     "TextbookVolume",
     "TextbookPageRecord",
     "CurriculumConcept",

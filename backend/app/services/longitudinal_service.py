@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.core.security import verify_curriculum_standard_access, verify_student_ownership
-from backend.app.domain.enums import EventType
+from backend.app.domain.enums import EventType, RevisionCompletionState, UserRole
 from backend.app.domain.longitudinal.state_machine import (
     ConsentStatus,
     CycleLifecycleState,
@@ -37,7 +37,7 @@ from backend.app.domain.longitudinal.state_machine import (
     strip_answer_key,
     validate_protocol_config,
 )
-from backend.app.models.adaptive_models import LearningEvent
+from backend.app.models.adaptive_models import LearningEvent, RevisionPlan, TeacherAction
 from backend.app.models.assessment_models import MCQQuestion
 from backend.app.models.core_models import StudentProfile, User
 from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
@@ -46,6 +46,7 @@ from backend.app.models.longitudinal_models import (
     InterventionExposure,
     LongitudinalCycle,
     LongitudinalRoundRecord,
+    ResearchApprovalRecord,
     ResearchPseudonym,
     RoundItemAssignment,
 )
@@ -317,6 +318,7 @@ class LongitudinalAssessmentService:
         topic_id: str,
         protocol_version: Optional[str] = None,
         current_user: Optional[User] = None,
+        require_research_consent: bool = False,
         now_utc: Optional[datetime] = None,
     ) -> LongitudinalCycle:
         """Create a new active cycle, enforcing single-active-cycle DB uniqueness."""
@@ -336,6 +338,8 @@ class LongitudinalAssessmentService:
         else:
             proto = self.ensure_default_protocol(db)
 
+        if require_research_consent or proto.question_selection_policy == "STRICT_RESEARCH":
+            self.verify_research_authorization(db, student_id=student_id, protocol=proto, now_utc=now)
         if proto.question_selection_policy == "STRICT_RESEARCH":
             ok_cap, avail_cnt, req_cnt = LongitudinalQuestionSelector.check_strict_capacity(
                 db, student_id=student_id, topic_id=topic_id, protocol=proto
@@ -549,6 +553,10 @@ class LongitudinalAssessmentService:
         )
         if not eligible:
             raise LongitudinalConflictError(f"Cannot start round {round_number}: {reason}.")
+
+        proto_check = db.query(AssessmentProtocol).filter(AssessmentProtocol.id == cycle.protocol_id).first()
+        if proto_check and proto_check.question_selection_policy == "STRICT_RESEARCH":
+            self.verify_research_authorization(db, student_id=cycle.student_id, protocol=proto_check, now_utc=now)
 
         # If resuming an IN_PROGRESS or INTERRUPTED round, never reassign items.
         existing_items = (
@@ -815,6 +823,10 @@ class LongitudinalAssessmentService:
             self.refresh_cycle_expirations(db, cycle_id, now_utc=now)
             raise LongitudinalConflictError(f"Round {round_number} window expired before submission.")
 
+        proto_check = db.query(AssessmentProtocol).filter(AssessmentProtocol.id == cycle.protocol_id).first()
+        if proto_check and proto_check.question_selection_policy == "STRICT_RESEARCH":
+            self.verify_research_authorization(db, student_id=cycle.student_id, protocol=proto_check, now_utc=now)
+
         assignments = (
             db.query(RoundItemAssignment)
             .filter(RoundItemAssignment.round_record_id == rec.id)
@@ -849,6 +861,7 @@ class LongitudinalAssessmentService:
         inter_practice = 0
         inter_revision = 0
         if round_number in (4, 5) and cycle.r3_prediction_cutoff_at is not None:
+            self.sync_intervening_exposures(db, cycle=cycle, up_to_utc=now)
             cutoff = ensure_utc(cycle.r3_prediction_cutoff_at)
             exposures = (
                 db.query(InterventionExposure)
@@ -1040,6 +1053,185 @@ class LongitudinalAssessmentService:
         db.flush()
         return rec
 
+    @staticmethod
+    def verify_institutional_approval_record(
+        db: Session,
+        approval_ref: str,
+        *,
+        protocol_version: Optional[str] = None,
+        now_utc: Optional[datetime] = None,
+    ) -> ResearchApprovalRecord:
+        """
+        Verify institutional_approval_ref corresponds to a genuine, version-bound,
+        non-expired, verifier-attested ResearchApprovalRecord.
+        An active Institution record or matching institution code alone is insufficient.
+        """
+        ref = (approval_ref or "").strip()
+        if not ref:
+            raise LongitudinalValidationError("Institutional research approval reference is required.")
+        now = ensure_utc(now_utc) if now_utc is not None else datetime.now(timezone.utc)
+        q = db.query(ResearchApprovalRecord).filter(ResearchApprovalRecord.approval_ref == ref)
+        if protocol_version is not None:
+            q = q.filter(ResearchApprovalRecord.protocol_version == protocol_version)
+        records = q.all()
+        if not records:
+            raise LongitudinalValidationError(
+                f"Research approval reference '{ref}' has no matching version-bound ResearchApprovalRecord."
+            )
+        for rec in records:
+            if rec.verification_status != "VERIFIED" or not rec.verified_by_user_id or rec.verified_at is None:
+                continue
+            verifier = db.query(User).filter(User.id == rec.verified_by_user_id).first()
+            if not verifier or not verifier.is_active or verifier.role not in (UserRole.ADMIN, UserRole.REVIEWER):
+                continue
+            vf = ensure_utc(rec.valid_from)
+            vu = ensure_utc(rec.valid_until)
+            if vf < vu and vf <= now <= vu:
+                return rec
+        raise LongitudinalValidationError(
+            f"Research approval reference '{ref}' is not VERIFIED and active for protocol '{protocol_version or 'ANY'}'."
+        )
+
+    def sync_intervening_exposures(
+        self,
+        db: Session,
+        *,
+        cycle: LongitudinalCycle,
+        up_to_utc: datetime,
+    ) -> int:
+        """Capture TeacherAction, RevisionPlan, and LearningEvent exposures between R3 cutoff and delayed assessment."""
+        if cycle.r3_prediction_cutoff_at is None:
+            return 0
+        cutoff = ensure_utc(cycle.r3_prediction_cutoff_at)
+        end_utc = ensure_utc(up_to_utc)
+        added = 0
+
+        # 1. Teacher interventions / assignments in the topic after t0
+        tas = (
+            db.query(TeacherAction)
+            .filter(TeacherAction.student_id == cycle.student_id, TeacherAction.topic_id == cycle.topic_id)
+            .all()
+        )
+        for ta in tas:
+            # Assigned/cancelled/unstarted teacher actions are NOT enacted treatments.
+            status_val = str(getattr(ta, "status", "") or "").upper()
+            if status_val == "COMPLETED":
+                dt = ensure_utc(ta.completed_at or ta.updated_at)
+            elif status_val == "IN_PROGRESS" and ta.started_at is not None:
+                dt = ensure_utc(ta.started_at)
+            else:
+                continue
+            if dt and cutoff < dt <= end_utc:
+                self.record_intervention_exposure(
+                    db,
+                    cycle_id=cycle.id,
+                    intervention_type=InterventionType.INDEPENDENT_PRACTICE.value,
+                    occurred_at=dt,
+                    source_system="teacher_intervention",
+                    source_reference_id=ta.id,
+                    details={
+                        "intervention_kind": ta.intervention_kind,
+                        "status": status_val,
+                        "is_completed": status_val == "COMPLETED",
+                    },
+                )
+                added += 1
+
+        # 2. Revision plans completed after t0 (PENDING/DISMISSED/OVERDUE are assigned-only, not enacted)
+        revs = (
+            db.query(RevisionPlan)
+            .filter(RevisionPlan.student_id == cycle.student_id, RevisionPlan.topic_id == cycle.topic_id)
+            .all()
+        )
+        for rev in revs:
+            if rev.completion_state != RevisionCompletionState.COMPLETED:
+                continue
+            dt = ensure_utc(rev.updated_at or rev.created_at)
+            if dt and cutoff < dt <= end_utc:
+                self.record_intervention_exposure(
+                    db,
+                    cycle_id=cycle.id,
+                    intervention_type=InterventionType.REVISION_ACTIVITY.value,
+                    occurred_at=dt,
+                    source_system="revision_plan",
+                    source_reference_id=rev.id,
+                    details={"completion_state": str(rev.completion_state), "is_completed": True},
+                )
+                added += 1
+
+        # 3. LearningEvents (practice/learn/revision) strictly after t0
+        evs = (
+            db.query(LearningEvent)
+            .filter(
+                LearningEvent.student_id == cycle.student_id,
+                LearningEvent.topic_id == cycle.topic_id,
+                LearningEvent.timestamp > cutoff,
+                LearningEvent.timestamp <= end_utc,
+            )
+            .all()
+        )
+        for ev in evs:
+            meta = ev.event_metadata or {}
+            if meta.get("longitudinal_cycle_id") == cycle.id and meta.get("round_number") in (4, 5):
+                continue
+            already_logged = (
+                db.query(InterventionExposure.id)
+                .filter(InterventionExposure.cycle_id == cycle.id, InterventionExposure.learning_event_id == ev.id)
+                .first()
+            )
+            if already_logged:
+                continue
+            itype = InterventionType.REVISION_ACTIVITY.value if str(ev.event_type) == "EventType.REVISION" or getattr(ev.event_type, "value", "") == "REVISION" else InterventionType.INDEPENDENT_PRACTICE.value
+            self.record_intervention_exposure(
+                db,
+                cycle_id=cycle.id,
+                intervention_type=itype,
+                occurred_at=ensure_utc(ev.timestamp),
+                source_system="learning_event",
+                learning_event_id=ev.id,
+                details={"event_type": getattr(ev.event_type, "value", str(ev.event_type))},
+            )
+            added += 1
+
+        return added
+
+    def verify_research_authorization(
+        self,
+        db: Session,
+        *,
+        student_id: str,
+        protocol: AssessmentProtocol,
+        verify_institution_record: bool = False,
+        now_utc: Optional[datetime] = None,
+    ) -> ResearchPseudonym:
+        """Enforce full informed consent, guardian authorization, minor assent, institutional approval, expiry & protocol match."""
+        now = self._now(now_utc)
+        rec = db.query(ResearchPseudonym).filter(ResearchPseudonym.student_id == student_id).first()
+        if not rec or rec.consent_status != ConsentStatus.CONSENTED.value or rec.withdrawn_at is not None:
+            raise LongitudinalValidationError("Participant informed research consent is missing or withdrawn.")
+        if rec.guardian_authorization_status != GuardianAuthorizationStatus.VERIFIED.value:
+            raise LongitudinalValidationError("Verified guardian authorization is required for research participation.")
+        if rec.minor_assent_status and rec.minor_assent_status not in ("VERIFIED", "NOT_REQUIRED"):
+            raise LongitudinalValidationError(f"Minor participant assent is not verified ({rec.minor_assent_status}).")
+        if not rec.institutional_approval_ref or not str(rec.institutional_approval_ref).strip():
+            raise LongitudinalValidationError("Institutional research approval reference is required.")
+        if verify_institution_record or protocol.question_selection_policy == "STRICT_RESEARCH":
+            self.verify_institutional_approval_record(
+                db,
+                rec.institutional_approval_ref,
+                protocol_version=protocol.version,
+                now_utc=now,
+            )
+        if rec.consent_expires_at is not None and ensure_utc(rec.consent_expires_at) <= now:
+            raise LongitudinalValidationError("Participant research consent has expired.")
+        if rec.approval_expires_at is not None and ensure_utc(rec.approval_expires_at) <= now:
+            raise LongitudinalValidationError("Institutional research approval has expired.")
+        if rec.authorized_protocol_version and rec.authorized_protocol_version != protocol.version:
+            raise LongitudinalValidationError(
+                f"Protocol version mismatch: authorized for '{rec.authorized_protocol_version}', requested '{protocol.version}'."
+            )
+        return rec
+
     def update_research_consent(
         self,
         db: Session,
@@ -1049,6 +1241,10 @@ class LongitudinalAssessmentService:
         consent_version: str,
         guardian_authorization_status: str,
         institutional_approval_ref: Optional[str] = None,
+        minor_assent_status: Optional[str] = None,
+        consent_expires_at: Optional[datetime] = None,
+        approval_expires_at: Optional[datetime] = None,
+        authorized_protocol_version: Optional[str] = None,
         now_utc: Optional[datetime] = None,
     ) -> ResearchPseudonym:
         now = self._now(now_utc)
@@ -1057,6 +1253,14 @@ class LongitudinalAssessmentService:
         rec.consent_version = consent_version
         rec.guardian_authorization_status = guardian_authorization_status
         rec.institutional_approval_ref = institutional_approval_ref
+        if minor_assent_status is not None:
+            rec.minor_assent_status = minor_assent_status
+        if consent_expires_at is not None:
+            rec.consent_expires_at = ensure_utc(consent_expires_at)
+        if approval_expires_at is not None:
+            rec.approval_expires_at = ensure_utc(approval_expires_at)
+        if authorized_protocol_version is not None:
+            rec.authorized_protocol_version = authorized_protocol_version
         if consent_status == ConsentStatus.CONSENTED.value:
             rec.consented_at = now
             rec.withdrawn_at = None

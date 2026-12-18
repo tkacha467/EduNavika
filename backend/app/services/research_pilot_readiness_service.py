@@ -15,7 +15,10 @@ Establishes:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from datetime import datetime, timezone
+import hashlib
+import random
+from typing import Any, Dict, List, Optional
 import uuid
 
 from sqlalchemy.orm import Session
@@ -25,6 +28,7 @@ from backend.app.models.assessment_models import MCQQuestion
 from backend.app.models.curriculum_models import LearningContent, Topic
 from backend.app.models.longitudinal_models import (
     LongitudinalCycle,
+    ResearchApprovalRecord,
     ResearchPseudonym,
 )
 from backend.app.services.question_quality_service import QuestionQualityValidator
@@ -344,14 +348,180 @@ class ResearchPilotReadinessService:
             "total_questions": len(rows),
             "unique_stems": unique_stems,
             "duplicate_stems": len(rows) - unique_stems,
+            "near_duplicate_stem_pairs": self._find_near_duplicate_stems(rows),
             "r2_practice_overlap_with_formal": r2_overlap,
             "missing_source_provenance": missing_source,
             "missing_language": missing_language,
             "formal_assessment_eligible": formal_eligible,
+            "answer_position_distribution": self._answer_distribution(rows),
+            "answer_key_bias_detected": self._has_answer_key_bias(rows),
+            "round_difficulty_breakdown": self._round_difficulty_breakdown(rows),
             "author_estimated_difficulty_distribution": diff_dist,
             "difficulty_calibration_status": "AUTHOR_ESTIMATED_NOT_EMPIRICALLY_CALIBRATED",
             "form_equivalence_status": "UNESTABLISHED_PROVISIONAL_BLUEPRINT",
         }
+
+    @staticmethod
+    def _answer_distribution(rows: List[MCQQuestion]) -> Dict[str, int]:
+        dist = {"A": 0, "B": 0, "C": 0, "D": 0}
+        for r in rows:
+            k = r.correct_option.value if hasattr(r.correct_option, "value") else str(r.correct_option)
+            if k in dist:
+                dist[k] += 1
+        return dist
+
+    @classmethod
+    def _has_answer_key_bias(cls, rows: List[MCQQuestion]) -> bool:
+        if len(rows) < 8:
+            return False
+        dist = cls._answer_distribution(rows)
+        return max(dist.values()) / len(rows) > 0.45
+
+    @staticmethod
+    def _round_difficulty_breakdown(rows: List[MCQQuestion]) -> Dict[str, Dict[str, int]]:
+        out: Dict[str, Dict[str, int]] = {k: {} for k in SLOT_QUOTAS}
+        for r in rows:
+            gv = r.generation_version or ""
+            d_key = r.difficulty.value if hasattr(r.difficulty, "value") else str(r.difficulty)
+            for slot in SLOT_QUOTAS:
+                if f":{slot}:" in gv:
+                    out[slot][d_key] = out[slot].get(d_key, 0) + 1
+                    break
+        return out
+
+    @staticmethod
+    def _find_near_duplicate_stems(rows: List[MCQQuestion], threshold: float = 0.75) -> List[Dict[str, Any]]:
+        token_sets = []
+        for r in rows:
+            toks = {w for w in r.question_text.lower().replace("?", " ").replace(",", " ").split() if len(w) > 2}
+            token_sets.append((r.id, r.question_text[:80], toks))
+        pairs: List[Dict[str, Any]] = []
+        for i in range(len(token_sets)):
+            id1, s1, t1 = token_sets[i]
+            if not t1:
+                continue
+            for j in range(i + 1, len(token_sets)):
+                id2, s2, t2 = token_sets[j]
+                if not t2:
+                    continue
+                inter = len(t1 & t2)
+                union = len(t1 | t2)
+                if union > 0 and (inter / union) >= threshold:
+                    pairs.append({"q1": id1, "q2": id2, "jaccard": round(inter / union, 3), "preview": s1})
+        return pairs
+
+    @staticmethod
+    def invalidate_review_metadata(q: MCQQuestion) -> bool:
+        """Invalidate prior academic review metadata whenever item text/options change."""
+        had_review = bool(
+            q.reviewer_id is not None
+            or q.reviewed_at is not None
+            or q.formal_assessment_eligible
+            or q.status != QuestionStatus.DRAFT
+        )
+        q.status = QuestionStatus.DRAFT
+        q.formal_assessment_eligible = False
+        q.reviewer_id = None
+        q.reviewed_at = None
+        return had_review
+
+    @classmethod
+    def shuffle_question_options(cls, q: MCQQuestion, *, seed: str = "sprint8b-balance-v1") -> Dict[str, Any]:
+        """Deterministically permute options A-D and remap correct_option, preserving semantics."""
+        keys = ["A", "B", "C", "D"]
+        opts = [q.option_a, q.option_b, q.option_c, q.option_d]
+        orig_key = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
+        orig_idx = keys.index(orig_key)
+        correct_text = opts[orig_idx]
+
+        digest = hashlib.sha256(f"{seed}:{q.id}:{q.question_text}".encode("utf-8")).digest()
+        rng = random.Random(int.from_bytes(digest[:8], "big"))
+        perm = [0, 1, 2, 3]
+        rng.shuffle(perm)
+        new_opts = [opts[i] for i in perm]
+        new_idx = new_opts.index(correct_text)
+        new_key = keys[new_idx]
+
+        changed = (new_opts != opts) or (new_key != orig_key)
+        invalidated = False
+        if changed:
+            q.option_a, q.option_b, q.option_c, q.option_d = new_opts
+            q.correct_option = OptionKey(new_key)
+            invalidated = cls.invalidate_review_metadata(q)
+        return {"changed": changed, "invalidated_review": invalidated, "old_key": orig_key, "new_key": new_key}
+
+    def rebalance_pilot_options(self, *, topic_id: Optional[str] = None, seed: str = "sprint8b-balance-v1") -> Dict[str, Any]:
+        """Correct answer-key position bias in pilot-bank-* drafts reproducibly with balanced A/B/C/D targets."""
+        qry = self.db.query(MCQQuestion).filter(MCQQuestion.generation_version.like("pilot-bank-%"))
+        if topic_id:
+            qry = qry.filter(MCQQuestion.topic_id == topic_id)
+        rows = qry.order_by(MCQQuestion.id.asc()).all()
+        before_dist = self._answer_distribution(rows)
+        keys = ["A", "B", "C", "D"]
+        rebalanced = 0
+        invalidated = 0
+        for idx, q in enumerate(rows):
+            opts = [q.option_a, q.option_b, q.option_c, q.option_d]
+            orig_key = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
+            orig_idx = keys.index(orig_key)
+            correct_text = opts[orig_idx]
+            distractors = [opts[i] for i in range(4) if i != orig_idx]
+
+            digest = hashlib.sha256(f"{seed}:{q.id}:{q.question_text}".encode("utf-8")).digest()
+            rng = random.Random(int.from_bytes(digest[:8], "big"))
+            rng.shuffle(distractors)
+
+            target_idx = idx % 4
+            new_opts = [""] * 4
+            new_opts[target_idx] = correct_text
+            d_pos = 0
+            for slot in range(4):
+                if slot != target_idx:
+                    new_opts[slot] = distractors[d_pos]
+                    d_pos += 1
+            new_key = keys[target_idx]
+
+            if (new_opts != opts) or (new_key != orig_key):
+                q.option_a, q.option_b, q.option_c, q.option_d = new_opts
+                q.correct_option = OptionKey(new_key)
+                rebalanced += 1
+                if self.invalidate_review_metadata(q):
+                    invalidated += 1
+        self.db.commit()
+        after_dist = self._answer_distribution(rows)
+        return {
+            "total_processed": len(rows),
+            "rebalanced_count": rebalanced,
+            "invalidated_reviews": invalidated,
+            "before_distribution": before_dist,
+            "after_distribution": after_dist,
+            "seed": seed,
+        }
+
+    def get_pilot_topic_blueprints(self) -> Dict[str, Any]:
+        """Return structured 330-item authoring blueprints across all 5 Grade 10 Science pilot topics."""
+        blueprints: List[Dict[str, Any]] = []
+        for spec in PILOT_TOPICS:
+            lc_cnt = self.db.query(LearningContent).filter(LearningContent.topic_id == spec.topic_id).count()
+            existing_qs = self.db.query(MCQQuestion).filter(MCQQuestion.topic_id == spec.topic_id).all()
+            formal_cnt = sum(
+                1 for q in existing_qs
+                if q.status in (QuestionStatus.APPROVED, QuestionStatus.PUBLISHED)
+                and bool(q.formal_assessment_eligible)
+                and bool(q.reviewer_id)
+            )
+            blueprints.append({
+                "topic_id": spec.topic_id,
+                "title": spec.title,
+                "chapter": spec.chapter_title,
+                "learning_content_sources": lc_cnt,
+                "existing_candidates": len(existing_qs),
+                "formal_eligible": formal_cnt,
+                "total_target": spec.total_target,
+                "slot_quotas": dict(SLOT_QUOTAS),
+                "authoring_status": "CANDIDATES_STAGED_AWAITING_REVIEW" if len(existing_qs) >= spec.total_target else "BLUEPRINT_READY_FOR_AUTHORING",
+            })
+        return {"total_planned_items": sum(s.total_target for s in PILOT_TOPICS), "topics": blueprints}
 
     def get_pilot_readiness_report(self) -> Dict[str, Any]:
         bank = self.audit_pilot_question_bank()
@@ -366,22 +536,33 @@ class ResearchPilotReadinessService:
             .count()
         )
         pseudonyms = self.db.query(ResearchPseudonym).count()
+        now_utc = datetime.now(timezone.utc)
+        verified_approvals = (
+            self.db.query(ResearchApprovalRecord)
+            .filter(
+                ResearchApprovalRecord.verification_status == "VERIFIED",
+                ResearchApprovalRecord.verified_by_user_id.isnot(None),
+                ResearchApprovalRecord.valid_until > now_utc,
+            )
+            .count()
+        )
         r3_anchors = (
             self.db.query(LongitudinalCycle)
             .filter(LongitudinalCycle.r3_prediction_cutoff_at.isnot(None))
             .count()
         )
 
-        ml_ready = verified_consents > 0 and r3_anchors > 0 and bank["pilot_question_bank_status"] == "READY"
+        ml_ready = False  # Requires ScientificTrainingGate with real, authorized, statistically powered observations
         return {
             "pilot_question_bank": bank,
             "research_participation": {
                 "total_longitudinal_cycles": cycles,
                 "verified_consented_cycles": verified_consents,
                 "pseudonym_mappings": pseudonyms,
-                "institutional_approval_obtained": False,
+                "verified_research_approvals": verified_approvals,
+                "institutional_approval_obtained": verified_approvals > 0,
                 "ordinary_learning_independent_of_consent": True,
-                "status": "CONTROLS_IMPLEMENTED_AWAITING_IRB",
+                "status": "READY_FOR_PILOT" if verified_approvals > 0 else "CONTROLS_IMPLEMENTED_AWAITING_IRB",
             },
             "ml_scientific_training_gate": {
                 "longitudinal_cycles": cycles,
@@ -389,5 +570,14 @@ class ResearchPilotReadinessService:
                 "authorized_observations": 0,
                 "synthetic_models_blocked_from_production": True,
                 "scientific_model_training": "READY" if ml_ready else "NOT_READY",
+            },
+            "readiness_matrix": {
+                "research_software_infrastructure": "IMPLEMENTED_AND_VALIDATED",
+                "academic_question_bank": bank["pilot_question_bank_status"],
+                "institutional_research_approval": "VERIFIED" if verified_approvals > 0 else "NOT_OBTAINED",
+                "participant_authorization": "CONTROLS_IMPLEMENTED_ZERO_ENROLLED" if verified_consents == 0 else "ACTIVE_CONSENTS_PRESENT",
+                "statistical_study_design": "DOCUMENTED_PRE_PILOT",
+                "scientific_dataset_availability": "ZERO_OBSERVATIONS",
+                "scientific_ml_training": "NOT_READY",
             },
         }

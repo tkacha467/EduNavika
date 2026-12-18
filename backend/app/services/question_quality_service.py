@@ -51,6 +51,7 @@ class QuestionQualityValidator:
         language: Optional[str],
         generation_version: Optional[str],
         scoring_policy: str = "NORMALIZED_BINARY_NO_NEGATIVE",
+        exclude_question_id: Optional[str] = None,
     ) -> QuestionValidationResult:
         errors: List[str] = []
 
@@ -90,7 +91,10 @@ class QuestionQualityValidator:
 
         if question_text and topic_id:
             norm_q = _normalize_text(question_text)
-            existing = db.query(MCQQuestion.question_text).filter(MCQQuestion.topic_id == topic_id).all()
+            dup_q = db.query(MCQQuestion.question_text).filter(MCQQuestion.topic_id == topic_id)
+            if exclude_question_id:
+                dup_q = dup_q.filter(MCQQuestion.id != exclude_question_id)
+            existing = dup_q.all()
             if any(_normalize_text(row[0]) == norm_q for row in existing):
                 errors.append("DUPLICATE_QUESTION_IN_TOPIC")
 

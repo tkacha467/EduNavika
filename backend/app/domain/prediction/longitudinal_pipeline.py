@@ -14,13 +14,14 @@ from datetime import datetime, timezone
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import statistics
 import subprocess
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from sqlalchemy.orm import Session
 
-from backend.app.domain.enums import QuestionStatus
+from backend.app.domain.enums import QuestionStatus, UserRole
 from backend.app.domain.longitudinal.state_machine import (
     ConsentStatus,
     GuardianAuthorizationStatus,
@@ -43,14 +44,18 @@ from backend.app.domain.prediction.longitudinal_contracts import (
     LongitudinalResearchMetadata,
     LongitudinalTargetSet,
     PartitionIntegrityReport,
+    ScientificTrainingGateReport,
+    StatisticalPowerJustification,
 )
 from backend.app.models.adaptive_models import LearningEvent
 from backend.app.models.assessment_models import MCQQuestion
+from backend.app.models.core_models import User
 from backend.app.models.longitudinal_models import (
     AssessmentProtocol,
     InterventionExposure,
     LongitudinalCycle,
     LongitudinalRoundRecord,
+    ResearchApprovalRecord,
     ResearchPseudonym,
     RoundItemAssignment,
 )
@@ -149,9 +154,20 @@ class LongitudinalFeatureExtractor:
         r2 = rounds.get(2)
         r3 = rounds.get(3)
 
-        r1_acc = r1.normalized_score if (r1 and r1.lifecycle_state == RoundLifecycleState.COMPLETED.value) else None
-        r3_acc = r3.normalized_score if (r3 and r3.lifecycle_state == RoundLifecycleState.COMPLETED.value) else None
-        r2_dur = r2.active_practice_duration_seconds if (r2 and r2.active_practice_duration_seconds is not None) else None
+        r1_ok = bool(
+            r1
+            and r1.lifecycle_state == RoundLifecycleState.COMPLETED.value
+            and (r1.submitted_at is None or ensure_utc(r1.submitted_at) <= t0)
+        )
+        r3_ok = bool(
+            r3
+            and r3.lifecycle_state == RoundLifecycleState.COMPLETED.value
+            and (r3.submitted_at is None or ensure_utc(r3.submitted_at) <= t0)
+        )
+        r2_ok = bool(r2 and (r2.submitted_at is None or ensure_utc(r2.submitted_at) <= t0))
+        r1_acc = r1.normalized_score if r1_ok else None
+        r3_acc = r3.normalized_score if r3_ok else None
+        r2_dur = r2.active_practice_duration_seconds if (r2_ok and r2.active_practice_duration_seconds is not None) else None
 
         r1_max_exp = max((i.prior_exposure_count for i in r1_items), default=0)
         r3_max_exp = max((i.prior_exposure_count for i in r3_items), default=0)
@@ -220,7 +236,7 @@ class LongitudinalObservationBuilder:
         self,
         db: Session,
         *,
-        require_institutional_verified: bool = False,
+        require_institutional_verified: bool = True,
     ) -> List[LongitudinalObservationRecord]:
         cycles = (
             db.query(LongitudinalCycle)
@@ -316,9 +332,39 @@ class LongitudinalObservationBuilder:
             reasons.append("PARTICIPANT_OR_CYCLE_WITHDRAWN")
         if guardian_status != GuardianAuthorizationStatus.VERIFIED.value:
             reasons.append("MISSING_GUARDIAN_AUTHORIZATION")
+        if pseudo and pseudo.minor_assent_status and pseudo.minor_assent_status not in ("VERIFIED", "NOT_REQUIRED"):
+            reasons.append("UNVERIFIED_MINOR_ASSENT")
         if not approval_ref or not str(approval_ref).strip():
             reasons.append("MISSING_INSTITUTIONAL_APPROVAL_REF")
-        if require_institutional_verified:
+        now_check = datetime.now(timezone.utc)
+        if pseudo and pseudo.consent_expires_at is not None and ensure_utc(pseudo.consent_expires_at) <= now_check:
+            reasons.append("EXPIRED_PARTICIPANT_CONSENT")
+        if pseudo and pseudo.approval_expires_at is not None and ensure_utc(pseudo.approval_expires_at) <= now_check:
+            reasons.append("EXPIRED_INSTITUTIONAL_APPROVAL")
+        if pseudo and pseudo.authorized_protocol_version and proto and pseudo.authorized_protocol_version != proto.version:
+            reasons.append("PROTOCOL_VERSION_MISMATCH")
+        inst_verified = False
+        ref = str(approval_ref or "").strip()
+        if ref:
+            q_app = db.query(ResearchApprovalRecord).filter(ResearchApprovalRecord.approval_ref == ref)
+            if proto is not None:
+                q_app = q_app.filter(ResearchApprovalRecord.protocol_version == proto.version)
+            for app_rec in q_app.all():
+                if not (
+                    app_rec.verification_status == "VERIFIED"
+                    and app_rec.verified_by_user_id
+                    and app_rec.verified_at is not None
+                ):
+                    continue
+                verifier = db.query(User).filter(User.id == app_rec.verified_by_user_id).first()
+                if not verifier or not verifier.is_active or verifier.role not in (UserRole.ADMIN, UserRole.REVIEWER):
+                    continue
+                vf = ensure_utc(app_rec.valid_from)
+                vu = ensure_utc(app_rec.valid_until)
+                if vf < vu and vf <= now_check <= vu:
+                    inst_verified = True
+                    break
+        if require_institutional_verified and not inst_verified:
             reasons.append("INSTITUTIONAL_APPROVAL_NOT_EXTERNALLY_ATTESTED")
         if proto.question_selection_policy not in ("STRICT_RESEARCH", "DISJOINT_UNSEEN_FIRST"):
             reasons.append("LEARNING_PRACTICE_POLICY_EXCLUDED")
@@ -451,7 +497,7 @@ class LongitudinalObservationBuilder:
             consented_at_utc=ensure_utc(pseudo.consented_at).isoformat() if (pseudo and pseudo.consented_at) else None,
             guardian_authorization_status=guardian_status,
             institutional_approval_ref=approval_ref,
-            institutional_authorization_externally_verified=False,
+            institutional_authorization_externally_verified=inst_verified,
             is_withdrawn=is_withdrawn,
             protocol_selection_policy=proto.question_selection_policy,
             all_formal_items_verified_language=all_verified_lang,
@@ -469,10 +515,77 @@ class LongitudinalObservationBuilder:
 
 
 class LongitudinalDatasetDiagnosticsBuilder:
-    """Computes Phase F dataset diagnostics and blocks training readiness when insufficient."""
+    """Computes Phase F / Sprint 8E dataset diagnostics and blocks training readiness when insufficient."""
 
-    @staticmethod
-    def compute(observations: Sequence[LongitudinalObservationRecord]) -> LongitudinalDatasetDiagnostics:
+    _PROB_UNIT_COLS = {
+        "r1_diagnostic_accuracy",
+        "r3_immediate_accuracy",
+        "prior_topic_hint_rate",
+        "r3_difficulty_easy_frac",
+        "r3_difficulty_medium_frac",
+        "r3_difficulty_hard_frac",
+    }
+    _PCT_COLS = {
+        "prior_topic_accuracy",
+        "prior_ewma_topic_accuracy",
+        "prior_global_accuracy",
+    }
+    _NON_NEGATIVE_COLS = {
+        "prior_topic_attempts_count",
+        "prior_topic_exposures_count",
+        "prior_topic_practice_count",
+        "prior_topic_revision_count",
+        "prior_topic_hint_count",
+        "prior_global_attempts_count",
+        "mean_response_time_ms",
+        "median_response_time_ms",
+        "std_response_time_ms",
+        "latency_winsorized_count",
+        "delta_t_last_practice_days",
+        "delta_t_last_success_days",
+        "mean_practice_gap_days",
+        "practice_consistency_cv",
+        "r2_active_practice_duration_seconds",
+        "r1_max_prior_exposure",
+        "r3_max_prior_exposure",
+        "scheduled_r4_target_delay_hours",
+        "scheduled_r4_min_delay_hours",
+        "scheduled_r4_max_delay_hours",
+    }
+
+    @classmethod
+    def _validate_observation_features(cls, features: Dict[str, Any]) -> List[str]:
+        invalid: List[str] = []
+        for col in MODEL_FEATURE_COLUMNS:
+            val = features.get(col)
+            if val is None or isinstance(val, bool):
+                continue
+            if not isinstance(val, (int, float)) or math.isnan(float(val)) or math.isinf(float(val)):
+                invalid.append(f"{col}:non_finite")
+                continue
+            fval = float(val)
+            if col in cls._PROB_UNIT_COLS and not (0.0 <= fval <= 1.0):
+                invalid.append(f"{col}:out_of_unit_interval")
+            elif col in cls._PCT_COLS and not (0.0 <= fval <= 100.0):
+                invalid.append(f"{col}:out_of_pct_interval")
+            elif col == "prior_topic_accuracy_trend" and not (-1.0 <= fval <= 1.0):
+                invalid.append(f"{col}:out_of_trend_interval")
+            elif col in cls._NON_NEGATIVE_COLS and fval < 0.0:
+                invalid.append(f"{col}:negative_value")
+        min_d = features.get("scheduled_r4_min_delay_hours")
+        max_d = features.get("scheduled_r4_max_delay_hours")
+        if min_d is not None and max_d is not None and float(min_d) > float(max_d):
+            invalid.append("scheduled_r4_min_delay_hours:exceeds_max")
+        return invalid
+
+    @classmethod
+    def compute(
+        cls,
+        observations: Sequence[LongitudinalObservationRecord],
+        *,
+        source_data_classification: str = "SYNTHETIC_TEST_FIXTURE",
+        power_justification: Optional[StatisticalPowerJustification] = None,
+    ) -> LongitudinalDatasetDiagnostics:
         total = len(observations)
         eligible = [o for o in observations if o.governance.is_research_dataset_eligible]
         observed = [o for o in eligible if o.targets.r4_delayed_recall_failure is not None]
@@ -519,31 +632,112 @@ class LongitudinalDatasetDiagnosticsBuilder:
         }
 
         feat_missing: Dict[str, float] = {}
+        feat_dists: Dict[str, Dict[str, Any]] = {}
         if eligible:
             for col in MODEL_FEATURE_COLUMNS:
-                miss = sum(1 for o in eligible if o.model_features.get(col) is None)
+                vals = [o.model_features.get(col) for o in eligible]
+                miss = sum(1 for v in vals if v is None)
                 feat_missing[col] = round(miss / len(eligible), 4)
+                non_null = [v for v in vals if v is not None]
+                if not non_null:
+                    feat_dists[col] = {"non_null_count": 0}
+                elif all(isinstance(v, bool) for v in non_null):
+                    t_cnt = sum(1 for v in non_null if v is True)
+                    feat_dists[col] = {
+                        "non_null_count": len(non_null),
+                        "true_count": t_cnt,
+                        "false_count": len(non_null) - t_cnt,
+                    }
+                else:
+                    nums = [float(v) for v in non_null if isinstance(v, (int, float)) and not isinstance(v, bool)]
+                    if nums:
+                        feat_dists[col] = {
+                            "non_null_count": len(nums),
+                            "min": round(min(nums), 4),
+                            "max": round(max(nums), 4),
+                            "mean": round(sum(nums) / len(nums), 4),
+                            "std": round(statistics.pstdev(nums), 4) if len(nums) >= 2 else 0.0,
+                        }
 
         cycle_ids = [o.grouping.cycle_id for o in observations]
-        dup_count = len(cycle_ids) - len(set(cycle_ids))
+        dup_cycle_count = len(cycle_ids) - len(set(cycle_ids))
+        exact_obs_keys = [
+            (o.grouping.pseudonym_id, o.grouping.topic_id, o.research_metadata.prediction_cutoff_utc)
+            for o in observations
+            if o.research_metadata.prediction_cutoff_utc is not None
+        ]
+        dup_cutoff_count = len(exact_obs_keys) - len(set(exact_obs_keys))
+        dup_count = max(dup_cycle_count, dup_cutoff_count)
+
+        # Legitimate repeated longitudinal observations (same student+topic at distinct cutoffs)
+        distinct_cutoffs_per_pair: Dict[Tuple[str, str], set] = {}
+        for o in eligible:
+            key = (o.grouping.pseudonym_id, o.grouping.topic_id)
+            distinct_cutoffs_per_pair.setdefault(key, set()).add(
+                o.research_metadata.prediction_cutoff_utc or o.grouping.cycle_id
+            )
+        repeated_stu_topic = sum(max(0, len(cuts) - 1) for cuts in distinct_cutoffs_per_pair.values())
 
         learner_counts = Counter(o.grouping.pseudonym_id for o in eligible)
         max_share = round(max(learner_counts.values()) / len(eligible), 4) if eligible else 0.0
 
-        # Check leakage invariants: no target/grouping key inside model_features
+        invalid_val_counts: Counter[str] = Counter()
+        invalid_obs_total = 0
+        # Check leakage invariants: no non-whitelisted/target/grouping key inside model_features
         leakage_violations = 0
-        forbidden_keys = {"pseudonym_id", "topic_id", "cycle_id", "actual_r4_elapsed_delay_hours"}
+        allowed_keys = set(MODEL_FEATURE_COLUMNS)
         for o in observations:
-            if forbidden_keys.intersection(o.model_features.keys()):
+            if set(o.model_features.keys()) - allowed_keys:
                 leakage_violations += 1
+            inv = cls._validate_observation_features(o.model_features)
+            if inv:
+                invalid_obs_total += 1
+                for tag in inv:
+                    invalid_val_counts[tag] += 1
+
+        c1 = class_dist["recall_failure_1"]
+        c0 = class_dist["retention_success_0"]
+        if observed and (c1 + c0) > 0:
+            maj = max(c1, c0)
+            min_c = min(c1, c0)
+            imbalance_ratio: Optional[float] = round(min_c / maj, 4) if maj > 0 else None
+            minority_rate: Optional[float] = round(min_c / (c1 + c0), 4)
+        else:
+            imbalance_ratio = None
+            minority_rate = None
 
         blockers: List[str] = []
+        if source_data_classification != "SCIENTIFIC_RESEARCH_DATA":
+            blockers.append("SYNTHETIC_OR_TEST_ONLY_DATASET_BLOCKED")
         if len(observed) == 0:
             blockers.append("ZERO_OBSERVED_ELIGIBLE_R4_TARGETS")
         if len(learners) < 2:
             blockers.append("INSUFFICIENT_DISTINCT_LEARNERS_FOR_GROUP_CV")
-        if class_dist["recall_failure_1"] == 0 or class_dist["retention_success_0"] == 0:
+        if c1 == 0 or c0 == 0:
             blockers.append("MISSING_BOTH_TARGET_CLASSES")
+        if dup_count > 0:
+            blockers.append("DUPLICATE_OBSERVATIONS_DETECTED")
+        if invalid_obs_total > 0:
+            blockers.append("INVALID_FEATURE_VALUES_DETECTED")
+        if leakage_violations > 0:
+            blockers.append("POTENTIAL_LEAKAGE_VIOLATIONS_DETECTED")
+        if power_justification is None:
+            blockers.append("STATISTICAL_POWER_JUSTIFICATION_REQUIRED")
+        else:
+            min_events = min(c1, c0)
+            req_epv_events = power_justification.predictor_parameter_count * power_justification.min_events_per_predictor
+            valid_just = (
+                bool(power_justification.study_design_id.strip())
+                and bool(power_justification.justified_by.strip())
+                and 0.0 < power_justification.expected_outcome_prevalence < 1.0
+                and power_justification.predictor_parameter_count >= 1
+                and power_justification.min_events_per_predictor >= 10.0
+                and len(observed) >= power_justification.required_observed_events
+                and len(learners) >= power_justification.required_distinct_learners
+                and min_events >= req_epv_events
+            )
+            if not valid_just:
+                blockers.append("INSUFFICIENT_STATISTICAL_POWER_FOR_JUSTIFIED_DESIGN")
 
         return LongitudinalDatasetDiagnostics(
             total_candidate_observations=total,
@@ -565,8 +759,15 @@ class LongitudinalDatasetDiagnosticsBuilder:
             learner_concentration_max_share=max_share,
             temporal_coverage_start_utc=min(cutoff_times) if cutoff_times else None,
             temporal_coverage_end_utc=max(cutoff_times) if cutoff_times else None,
-            scientific_model_training_ready=len(blockers) == 0 and len(observed) >= 30 and len(learners) >= 10,
+            scientific_model_training_ready=len(blockers) == 0,
             readiness_blockers=blockers,
+            feature_distributions=feat_dists,
+            invalid_feature_value_count=invalid_obs_total,
+            invalid_feature_values=dict(invalid_val_counts),
+            target_imbalance_ratio=imbalance_ratio,
+            minority_class_rate=minority_rate,
+            repeated_student_topic_count=repeated_stu_topic,
+            source_data_classification=source_data_classification,
         )
 
 
@@ -614,10 +815,16 @@ class LongitudinalPartitionValidator:
         violations = 0
 
         for o in train_obs:
-            # Training labels must be observable by split_cutoff_utc!
+            # Training labels must be observable by split_cutoff_utc and after prediction cutoff!
             t_r4 = o.research_metadata.actual_r4_target_utc
-            if t_r4 is None or ensure_utc(datetime.fromisoformat(t_r4)) > cutoff:
+            t_pred = o.research_metadata.prediction_cutoff_utc
+            if t_r4 is None or t_pred is None:
                 violations += 1
+            else:
+                dt_r4 = ensure_utc(datetime.fromisoformat(t_r4))
+                dt_pred = ensure_utc(datetime.fromisoformat(t_pred))
+                if dt_r4 > cutoff or dt_pred > dt_r4:
+                    violations += 1
         for o in eval_obs:
             t_pred = o.research_metadata.prediction_cutoff_utc
             if t_pred is None or ensure_utc(datetime.fromisoformat(t_pred)) < cutoff:
@@ -641,6 +848,156 @@ class LongitudinalPartitionValidator:
             overlapping_cycles=overlap_c,
             temporal_cutoff_violations=violations,
             errors=errors,
+        )
+
+
+class LongitudinalDatasetSplitter:
+    """Produces student-grouped temporal train/eval splits with zero pseudonym or temporal overlap."""
+
+    @staticmethod
+    def split_student_grouped_temporal(
+        observations: Sequence[LongitudinalObservationRecord],
+        split_cutoff_utc: datetime,
+    ) -> Tuple[List[LongitudinalObservationRecord], List[LongitudinalObservationRecord], PartitionIntegrityReport]:
+        cutoff = ensure_utc(split_cutoff_utc)
+        eligible = [
+            o
+            for o in observations
+            if o.governance.is_research_dataset_eligible and o.targets.r4_delayed_recall_failure is not None
+        ]
+
+        # Determine each student's earliest prediction cutoff and latest target observation
+        student_obs: Dict[str, List[LongitudinalObservationRecord]] = {}
+        for o in eligible:
+            student_obs.setdefault(o.grouping.pseudonym_id, []).append(o)
+
+        train_obs: List[LongitudinalObservationRecord] = []
+        eval_obs: List[LongitudinalObservationRecord] = []
+        for pid in sorted(student_obs.keys()):
+            rows = student_obs[pid]
+            all_observable_before_cutoff = all(
+                r.research_metadata.actual_r4_target_utc is not None
+                and ensure_utc(datetime.fromisoformat(r.research_metadata.actual_r4_target_utc)) <= cutoff
+                for r in rows
+            )
+            all_predicted_after_cutoff = all(
+                r.research_metadata.prediction_cutoff_utc is not None
+                and ensure_utc(datetime.fromisoformat(r.research_metadata.prediction_cutoff_utc)) >= cutoff
+                for r in rows
+            )
+            if all_observable_before_cutoff:
+                train_obs.extend(rows)
+            elif all_predicted_after_cutoff:
+                eval_obs.extend(rows)
+            # Straddling students (with observations on both sides) are excluded from the split
+            # to preserve strict student-group isolation AND chronological non-leakage.
+
+        group_rep = LongitudinalPartitionValidator.validate_group_split(train_obs, eval_obs)
+        temp_rep = LongitudinalPartitionValidator.validate_temporal_split(train_obs, eval_obs, cutoff)
+        combined_errors = list(group_rep.errors) + list(temp_rep.errors)
+        report = PartitionIntegrityReport(
+            strategy="STUDENT_GROUPED_TEMPORAL_SPLIT",
+            is_valid=group_rep.is_valid and temp_rep.is_valid,
+            train_count=len(train_obs),
+            eval_count=len(eval_obs),
+            overlapping_pseudonyms=group_rep.overlapping_pseudonyms,
+            overlapping_cycles=max(group_rep.overlapping_cycles, temp_rep.overlapping_cycles),
+            temporal_cutoff_violations=temp_rep.temporal_cutoff_violations,
+            errors=combined_errors,
+        )
+        return train_obs, eval_obs, report
+
+
+class TrainOnlyPreprocessor:
+    """Fits imputation medians and standardization stats strictly on training observations."""
+
+    def __init__(self) -> None:
+        self.medians: Dict[str, float] = {}
+        self.means: Dict[str, float] = {}
+        self.stds: Dict[str, float] = {}
+        self.fitted: bool = False
+
+    def fit(self, train_obs: Sequence[LongitudinalObservationRecord]) -> "TrainOnlyPreprocessor":
+        self.medians.clear()
+        self.means.clear()
+        self.stds.clear()
+        for col in MODEL_FEATURE_COLUMNS:
+            vals = [
+                float(o.model_features[col])
+                for o in train_obs
+                if o.model_features.get(col) is not None and not isinstance(o.model_features.get(col), bool)
+            ]
+            if vals:
+                med = float(statistics.median(vals))
+                mean = sum(vals) / len(vals)
+                std = statistics.pstdev(vals) if len(vals) >= 2 else 1.0
+                self.medians[col] = med
+                self.means[col] = mean
+                self.stds[col] = std if std > 1e-12 else 1.0
+        self.fitted = True
+        return self
+
+    def transform(self, observations: Sequence[LongitudinalObservationRecord]) -> List[Dict[str, float]]:
+        if not self.fitted:
+            raise RuntimeError("TrainOnlyPreprocessor must be fit() on training data before transform().")
+        rows: List[Dict[str, float]] = []
+        for o in observations:
+            vec: Dict[str, float] = {}
+            for col in MODEL_FEATURE_COLUMNS:
+                raw = o.model_features.get(col)
+                if isinstance(raw, bool):
+                    vec[col] = 1.0 if raw else 0.0
+                elif raw is None:
+                    if col in self.medians:
+                        vec[col] = (self.medians[col] - self.means[col]) / self.stds[col]
+                    else:
+                        vec[col] = 0.0
+                else:
+                    val = float(raw)
+                    if col in self.means:
+                        vec[col] = (val - self.means[col]) / self.stds[col]
+                    else:
+                        vec[col] = val
+            rows.append(vec)
+        return rows
+
+
+class ScientificTrainingGate:
+    """Enforces strict authorization, provenance, quality, and statistical-power gates before model training."""
+
+    @staticmethod
+    def evaluate(
+        observations: Sequence[LongitudinalObservationRecord],
+        *,
+        source_data_classification: str = "SYNTHETIC_TEST_FIXTURE",
+        power_justification: Optional[StatisticalPowerJustification] = None,
+    ) -> ScientificTrainingGateReport:
+        diag = LongitudinalDatasetDiagnosticsBuilder.compute(
+            observations,
+            source_data_classification=source_data_classification,
+            power_justification=power_justification,
+        )
+        blockers = list(diag.readiness_blockers)
+        unverified_eligible = sum(
+            1
+            for o in observations
+            if o.governance.is_research_dataset_eligible and not o.governance.institutional_authorization_externally_verified
+        )
+        if unverified_eligible > 0 and "UNVERIFIED_RESEARCH_APPROVAL_IN_DATASET" not in blockers:
+            blockers.append("UNVERIFIED_RESEARCH_APPROVAL_IN_DATASET")
+        ineligible_with_target = sum(
+            1
+            for o in observations
+            if not o.governance.is_research_dataset_eligible and o.targets.r4_delayed_recall_failure is not None
+        )
+        if ineligible_with_target > 0:
+            blockers.append("INELIGIBLE_RECORDS_WITH_TARGET_LEAKAGE")
+        return ScientificTrainingGateReport(
+            is_ready=len(blockers) == 0,
+            source_data_classification=source_data_classification,
+            observed_eligible_count=diag.observed_r4_targets,
+            distinct_learners=diag.distinct_learners,
+            blockers=blockers,
         )
 
 
@@ -668,13 +1025,26 @@ class LongitudinalDatasetExporter:
         output_dir: Path,
         source_data_classification: str = "SYNTHETIC_TEST_FIXTURE",
         prefix: str = "longitudinal_dataset",
+        power_justification: Optional[StatisticalPowerJustification] = None,
     ) -> Tuple[Path, Path, LongitudinalDatasetManifest]:
-        output_dir.mkdir(parents=True, exist_ok=True)
         eligible_observed = [
             o
             for o in observations
             if o.governance.is_research_dataset_eligible and o.targets.r4_delayed_recall_failure is not None
         ]
+        if source_data_classification != "SYNTHETIC_TEST_FIXTURE":
+            if not eligible_observed:
+                raise ValueError("Scientific dataset export blocked: zero eligible observed observations.")
+            unverified = [
+                o for o in observations
+                if o.governance.is_research_dataset_eligible and not o.governance.institutional_authorization_externally_verified
+            ]
+            if unverified:
+                raise ValueError(
+                    "Scientific dataset export blocked: eligible observations lack verified ResearchApprovalRecord."
+                )
+
+        output_dir.mkdir(parents=True, exist_ok=True)
         flat_rows = [o.to_flat_row() for o in observations]
         buf = io.StringIO()
         if flat_rows:
@@ -685,7 +1055,11 @@ class LongitudinalDatasetExporter:
         csv_content = buf.getvalue()
         csv_sha = hashlib.sha256(csv_content.encode("utf-8")).hexdigest()
 
-        diagnostics = LongitudinalDatasetDiagnosticsBuilder.compute(observations)
+        diagnostics = LongitudinalDatasetDiagnosticsBuilder.compute(
+            observations,
+            source_data_classification=source_data_classification,
+            power_justification=power_justification,
+        )
         manifest = LongitudinalDatasetManifest(
             dataset_schema_version=DATASET_SCHEMA_VERSION,
             feature_specification_version=FEATURE_SPEC_VERSION,

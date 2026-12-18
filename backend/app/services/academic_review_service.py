@@ -11,6 +11,7 @@ Provides:
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import uuid
@@ -489,6 +490,159 @@ class AcademicReviewService:
             "eligibility_for_scoring": q.eligibility_for_scoring,
             "publish_permission": q.publish_permission,
             "diagram_asset_url": q.diagram_asset_url,
+        }
+
+    @staticmethod
+    def mcq_content_fingerprint(q: Any) -> str:
+        corr = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
+        payload = f"{q.question_text}|{q.option_a}|{q.option_b}|{q.option_c}|{q.option_d}|{corr}|{q.language or ''}"
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+    def list_mcq_review_queue(
+        self,
+        *,
+        topic_id: Optional[str] = None,
+        round_slot: Optional[str] = None,
+        status_filter: Optional[str] = "DRAFT",
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Dict[str, Any]:
+        from backend.app.domain.enums import QuestionStatus
+        from backend.app.models.assessment_models import MCQQuestion
+        from backend.app.services.question_quality_service import QuestionQualityValidator
+        from backend.app.services.research_pilot_readiness_service import ResearchPilotReadinessService
+
+        qry = self.db.query(MCQQuestion)
+        if topic_id:
+            qry = qry.filter(MCQQuestion.topic_id == topic_id)
+        if round_slot:
+            qry = qry.filter(MCQQuestion.generation_version.like(f"%:{round_slot}:%"))
+        if status_filter:
+            qry = qry.filter(MCQQuestion.status == QuestionStatus(status_filter.upper()))
+
+        rows = qry.order_by(MCQQuestion.created_at.asc(), MCQQuestion.id.asc()).all()
+        dist = ResearchPilotReadinessService._answer_distribution(rows)
+        bias = ResearchPilotReadinessService._has_answer_key_bias(rows)
+
+        items = []
+        for q in rows[offset : offset + limit]:
+            corr = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
+            diff = q.difficulty.value if hasattr(q.difficulty, "value") else str(q.difficulty)
+            val = QuestionQualityValidator.validate_candidate(
+                self.db,
+                topic_id=q.topic_id,
+                question_text=q.question_text,
+                option_a=q.option_a,
+                option_b=q.option_b,
+                option_c=q.option_c,
+                option_d=q.option_d,
+                correct_option=corr,
+                explanation=q.explanation or "",
+                source_content_id=q.source_content_id,
+                language=q.language,
+                generation_version=q.generation_version,
+                exclude_question_id=q.id,
+            )
+            gv = q.generation_version or ""
+            slot = gv.split(":")[1] if gv.count(":") >= 2 else None
+            items.append(
+                {
+                    "id": q.id,
+                    "topic_id": q.topic_id,
+                    "question_text": q.question_text,
+                    "options": {"A": q.option_a, "B": q.option_b, "C": q.option_c, "D": q.option_d},
+                    "correct_option": corr,
+                    "difficulty": diff,
+                    "status": q.status.value if hasattr(q.status, "value") else str(q.status),
+                    "language": q.language,
+                    "generation_version": q.generation_version,
+                    "round_slot": slot,
+                    "formal_assessment_eligible": bool(q.formal_assessment_eligible),
+                    "reviewer_id": q.reviewer_id,
+                    "reviewed_at": q.reviewed_at.isoformat() if q.reviewed_at else None,
+                    "content_fingerprint": self.mcq_content_fingerprint(q),
+                    "quality_flags": list(val.errors),
+                    "is_structurally_valid": val.is_structurally_valid,
+                    "round_eligible_if_approved": bool(val.is_structurally_valid and q.language and str(q.language).strip()),
+                }
+            )
+
+        return {
+            "total": len(rows),
+            "answer_position_distribution": dist,
+            "answer_key_bias_detected": bias,
+            "items": items,
+        }
+
+    def submit_mcq_review_decision(
+        self,
+        *,
+        question_id: str,
+        reviewer_id: str,
+        decision: str,
+        expected_content_fingerprint: str,
+        formal_assessment_eligible: bool = False,
+        notes: str = "",
+    ) -> Dict[str, Any]:
+        from backend.app.domain.enums import QuestionStatus
+        from backend.app.models.assessment_models import MCQQuestion
+        from backend.app.services.question_quality_service import QuestionQualityValidator
+
+        dec_upper = decision.strip().upper()
+        if dec_upper not in VALID_DECISIONS:
+            raise ValueError(f"Unsupported decision '{decision}'.")
+
+        q = self.db.query(MCQQuestion).filter(MCQQuestion.id == question_id).first()
+        if not q:
+            raise ValueError(f"MCQQuestion '{question_id}' not found.")
+
+        actual_fp = self.mcq_content_fingerprint(q)
+        if expected_content_fingerprint != actual_fp:
+            raise RuntimeError(
+                f"Content fingerprint mismatch (expected {expected_content_fingerprint}, actual {actual_fp}). "
+                "Reload the item before submitting a review decision."
+            )
+
+        if dec_upper == "APPROVE":
+            corr = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
+            val = QuestionQualityValidator.validate_candidate(
+                self.db,
+                topic_id=q.topic_id,
+                question_text=q.question_text,
+                option_a=q.option_a,
+                option_b=q.option_b,
+                option_c=q.option_c,
+                option_d=q.option_d,
+                correct_option=corr,
+                explanation=q.explanation or "",
+                source_content_id=q.source_content_id,
+                language=q.language,
+                generation_version=q.generation_version,
+                exclude_question_id=q.id,
+            )
+            if formal_assessment_eligible and (not val.is_structurally_valid or not (q.language and q.language.strip())):
+                raise ValueError(f"Item fails formal research eligibility checks: {val.errors}")
+            q.status = QuestionStatus.APPROVED
+            q.formal_assessment_eligible = bool(formal_assessment_eligible)
+        elif dec_upper == "REJECT":
+            q.status = QuestionStatus.REJECTED
+            q.formal_assessment_eligible = False
+        else:
+            q.status = QuestionStatus.DRAFT
+            q.formal_assessment_eligible = False
+
+        q.reviewer_id = reviewer_id
+        q.reviewed_at = datetime.now(timezone.utc)
+        self.db.commit()
+        self.db.refresh(q)
+        return {
+            "id": q.id,
+            "status": q.status.value if hasattr(q.status, "value") else str(q.status),
+            "formal_assessment_eligible": bool(q.formal_assessment_eligible),
+            "reviewer_id": q.reviewer_id,
+            "reviewed_at": q.reviewed_at.isoformat() if q.reviewed_at else None,
+            "content_fingerprint": actual_fp,
+            "notes": notes,
         }
 
 

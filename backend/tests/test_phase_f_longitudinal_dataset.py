@@ -40,6 +40,7 @@ from backend.app.models.longitudinal_models import (
     AssessmentProtocol,
     LongitudinalCycle,
     LongitudinalRoundRecord,
+    ResearchApprovalRecord,
     ResearchPseudonym,
     RoundItemAssignment,
 )
@@ -64,7 +65,7 @@ def _seed_base_domain(db):
         name="Reviewer",
         email=f"rev-{uuid.uuid4().hex[:6]}@example.test",
         hashed_password="x",
-        role=UserRole.TEACHER,
+        role=UserRole.REVIEWER,
         is_active=True,
     )
     db.add(reviewer)
@@ -187,6 +188,30 @@ def _create_student_cycle(
     db.add(pseudo)
 
     proto = protocol or base["proto_strict"]
+    if approval_ref:
+        existing_app = (
+            db.query(ResearchApprovalRecord)
+            .filter(
+                ResearchApprovalRecord.approval_ref == approval_ref,
+                ResearchApprovalRecord.protocol_version == proto.version,
+            )
+            .first()
+        )
+        if not existing_app:
+            now_app = datetime.now(timezone.utc)
+            db.add(
+                ResearchApprovalRecord(
+                    id=str(uuid.uuid4()),
+                    approval_ref=approval_ref,
+                    protocol_version=proto.version,
+                    valid_from=now_app - timedelta(days=365),
+                    valid_until=now_app + timedelta(days=365),
+                    verification_status="VERIFIED",
+                    verified_by_user_id=base["reviewer"].id,
+                    verified_at=now_app,
+                )
+            )
+            db.flush()
     cycle = LongitudinalCycle(
         id=str(uuid.uuid4()),
         student_id=s.id,

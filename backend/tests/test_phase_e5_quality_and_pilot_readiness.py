@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import uuid
 
 import pytest
 
 from backend.app.domain.enums import ContentType, OptionKey, QuestionDifficulty, QuestionStatus, UserRole
+from backend.app.domain.longitudinal.state_machine import ConsentStatus, GuardianAuthorizationStatus
+from backend.app.models.longitudinal_models import ResearchApprovalRecord, ResearchPseudonym
 from backend.app.models import (
     Chapter,
     LearningContent,
@@ -53,12 +56,20 @@ def _seed_quality_fixtures(db):
         role=UserRole.STUDENT,
         is_active=True,
     )
-    db.add(u)
+    rev = User(
+        id=str(uuid.uuid4()),
+        name="E5 Reviewer",
+        email="e5_rev@example.test",
+        hashed_password="x",
+        role=UserRole.REVIEWER,
+        is_active=True,
+    )
+    db.add_all([u, rev])
     db.flush()
     s = StudentProfile(id=str(uuid.uuid4()), user_id=u.id, standard_id=std10.id, preferred_language="en")
     db.add(s)
     db.commit()
-    return {"topic": topic, "lc": lc, "student": s}
+    return {"topic": topic, "lc": lc, "student": s, "rev": rev}
 
 
 def test_published_without_language_or_formal_flag_is_rejected_by_strict_research(db_session):
@@ -93,6 +104,36 @@ def test_published_without_language_or_formal_flag_is_rejected_by_strict_researc
         r5_item_count=2,
         question_selection_policy="STRICT_RESEARCH",
     )
+    now = datetime.now(timezone.utc)
+    db_session.add(
+        ResearchApprovalRecord(
+            id=str(uuid.uuid4()),
+            approval_ref="IRB-E5-STRICT",
+            protocol_version=proto.version,
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=90),
+            verification_status="VERIFIED",
+            verified_by_user_id=seeded["rev"].id,
+            verified_at=now,
+        )
+    )
+    db_session.add(
+        ResearchPseudonym(
+            id=str(uuid.uuid4()),
+            student_id=seeded["student"].id,
+            pseudonym_id=str(uuid.uuid4()),
+            consent_status=ConsentStatus.CONSENTED.value,
+            consent_version="v1.0",
+            consented_at=now,
+            guardian_authorization_status=GuardianAuthorizationStatus.VERIFIED.value,
+            minor_assent_status="VERIFIED",
+            institutional_approval_ref="IRB-E5-STRICT",
+            authorized_protocol_version=proto.version,
+            consent_expires_at=now + timedelta(days=90),
+            approval_expires_at=now + timedelta(days=90),
+        )
+    )
+    db_session.flush()
     with pytest.raises(LongitudinalValidationError, match="Insufficient unseen approved items"):
         svc.create_cycle(
             db_session,

@@ -16,6 +16,7 @@ from sqlalchemy import (
     Integer,
     JSON,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
@@ -30,6 +31,7 @@ __all__ = [
     "RoundItemAssignment",
     "InterventionExposure",
     "ResearchPseudonym",
+    "ResearchApprovalRecord",
 ]
 
 
@@ -277,6 +279,31 @@ class ResearchPseudonym(BaseModelMixin, Base):
     guardian_authorization_status = Column(
         String(32), default="NOT_REQUIRED_OR_PENDING", server_default="NOT_REQUIRED_OR_PENDING", nullable=False
     )
+    minor_assent_status = Column(String(32), nullable=True)
     institutional_approval_ref = Column(String(120), nullable=True)
+    authorized_protocol_version = Column(String(50), nullable=True)
     consented_at = Column(DateTime(timezone=True), nullable=True)
+    consent_expires_at = Column(DateTime(timezone=True), nullable=True)
+    approval_expires_at = Column(DateTime(timezone=True), nullable=True)
     withdrawn_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class ResearchApprovalRecord(BaseModelMixin, Base):
+    """Version-bound institutional/ethics research approval record (Sprint 8E)."""
+
+    __tablename__ = "research_approval_records"
+    __table_args__ = (
+        UniqueConstraint("approval_ref", "protocol_version", name="uq_research_approval_ref_protocol"),
+        Index("ix_research_approval_ref", "approval_ref"),
+        Index("ix_research_approval_status", "verification_status"),
+    )
+
+    approval_ref = Column(String(120), nullable=False)
+    protocol_version = Column(String(50), nullable=False)
+    institution_id = Column(String(36), ForeignKey("institutions.id", ondelete="SET NULL"), nullable=True)
+    valid_from = Column(DateTime(timezone=True), nullable=False)
+    valid_until = Column(DateTime(timezone=True), nullable=False)
+    verification_status = Column(String(24), default="PENDING", server_default="PENDING", nullable=False)
+    verified_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+    notes = Column(Text, nullable=True)
