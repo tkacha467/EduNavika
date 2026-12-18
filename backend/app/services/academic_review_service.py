@@ -549,9 +549,11 @@ class AcademicReviewService:
                 {
                     "id": q.id,
                     "topic_id": q.topic_id,
+                    "source_content_id": q.source_content_id,
                     "question_text": q.question_text,
                     "options": {"A": q.option_a, "B": q.option_b, "C": q.option_c, "D": q.option_d},
                     "correct_option": corr,
+                    "explanation": q.explanation,
                     "difficulty": diff,
                     "status": q.status.value if hasattr(q.status, "value") else str(q.status),
                     "language": q.language,
@@ -643,6 +645,173 @@ class AcademicReviewService:
             "reviewed_at": q.reviewed_at.isoformat() if q.reviewed_at else None,
             "content_fingerprint": actual_fp,
             "notes": notes,
+        }
+
+    @staticmethod
+    def learning_content_fingerprint(lc: LearningContent) -> str:
+        payload = f"{lc.id}|{lc.topic_id}|{lc.title or ''}|{lc.content_text or ''}|{lc.source_document or ''}|{lc.source_page or ''}"
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+    @staticmethod
+    def _staging_item_payload(staging_db: Session, lc: LearningContent) -> Dict[str, Any]:
+        from backend.app.models.curriculum_models import Chapter, Standard, Subject
+        from backend.app.models.textbook_models import TextbookPageRecord, TextbookRegionRecord, TextbookVolume
+
+        topic = staging_db.query(Topic).filter(Topic.id == lc.topic_id).first()
+        chapter = staging_db.query(Chapter).filter(Chapter.id == topic.chapter_id).first() if topic else None
+        subject = staging_db.query(Subject).filter(Subject.id == chapter.subject_id).first() if chapter else None
+        standard = staging_db.query(Standard).filter(Standard.id == subject.standard_id).first() if subject else None
+
+        meta = lc.content_metadata if isinstance(lc.content_metadata, dict) else {}
+        rev_meta = _get_review_meta(lc)
+        pages = staging_db.query(TextbookPageRecord).filter(TextbookPageRecord.topic_id == lc.topic_id).all() if lc.topic_id else []
+        tb_vol = None
+        if pages:
+            tb_vol = staging_db.query(TextbookVolume).filter(TextbookVolume.id == pages[0].textbook_id).first()
+        page_ids = [p.id for p in pages]
+        regions = (
+            staging_db.query(TextbookRegionRecord)
+            .filter(TextbookRegionRecord.textbook_page_id.in_(page_ids))
+            .all()
+            if page_ids
+            else []
+        )
+        quarantined_regions = [r for r in regions if r.processing_status in ("QUARANTINED", "FAILED")]
+        quarantine_status = "QUARANTINED" if quarantined_regions else "CLEAN"
+        extraction_quality = pages[0].verification_status if pages else str(meta.get("verification_status", "UNVERIFIED"))
+        usage_rights = str(meta.get("usage_rights", "PENDING_LEGAL_REVIEW"))
+
+        return {
+            "id": lc.id,
+            "title": lc.title,
+            "content_type": lc.content_type.value if hasattr(lc.content_type, "value") else str(lc.content_type),
+            "content_text": lc.content_text,
+            "textbook_provenance": {
+                "volume_title": tb_vol.title if tb_vol else lc.source_document,
+                "edition": tb_vol.edition if tb_vol else None,
+                "publisher": tb_vol.publisher if tb_vol else None,
+                "document_sha256": tb_vol.document_sha256 if tb_vol else None,
+                "source_page": lc.source_page,
+                "source_reference": lc.source_reference,
+            },
+            "chapter_topic_mapping": {
+                "grade_number": standard.grade_number if standard else None,
+                "subject_name": subject.name if subject else None,
+                "chapter_number": chapter.chapter_number if chapter else None,
+                "chapter_title": chapter.title if chapter else None,
+                "topic_id": lc.topic_id,
+                "topic_title": topic.title if topic else None,
+            },
+            "equations_count": sum(1 for p in pages if p.has_math_regions) + sum(1 for r in regions if r.region_type == "MATH"),
+            "diagrams_count": sum(p.figure_count or 0 for p in pages),
+            "extraction_quality": extraction_quality,
+            "usage_rights": usage_rights,
+            "quarantine_status": quarantine_status,
+            "review_status": rev_meta.get("status", "PENDING_REVIEW"),
+            "content_fingerprint": AcademicReviewService.learning_content_fingerprint(lc),
+        }
+
+    def list_staging_review_queue(
+        self,
+        *,
+        staging_db: Session,
+        subject_filter: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> Dict[str, Any]:
+        from backend.app.models.curriculum_models import Chapter, Subject
+
+        qry = staging_db.query(LearningContent)
+        if subject_filter:
+            qry = (
+                qry.join(Topic, Topic.id == LearningContent.topic_id)
+                .join(Chapter, Chapter.id == Topic.chapter_id)
+                .join(Subject, Subject.id == Chapter.subject_id)
+                .filter(Subject.name.ilike(f"%{subject_filter.strip()}%"))
+            )
+        total = qry.count()
+        rows = qry.order_by(LearningContent.id.asc()).offset(offset).limit(limit).all()
+        return {
+            "total": total,
+            "offset": offset,
+            "limit": limit,
+            "items": [self._staging_item_payload(staging_db, r) for r in rows],
+        }
+
+    def promote_staged_learning_content(
+        self,
+        *,
+        staging_db: Session,
+        learning_content_id: str,
+        reviewer_id: str,
+        expected_content_fingerprint: str,
+        usage_rights_cleared: bool = False,
+        notes: str = "",
+    ) -> Dict[str, Any]:
+        """Promote a single, human-approved, non-quarantined, rights-cleared staged record idempotently."""
+        lc = staging_db.query(LearningContent).filter(LearningContent.id == learning_content_id).first()
+        if not lc:
+            raise ValueError(f"Staged LearningContent '{learning_content_id}' not found.")
+
+        actual_fp = self.learning_content_fingerprint(lc)
+        if expected_content_fingerprint != actual_fp:
+            raise RuntimeError(
+                f"Content fingerprint mismatch (expected {expected_content_fingerprint}, actual {actual_fp})."
+            )
+
+        payload = self._staging_item_payload(staging_db, lc)
+        if payload["quarantine_status"] != "CLEAN":
+            raise ValueError(f"Cannot promote quarantined/failed content ({payload['quarantine_status']}).")
+        if payload["extraction_quality"] in ("NEEDS_OCR", "QUARANTINED_MATH_REGIONS", "NEEDS_MATH_REVIEW", "FAILED", "UNVERIFIED"):
+            raise ValueError(f"Cannot promote unverified extraction quality ({payload['extraction_quality']}).")
+        if not usage_rights_cleared and payload["usage_rights"] != "CLEARED":
+            raise ValueError("Usage rights clearance is required before promoting staged content.")
+
+        rt_topic = self.db.query(Topic).filter(Topic.id == lc.topic_id).first()
+        if not rt_topic:
+            raise ValueError(f"Target runtime Topic '{lc.topic_id}' not found for staged promotion.")
+
+        new_meta = dict(lc.content_metadata) if isinstance(lc.content_metadata, dict) else {}
+        new_meta["academic_review"] = {
+            "status": "HUMAN_APPROVED",
+            "reviewer_id": reviewer_id,
+            "reviewed_at": datetime.now(timezone.utc).isoformat(),
+            "notes": notes,
+            "source_fingerprint": actual_fp,
+            "usage_rights": "CLEARED",
+            "purpose_eligibility": {
+                "student_learning": True,
+                "practice_generation": True,
+                "rag_grounding": True,
+            },
+        }
+        existing = self.db.query(LearningContent).filter(LearningContent.id == lc.id).first()
+        action = "REUSED_OR_UPDATED" if existing else "PROMOTED"
+        if existing:
+            existing.content_text = lc.content_text
+            existing.content_metadata = new_meta
+        else:
+            self.db.add(
+                LearningContent(
+                    id=lc.id,
+                    topic_id=lc.topic_id,
+                    content_type=lc.content_type,
+                    title=lc.title,
+                    content_text=lc.content_text,
+                    source_document=lc.source_document,
+                    source_page=lc.source_page,
+                    source_reference=lc.source_reference,
+                    chunk_identifier=lc.chunk_identifier,
+                    content_metadata=new_meta,
+                )
+            )
+        self.db.commit()
+        return {
+            "id": lc.id,
+            "action": action,
+            "status": "HUMAN_APPROVED",
+            "reviewer_id": reviewer_id,
+            "content_fingerprint": actual_fp,
         }
 
 

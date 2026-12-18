@@ -6,8 +6,8 @@ Strictly requires REVIEWER or ADMIN role (never STUDENT or unauthorized TEACHER)
 
 from __future__ import annotations
 
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Any, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -188,3 +188,77 @@ def submit_mcq_review_decision(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+class StagingPromotionRequest(BaseModel):
+    expected_content_fingerprint: str = Field(..., min_length=8, max_length=64)
+    usage_rights_cleared: bool = Field(default=False)
+    notes: str = Field(default="", max_length=2000)
+
+
+def _open_staging_session(request_obj: Any):
+    from pathlib import Path
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    staging_path = getattr(getattr(request_obj, "app", None), "state", None)
+    custom_url = getattr(staging_path, "staging_db_url", None) if staging_path else None
+    if custom_url:
+        url = custom_url
+    else:
+        p = Path("data/ce3b_staging.db").resolve()
+        if not p.exists():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Staging database not found.")
+        url = f"sqlite:///file:{p.as_posix()}?mode=ro&uri=true"
+    eng = create_engine(url, connect_args={"check_same_thread": False})
+    Sess = sessionmaker(bind=eng, autoflush=False, autocommit=False)
+    return eng, Sess()
+
+
+@router.get("/staging-queue", summary="Inspect CE3B staged learning records with provenance and quality metadata")
+def list_staging_review_queue(
+    request: Request,
+    subject: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    eng, st_db = _open_staging_session(request)
+    try:
+        return AcademicReviewService(db).list_staging_review_queue(
+            staging_db=st_db,
+            subject_filter=subject,
+            limit=limit,
+            offset=offset,
+        )
+    finally:
+        st_db.close()
+        eng.dispose()
+
+
+@router.post("/staging/{lc_id}/promote", summary="Controlled, version-bound promotion of one approved staged record")
+def promote_staged_learning_content(
+    lc_id: str,
+    payload: StagingPromotionRequest,
+    request: Request,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    eng, st_db = _open_staging_session(request)
+    try:
+        return AcademicReviewService(db).promote_staged_learning_content(
+            staging_db=st_db,
+            learning_content_id=lc_id,
+            reviewer_id=current_user.id,
+            expected_content_fingerprint=payload.expected_content_fingerprint,
+            usage_rights_cleared=payload.usage_rights_cleared,
+            notes=payload.notes,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    finally:
+        st_db.close()
+        eng.dispose()

@@ -354,6 +354,7 @@ export async function loadTeacherCohorts(force = false): Promise<void> {
     }
   } catch (err: any) {
     if (err?.name === 'AbortError' || epoch !== teacherDashboardState.epoch) return;
+    teacherDashboardState.cohortsLoaded = true;
     teacherDashboardState.error = err?.message || 'Unable to load assigned cohorts.';
   } finally {
     if (epoch === teacherDashboardState.epoch) {

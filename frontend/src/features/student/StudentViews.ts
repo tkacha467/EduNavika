@@ -41,6 +41,8 @@ import { adaptiveService } from '../../services/adaptiveService';
 import { explanationService } from '../../services/explanationService';
 import { teacherService } from '../../services/teacherService';
 import { UI } from '../../services/uiState';
+import { request } from '../../services/api';
+import { escapeHtml } from '../../utils/sanitize';
 import { StudentProgressResponse, RevisionPlanResponse, RevisionPlanItem, GamificationResponse } from '../../types';
 import { t, getLanguage } from '../../utils/i18n';
 import { getExamMetadata, onExamChange, getSelectedExam } from '../../services/examService';
@@ -100,6 +102,9 @@ export function clearStudentViewsExamCache(): void {
   progressState.data = undefined;
   progressState.loading = false;
   practiceState.questions = [];
+  studyPlannerState.plan = undefined;
+  studyPlannerState.loading = false;
+  studyPlannerState.loadedBudget = 0;
   practiceState.recommendation = undefined;
   practiceState.topicId = '';
   practiceState.error = null;
@@ -127,6 +132,99 @@ let dashboardHeroState: {
 } = {
   loading: false,
 };
+
+const studyPlannerState: {
+  plan?: any;
+  loading: boolean;
+  dailyBudgetMinutes: number;
+  loadedBudget: number;
+  error?: string;
+} = {
+  loading: false,
+  dailyBudgetMinutes: 60,
+  loadedBudget: 0,
+};
+
+let studyPlannerRequestSeq = 0;
+
+async function loadStudyPlanner(dailyMinutes = studyPlannerState.dailyBudgetMinutes): Promise<void> {
+  const epoch = studentViewsEpoch;
+  const reqSeq = ++studyPlannerRequestSeq;
+  studyPlannerState.loading = true;
+  studyPlannerState.dailyBudgetMinutes = dailyMinutes;
+  studyPlannerState.error = undefined;
+  try {
+    const res = await request<any>(`/exams/study-planner?daily_minutes=${encodeURIComponent(String(dailyMinutes))}&horizon_days=7`);
+    if (epoch !== studentViewsEpoch || reqSeq !== studyPlannerRequestSeq) return;
+    studyPlannerState.plan = res;
+    studyPlannerState.loadedBudget = dailyMinutes;
+  } catch (err: any) {
+    if (epoch !== studentViewsEpoch || reqSeq !== studyPlannerRequestSeq) return;
+    studyPlannerState.error = err?.message || 'Unable to load study planner.';
+  } finally {
+    if (epoch === studentViewsEpoch && reqSeq === studyPlannerRequestSeq) {
+      studyPlannerState.loading = false;
+    }
+  }
+}
+
+function renderStudyPlannerCard(): string {
+  const plan = studyPlannerState.plan;
+  const today = plan?.today_plan;
+  const tasks: any[] = today?.tasks || [];
+  const consistency = plan?.learning_consistency;
+
+  return `
+  <section id="student-study-planner-card" class="card pad-lg mb-6" aria-label="Today's Personalized Learning Plan">
+    <div class="flex-b items-center mb-3" style="flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="margin:0;font-size:17px;font-weight:800">Today's Personalized Learning Plan</h2>
+        <div class="tiny muted">
+          Observed &amp; Deterministic Planner · Scientific ML Predictions: <strong>NOT_READY</strong>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="studyPlannerBudgetSelect" class="tiny muted">Daily budget:</label>
+        <select id="studyPlannerBudgetSelect" class="input" style="width:auto;padding:4px 8px;font-size:12px">
+          <option value="30" ${studyPlannerState.dailyBudgetMinutes === 30 ? 'selected' : ''}>30 min</option>
+          <option value="60" ${studyPlannerState.dailyBudgetMinutes === 60 ? 'selected' : ''}>60 min</option>
+          <option value="90" ${studyPlannerState.dailyBudgetMinutes === 90 ? 'selected' : ''}>90 min</option>
+        </select>
+      </div>
+    </div>
+    ${
+      studyPlannerState.loading && !plan
+        ? `<div class="tiny muted">Building your bounded daily study plan...</div>`
+        : tasks.length === 0
+          ? `<div class="tiny" style="color:var(--text-2);padding:10px;background:var(--surface-2);border-radius:10px">
+              No pending study tasks scheduled today. Explore approved chapters or Concept Lab simulations.
+            </div>`
+          : `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+              ${tasks
+                .map(
+                  (tk) => `
+                <div style="background:var(--surface-2);border:1px solid var(--border-2);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                  <div>
+                    <div class="flex-b items-center mb-1">
+                      <span class="badge indigo" style="font-size:10px">${escapeHtml(String(tk.kind || 'TASK').replace(/_/g, ' '))}</span>
+                      <span class="tiny muted">${Number(tk.estimated_minutes || 15)} min</span>
+                    </div>
+                    <div style="font-weight:700;font-size:13.5px">${escapeHtml(String(tk.title || ''))}</div>
+                    ${tk.reason ? `<div class="tiny muted mt-1">${escapeHtml(String(tk.reason))}</div>` : ''}
+                  </div>
+                  <button type="button" class="btn btn-sm btn-outline" data-go="${escapeHtml(String(tk.route || 'student/learning'))}">Open →</button>
+                </div>`
+                )
+                .join('')}
+            </div>`
+    }
+    ${
+      consistency
+        ? `<div class="tiny muted mt-3">7-day observed activity: <strong>${consistency.events_last_7_days}</strong> event(s) across <strong>${consistency.active_days_last_7_days}</strong> active day(s) · No punitive streaks or fabricated scores.</div>`
+        : ''
+    }
+  </section>`;
+}
 
 export async function loadDashboardRecommendation(): Promise<void> {
   if (dashboardHeroState.loading) return;
@@ -474,6 +572,23 @@ function renderTeacherAssignedActivitiesCard(activities: any[]): string {
 }
 
 export function bindStudentInterventionEvents(rerender: () => void): void {
+  const plannerCard = document.getElementById('student-study-planner-card');
+  if (
+    plannerCard &&
+    !studyPlannerState.loading &&
+    studyPlannerState.loadedBudget !== studyPlannerState.dailyBudgetMinutes
+  ) {
+    loadStudyPlanner(studyPlannerState.dailyBudgetMinutes).then(() => rerender());
+  }
+
+  const budgetSel = document.getElementById('studyPlannerBudgetSelect') as HTMLSelectElement | null;
+  if (budgetSel) {
+    budgetSel.onchange = () => {
+      const nextMin = Number(budgetSel.value || '60');
+      loadStudyPlanner(nextMin).then(() => rerender());
+    };
+  }
+
   document.querySelectorAll<HTMLButtonElement>('[data-stu-open-intervention]').forEach((btn) => {
     btn.onclick = () => {
       const id = btn.getAttribute('data-stu-open-intervention');
@@ -654,7 +769,10 @@ export function studentDashboard(): string {
       </section>
     </div>
 
-    <!-- 3. CONTINUE LEARNING NAVIGATION -->
+    <!-- 3. TODAY'S PERSONALIZED LEARNING PLAN -->
+    ${renderStudyPlannerCard()}
+
+    <!-- 4. CONTINUE LEARNING NAVIGATION -->
     <div class="sec-head">
       <div><h2>${icon('book')} Continue Learning</h2><p>Access approved chapters, interactive Concept Lab, and assessments</p></div>
     </div>
@@ -731,6 +849,180 @@ export function studentDashboard(): string {
 }
 
 /* ---------- Learn by Chapter (Competitive Hierarchy: Exam -> Subject -> Chapter -> Topic) ---------- */
+interface ApprovedLessonItem {
+  id: string;
+  topic_id: string;
+  title: string;
+  content_text: string;
+  source_document?: string;
+  source_page?: number;
+  content_metadata?: Record<string, any>;
+}
+
+const learningWorkspaceState: {
+  topicId: string;
+  lessons: ApprovedLessonItem[];
+  conceptIdx: number;
+  diagramZoomed: boolean;
+  loading: boolean;
+  loadedTopicId: string;
+  error: string | null;
+} = {
+  topicId: '',
+  lessons: [],
+  conceptIdx: 0,
+  diagramZoomed: false,
+  loading: false,
+  loadedTopicId: '',
+  error: null,
+};
+
+export async function loadApprovedTopicLessons(topicId: string): Promise<void> {
+  if (!topicId) return;
+  learningWorkspaceState.topicId = topicId;
+  learningWorkspaceState.loading = true;
+  learningWorkspaceState.error = null;
+  try {
+    const rows = await request<ApprovedLessonItem[]>(`/topics/${encodeURIComponent(topicId)}/content`);
+    learningWorkspaceState.lessons = Array.isArray(rows) ? rows : [];
+    learningWorkspaceState.loadedTopicId = topicId;
+    learningWorkspaceState.conceptIdx = 0;
+  } catch (err: any) {
+    learningWorkspaceState.lessons = [];
+    learningWorkspaceState.error = err?.message || 'Unable to load approved lessons.';
+  } finally {
+    learningWorkspaceState.loading = false;
+  }
+}
+
+export function bindInteractiveLearningEvents(rerender: () => void): void {
+  const container = document.getElementById('interactive-learning-workspace');
+  if (!container) return;
+
+  if (
+    learningWorkspaceState.topicId &&
+    learningWorkspaceState.loadedTopicId !== learningWorkspaceState.topicId &&
+    !learningWorkspaceState.loading
+  ) {
+    loadApprovedTopicLessons(learningWorkspaceState.topicId).then(() => rerender());
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.learn-concept-tab').forEach((btn) => {
+    btn.onclick = () => {
+      const idx = Number(btn.getAttribute('data-concept-idx') || '0');
+      learningWorkspaceState.conceptIdx = idx;
+      learningWorkspaceState.diagramZoomed = false;
+      rerender();
+    };
+    btn.onkeydown = (ev: KeyboardEvent) => {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        const total = learningWorkspaceState.lessons.length;
+        if (total <= 1) return;
+        const delta = ev.key === 'ArrowRight' ? 1 : -1;
+        learningWorkspaceState.conceptIdx = (learningWorkspaceState.conceptIdx + delta + total) % total;
+        rerender();
+      }
+    };
+  });
+
+  const zoomBtn = document.getElementById('btnToggleDiagramZoom');
+  if (zoomBtn) {
+    zoomBtn.onclick = () => {
+      learningWorkspaceState.diagramZoomed = !learningWorkspaceState.diagramZoomed;
+      rerender();
+    };
+  }
+
+  const copilotBtn = document.getElementById('btnOpenCopilotFromLearn');
+  if (copilotBtn) {
+    copilotBtn.onclick = () => {
+      openAIPanel();
+    };
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-load-topic-id]').forEach((btn) => {
+    btn.onclick = () => {
+      const tid = btn.getAttribute('data-load-topic-id') || '';
+      if (!tid) return;
+      learningWorkspaceState.topicId = tid;
+      learningWorkspaceState.loadedTopicId = '';
+      loadApprovedTopicLessons(tid).then(() => rerender());
+    };
+  });
+}
+
+function renderInteractiveLearningPanel(): string {
+  const lessons = learningWorkspaceState.lessons;
+  const active = lessons[learningWorkspaceState.conceptIdx] || lessons[0] || null;
+  const availabilityBadge =
+    lessons.length > 0
+      ? `<span class="badge teal">LEARNING_AVAILABLE (${lessons.length} approved)</span>`
+      : `<span class="badge amber">CONTENT_AVAILABILITY: AWAITING_ACADEMIC_APPROVAL</span>`;
+
+  const eqText = active?.content_metadata?.equation_latex || '';
+  const diagramAlt = active?.content_metadata?.diagram_alt || 'Concept diagram illustration';
+  const diagramUrl = active?.content_metadata?.diagram_url || '';
+
+  return `
+  <section id="interactive-learning-workspace" class="card pad-lg mb-6" aria-label="Interactive Concept Learning Workspace">
+    <div class="flex-b items-center mb-3" style="flex-wrap:wrap;gap:8px">
+      <div>
+        <h3 style="margin:0;font-size:17px;font-weight:800">Interactive Concept Learning Workspace</h3>
+        <div class="tiny muted">Approved curriculum lessons only (draft and unreviewed staging records are never displayed).</div>
+      </div>
+      ${availabilityBadge}
+    </div>
+    ${
+      learningWorkspaceState.loading
+        ? `<div class="tiny muted">Loading approved concept lessons...</div>`
+        : lessons.length === 0
+          ? `<div class="tiny" style="color:var(--text-2);padding:12px;background:var(--surface-2);border-radius:10px">
+              No approved lessons loaded yet for this selection. Explore Concept Lab simulations, practice, or ask the grounded AI Copilot.
+            </div>`
+          : `
+            <div role="tablist" aria-label="Concept lessons" class="flex gap-2 mb-3" style="flex-wrap:wrap">
+              ${lessons
+                .map(
+                  (l, idx) => `
+                  <button type="button" role="tab" aria-selected="${idx === learningWorkspaceState.conceptIdx}"
+                    class="btn btn-sm learn-concept-tab ${idx === learningWorkspaceState.conceptIdx ? 'btn-primary' : 'btn-outline'}"
+                    data-concept-idx="${idx}">${escapeHtml(l.title)}</button>`
+                )
+                .join('')}
+            </div>
+            <article class="card-b" style="background:var(--surface-2);border-radius:12px;padding:16px">
+              <h4 style="margin:0 0 8px 0">${escapeHtml(active.title)}</h4>
+              <p class="small" style="line-height:1.6;margin:0 0 10px 0">${escapeHtml(active.content_text)}</p>
+              ${
+                eqText
+                  ? `<div class="learn-equation-box" style="overflow-x:auto;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-family:monospace;margin-bottom:10px" aria-label="Mathematical equation">${escapeHtml(String(eqText))}</div>`
+                  : ''
+              }
+              ${
+                diagramUrl
+                  ? `<div class="mb-3">
+                      <img src="${escapeHtml(String(diagramUrl))}" alt="${escapeHtml(String(diagramAlt))}"
+                        style="max-width:100%;border-radius:8px;border:1px solid var(--border);transform:${learningWorkspaceState.diagramZoomed ? 'scale(1.25)' : 'scale(1)'};transform-origin:top left" />
+                      <div class="mt-2">
+                        <button type="button" id="btnToggleDiagramZoom" class="btn btn-sm btn-outline">${learningWorkspaceState.diagramZoomed ? 'Reset Diagram Zoom' : 'Zoom Diagram'}</button>
+                        <span class="tiny muted" style="margin-left:8px">${escapeHtml(String(diagramAlt))}</span>
+                      </div>
+                    </div>`
+                  : ''
+              }
+            </article>
+          `
+    }
+    <div class="flex gap-2 mt-3" style="flex-wrap:wrap">
+      <button type="button" class="btn btn-sm btn-outline" data-go="student/concept-lab">Open Concept Lab Simulation</button>
+      <button type="button" class="btn btn-sm btn-outline" data-go="student/practice">Guided Practice</button>
+      <button type="button" class="btn btn-sm btn-outline" data-go="student/revision">Revision Planner</button>
+      <button type="button" id="btnOpenCopilotFromLearn" class="btn btn-sm btn-primary">Ask Grounded AI Copilot</button>
+    </div>
+  </section>`;
+}
+
 export function studentLearning(): string {
   if (UI.subjectId) return subjectDetailPage();
   const meta = getExamMetadata();
@@ -791,6 +1083,9 @@ export function studentLearning(): string {
       `<button class="btn btn-primary" onclick="startCompetitiveTest('FULL_MOCK')">${icon('play')} Full ${meta.shortLabel} Mock</button>`
     )}
 
+    <!-- INTERACTIVE CONCEPT LEARNING WORKSPACE -->
+    ${renderInteractiveLearningPanel()}
+
     <!-- SUBJECT SECTIONS -->
     ${compSubjects.map(subjName => {
       const chList = sampleCompetitiveChapters[subjName] || [];
@@ -819,7 +1114,7 @@ export function studentLearning(): string {
               <div style="flex:1;min-width:240px">
                 <div class="flex items-center gap-2 mb-1">
                   <span class="badge indigo" style="font-size:10px;font-weight:800">Chapter ${ch.num}</span>
-                  <span class="badge green" style="font-size:10px">✓ 20/20 Questions Ready</span>
+                  <span class="badge amber" style="font-size:10px">Awaiting Academic Approval</span>
                 </div>
                 <div style="font-size:14px;font-weight:700;color:var(--text)">${ch.title}</div>
                 <div class="tiny muted mt-1">${ch.topics} Topics · Aligned with ${meta.shortLabel} & NCERT Standards 11-12</div>

@@ -13,10 +13,11 @@ bounded local digital PDFs (e.g. JEE Advanced) with:
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 import uuid
 
 import pymupdf
@@ -661,47 +662,195 @@ class PYQProcessingEngine:
             "assets_dir": str(out_dir),
         }
 
+    def audit_competitive_question_inventory(self) -> Dict[str, Any]:
+        """
+        Audit all persisted PYQ records, reconciling canonical identities by
+        (exam_code, exam_year, paper_code, subject/topic, section, paper_question_number)
+        without deleting any existing records.
+        """
+        papers = self.db.query(ExamPaper).all()
+        paper_map = {p.id: p for p in papers}
+        all_qs = self.db.query(Question).all()
+
+        by_exam: Dict[str, int] = {}
+        missing_diagrams = 0
+        missing_solutions = 0
+        unverified_answers = 0
+        qnum_collisions: Dict[str, int] = {}
+        canonical_identities: List[str] = []
+
+        for q in all_qs:
+            ep = paper_map.get(q.exam_paper_id)
+            ex_code = ep.exam_code if ep else "UNKNOWN"
+            by_exam[ex_code] = by_exam.get(ex_code, 0) + 1
+            if not q.diagram_asset_url and "figure" in (q.question_text or "").lower():
+                missing_diagrams += 1
+            if not q.solution_text or not q.solution_text.strip():
+                missing_solutions += 1
+            if not q.correct_answer_raw or q.answer_verification_status != "VERIFIED":
+                unverified_answers += 1
+            p_key = f"{ex_code}:{ep.exam_year if ep else 0}:{ep.paper_code if ep else ''}:Q{q.paper_question_number}"
+            qnum_collisions[p_key] = qnum_collisions.get(p_key, 0) + 1
+            sec_tag = (q.question_type or "SCQ")
+            canonical_identities.append(f"{p_key}:{q.topic_id}:{sec_tag}:{q.id[:8]}")
+
+        collisions = {k: v for k, v in qnum_collisions.items() if v > 1}
+        return {
+            "total_questions": len(all_qs),
+            "by_exam": by_exam,
+            "paper_qnum_multi_subject_collisions": len(collisions),
+            "canonical_identity_count": len(set(canonical_identities)),
+            "missing_solutions": missing_solutions,
+            "unverified_answers": unverified_answers,
+            "suspected_missing_diagrams": missing_diagrams,
+        }
+
+    def ingest_jee_main_paper(
+        self,
+        *,
+        paper_identifier: str,
+        exam_year: int,
+        session_or_shift: str,
+        paper_code: str,
+        questions_payload: Sequence[Dict[str, Any]],
+        rights_status: str = "PUBLIC_OFFICIAL_KEY",
+        source_pdf_hash: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Ingest an official JEE Main paper (never fabricating questions or LLM-inferred keys).
+        Enforces content_hash deduplication and NTA +4/-1 (SCQ) & +4/-1/0 (NUMERICAL) rules.
+        """
+        self._ensure_examination("JEE_MAIN", "JEE Main", "National Testing Agency (NTA)")
+        paper = self.db.query(ExamPaper).filter(ExamPaper.paper_identifier == paper_identifier).first()
+        if not paper:
+            paper = ExamPaper(
+                id=str(uuid.uuid4()),
+                paper_identifier=paper_identifier,
+                exam_code="JEE_MAIN",
+                exam_year=exam_year,
+                session_or_shift=session_or_shift,
+                paper_code=paper_code,
+                total_questions=len(questions_payload),
+                source_pdf_hash=source_pdf_hash,
+            )
+            self.db.add(paper)
+            self.db.flush()
+
+        created = 0
+        dedup_skipped = 0
+        for item in questions_payload:
+            q_text = str(item.get("question_text", "")).strip()
+            if not q_text:
+                continue
+            chash = hashlib.sha256(f"{paper_identifier}|{item.get('paper_question_number')}|{q_text}".encode("utf-8")).hexdigest()
+            if self.db.query(Question.id).filter(Question.content_hash == chash).first():
+                dedup_skipped += 1
+                continue
+
+            qtype = str(item.get("question_type", "SCQ")).upper()
+            raw_ans = item.get("official_answer")
+            has_key = raw_ans is not None and str(raw_ans).strip() != ""
+            rights_ok = rights_status in ("PUBLIC_OFFICIAL_KEY", "CLEARED")
+            eligible = "ELIGIBLE_FOR_SCORING" if (has_key and rights_ok) else "INELIGIBLE_UNVERIFIED_KEY"
+            ver_status = "VERIFIED" if has_key else "EXTRACTED"
+            q_status = "CLEAN" if (has_key and rights_ok) else "REVIEW_REQUIRED"
+
+            q = Question(
+                id=str(uuid.uuid4()),
+                exam_paper_id=paper.id,
+                paper_question_number=item.get("paper_question_number"),
+                topic_id=item["topic_id"],
+                question_type=qtype,
+                question_text=q_text,
+                correct_answer_raw=str(raw_ans).strip() if has_key else None,
+                answer_verification_status="VERIFIED" if has_key else "UNVERIFIED",
+                solution_text=item.get("solution_text"),
+                evaluation_policy="NTA_SCQ_PLUS4_MINUS1" if qtype == "SCQ" else "NTA_NUMERICAL_PLUS4_MINUS1",
+                numerical_min_val=item.get("numerical_min_val"),
+                numerical_max_val=item.get("numerical_max_val"),
+                numerical_tolerance_epsilon=item.get("numerical_tolerance_epsilon", 0.01 if qtype == "NUMERICAL" else None),
+                scoring_policy_version=f"JEE_MAIN_{exam_year}",
+                scoring_policy_source="NTA Official Information Bulletin",
+                source_type="OFFICIAL_PYQ",
+                rights_status=rights_status,
+                publish_permission="APPROVED" if rights_ok else "PENDING_RIGHTS_REVIEW",
+                official_status="REGULAR",
+                quarantine_status=q_status,
+                eligibility_for_scoring=eligible,
+                verification_status=ver_status,
+                content_hash=chash,
+            )
+            self.db.add(q)
+            self.db.flush()
+            for opt_key in ("A", "B", "C", "D"):
+                opt_text = (item.get("options") or {}).get(opt_key)
+                if opt_text is not None:
+                    self.db.add(
+                        QuestionOption(
+                            id=str(uuid.uuid4()),
+                            question_id=q.id,
+                            option_key=opt_key,
+                            option_text=str(opt_text),
+                            is_correct=bool(has_key and opt_key == str(raw_ans).strip().upper()),
+                        )
+                    )
+            created += 1
+
+        self.db.commit()
+        return {
+            "paper_identifier": paper_identifier,
+            "exam_code": "JEE_MAIN",
+            "created": created,
+            "dedup_skipped": dedup_skipped,
+        }
+
     def reconcile_official_answer_key(
         self,
         *,
         paper_identifier: str,
-        key_entries: Dict[int, Dict[str, Any]],
+        key_entries: Dict[Any, Dict[str, Any]],
         verified_by: str,
         policy_version: str,
+        key_version: str = "final-v1",
     ) -> Dict[str, Any]:
         """
-        Apply an official final answer key to extracted paper questions.
-        Supports REGULAR, REVISED_KEY, DROPPED, and BONUS items explicitly.
+        Apply a versioned official answer key (never LLM-inferred) to extracted paper questions.
+        Supports composite (topic_id, qnum) or q.id or qnum keys, multiple-correct ("A,C"),
+        numerical tolerances, REVISED_KEY, DROPPED_FULL_MARKS / DROPPED_EXCLUDED, and BONUS.
         """
         paper = self.db.query(ExamPaper).filter(ExamPaper.paper_identifier == paper_identifier).first()
         if not paper:
             raise ValueError(f"ExamPaper '{paper_identifier}' not found.")
 
-        qs = (
-            self.db.query(Question)
-            .filter(Question.exam_paper_id == paper.id)
-            .all()
-        )
+        qs = self.db.query(Question).filter(Question.exam_paper_id == paper.id).all()
         updated = 0
         dropped_or_bonus = 0
         for q in qs:
-            entry = key_entries.get(q.paper_question_number or -1)
+            entry = (
+                key_entries.get(q.id)
+                or key_entries.get((q.topic_id, q.paper_question_number))
+                or key_entries.get(q.paper_question_number or -1)
+            )
             if not entry:
                 continue
             status_kind = str(entry.get("official_status", "REGULAR")).upper()
             ans_raw = entry.get("answer")
             prev = q.verification_status
             q.official_status = status_kind
-            q.official_status_evidence = entry.get("evidence")
-            q.scoring_policy_version = policy_version
+            q.official_status_evidence = f"[{key_version}] {entry.get('evidence', '')}".strip()
+            q.scoring_policy_version = f"{policy_version}:{key_version}"
 
-            if status_kind in ("DROPPED", "BONUS"):
-                q.correct_answer_raw = ans_raw
+            if status_kind in ("DROPPED", "DROPPED_FULL_MARKS", "DROPPED_EXCLUDED", "BONUS"):
+                q.evaluation_policy = entry.get("evaluation_policy") or (
+                    "DROPPED_EXCLUDED" if status_kind == "DROPPED_EXCLUDED" else "DROPPED_FULL_MARKS"
+                )
+                q.correct_answer_raw = str(ans_raw).strip() if ans_raw is not None else status_kind
                 q.answer_verification_status = "VERIFIED"
                 q.verification_status = "VERIFIED"
                 q.quarantine_status = "CLEAN"
                 q.eligibility_for_scoring = "ELIGIBLE_FOR_SCORING"
-                q.publish_permission = "APPROVED"
+                if q.rights_status not in ("RESTRICTED",):
+                    q.publish_permission = "APPROVED"
                 dropped_or_bonus += 1
             elif ans_raw is not None and str(ans_raw).strip() != "":
                 q.correct_answer_raw = str(ans_raw).strip()
@@ -709,7 +858,14 @@ class PYQProcessingEngine:
                 q.verification_status = "VERIFIED"
                 q.quarantine_status = "CLEAN"
                 q.eligibility_for_scoring = "ELIGIBLE_FOR_SCORING"
-                q.publish_permission = "APPROVED"
+                if q.rights_status not in ("RESTRICTED",):
+                    q.publish_permission = "APPROVED"
+                if entry.get("numerical_min_val") is not None:
+                    q.numerical_min_val = float(entry["numerical_min_val"])
+                if entry.get("numerical_max_val") is not None:
+                    q.numerical_max_val = float(entry["numerical_max_val"])
+                if entry.get("numerical_tolerance_epsilon") is not None:
+                    q.numerical_tolerance_epsilon = float(entry["numerical_tolerance_epsilon"])
                 valid_keys = {k.strip().upper() for k in str(ans_raw).split(",") if k.strip()}
                 for opt in q.options:
                     opt.is_correct = opt.option_key.upper() in valid_keys
@@ -721,7 +877,7 @@ class PYQProcessingEngine:
                     verified_by=verified_by,
                     previous_status=prev,
                     new_status=q.verification_status,
-                    action_type="OFFICIAL_KEY_RECONCILED",
+                    action_type=f"OFFICIAL_KEY_RECONCILED:{key_version}",
                     review_notes=f"{status_kind}: {entry.get('evidence', '')}".strip(),
                 )
             )
@@ -730,6 +886,7 @@ class PYQProcessingEngine:
         self.db.commit()
         return {
             "paper_identifier": paper_identifier,
+            "key_version": key_version,
             "updated": updated,
             "dropped_or_bonus": dropped_or_bonus,
         }

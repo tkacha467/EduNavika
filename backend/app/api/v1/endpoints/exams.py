@@ -540,6 +540,57 @@ def get_learning_navigator(
     )
 
 
+class StudyPlanRescheduleRequest(BaseModel):
+    revision_plan_id: str = Field(..., min_length=1)
+    target_date: str = Field(..., min_length=8, max_length=16, description="YYYY-MM-DD")
+
+
+@router.get("/study-planner", summary="Configurable daily and weekly personalized study planner")
+def get_study_planner(
+    daily_minutes: int = Query(60, ge=15, le=180),
+    horizon_days: int = Query(7, ge=1, le=14),
+    goal: str = Query("BALANCED_MASTERY", max_length=64),
+    rest_days: Optional[str] = Query(None, max_length=120, description="Comma-separated weekday names or YYYY-MM-DD"),
+    include_breaks: bool = Query(True),
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.learning_navigator_service import LearningNavigatorService
+
+    student_id = _resolve_student_profile_id(current_user, db)
+    parsed_rest = [x.strip() for x in (rest_days or "").split(",") if x.strip()]
+    return LearningNavigatorService(db).build_study_plan(
+        student_id=student_id,
+        allowed_grade_numbers=_resolve_allowed_grades(current_user, db),
+        daily_budget_minutes=daily_minutes,
+        horizon_days=horizon_days,
+        academic_goal=goal,
+        rest_days=parsed_rest,
+        include_breaks=include_breaks,
+    )
+
+
+@router.post("/study-planner/reschedule", summary="Reschedule a student-owned pending revision item")
+def reschedule_study_plan_task(
+    payload: StudyPlanRescheduleRequest,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.learning_navigator_service import LearningNavigatorService
+
+    student_id = _resolve_student_profile_id(current_user, db)
+    try:
+        return LearningNavigatorService(db).reschedule_revision_task(
+            student_id=student_id,
+            revision_plan_id=payload.revision_plan_id,
+            target_date_iso=payload.target_date,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/{session_id}", summary="Get active exam session (recovery-safe, no answer keys)")
 def get_exam_session(
     session_id: str,

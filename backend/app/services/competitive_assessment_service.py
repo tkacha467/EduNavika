@@ -13,14 +13,11 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.competitive_models import (
     Question,
-    QuestionOption,
     ExamPaper,
-    Examination,
-    ExamSubject,
     CompetitiveAssessmentSession,
     CompetitiveAssessmentResponse,
 )
-from backend.app.models.curriculum_models import Chapter, Topic, Subject
+from backend.app.models.curriculum_models import Chapter, Topic
 
 logger = logging.getLogger(__name__)
 
@@ -248,6 +245,7 @@ class CompetitiveAssessmentService:
                 "_epsilon": q.numerical_tolerance_epsilon,
                 "_solution": q.solution_text,
                 "_ncert_citation": q.ncert_citation,
+                "_evaluation_policy": q.evaluation_policy,
             })
 
         session = CompetitiveAssessmentSession(
@@ -403,6 +401,8 @@ class CompetitiveAssessmentService:
         incorrect_count = 0
         unattempted_count = 0
         total_time_spent = 0
+        negative_marking_loss = 0.0
+        topic_mistakes: Dict[str, int] = {}
 
         subject_scores: Dict[str, Dict[str, float]] = {}
         review_items = []
@@ -411,10 +411,11 @@ class CompetitiveAssessmentService:
             qid = q["question_id"]
             q_type = q["question_type"]
             subj = q["subject_name"]
+            eval_policy = str(q.get("_evaluation_policy") or "").upper()
             resp = responses.get(qid, {})
 
             if subj not in subject_scores:
-                subject_scores[subj] = {"score": 0.0, "max_score": 0.0, "correct": 0, "total": 0}
+                subject_scores[subj] = {"score": 0.0, "max_score": 0.0, "correct": 0, "attempted": 0, "total": 0}
 
             subject_scores[subj]["total"] += 1
 
@@ -422,8 +423,6 @@ class CompetitiveAssessmentService:
             max_pts = 4.0 if exam_code != "JEE_ADVANCED" else 3.0
             if q_type == "MCQ_MULTI":
                 max_pts = 4.0
-            max_possible_score += max_pts
-            subject_scores[subj]["max_score"] += max_pts
 
             sel_opt = resp.get("selected_option")
             sel_opts = resp.get("selected_options") or ([sel_opt] if sel_opt else [])
@@ -433,33 +432,55 @@ class CompetitiveAssessmentService:
 
             is_attempted = bool(sel_opt or sel_opts or num_val is not None)
 
-            if not is_attempted:
-                unattempted_count += 1
+            if eval_policy == "DROPPED_EXCLUDED":
                 points = 0.0
                 is_correct = False
+                if not is_attempted:
+                    unattempted_count += 1
+            elif eval_policy == "DROPPED_FULL_MARKS":
+                max_possible_score += max_pts
+                subject_scores[subj]["max_score"] += max_pts
+                points = max_pts
+                is_correct = True
+                correct_count += 1
+                subject_scores[subj]["correct"] += 1
+                if is_attempted:
+                    subject_scores[subj]["attempted"] += 1
             else:
-                if q_type == "SCQ":
-                    points, is_correct = CompetitiveScoringEngine.evaluate_scq(
-                        sel_opt, q["_correct_answer_raw"], exam_code
-                    )
-                elif q_type == "MCQ_MULTI":
-                    points, is_correct = CompetitiveScoringEngine.evaluate_mcq_multi_jee_advanced(
-                        sel_opts, q["_correct_options"]
-                    )
-                elif q_type == "NUMERICAL":
-                    points, is_correct = CompetitiveScoringEngine.evaluate_numerical(
-                        num_val, q["_min_val"], q["_max_val"], q["_epsilon"], exam_code
-                    )
+                max_possible_score += max_pts
+                subject_scores[subj]["max_score"] += max_pts
+                if not is_attempted:
+                    unattempted_count += 1
+                    points = 0.0
+                    is_correct = False
                 else:
-                    points, is_correct = CompetitiveScoringEngine.evaluate_scq(
-                        sel_opt, q["_correct_answer_raw"], exam_code
-                    )
+                    subject_scores[subj]["attempted"] += 1
+                    if q_type == "SCQ":
+                        points, is_correct = CompetitiveScoringEngine.evaluate_scq(
+                            sel_opt, q["_correct_answer_raw"], exam_code
+                        )
+                    elif q_type == "MCQ_MULTI":
+                        points, is_correct = CompetitiveScoringEngine.evaluate_mcq_multi_jee_advanced(
+                            sel_opts, q["_correct_options"]
+                        )
+                    elif q_type == "NUMERICAL":
+                        points, is_correct = CompetitiveScoringEngine.evaluate_numerical(
+                            num_val, q["_min_val"], q["_max_val"], q["_epsilon"], exam_code
+                        )
+                    else:
+                        points, is_correct = CompetitiveScoringEngine.evaluate_scq(
+                            sel_opt, q["_correct_answer_raw"], exam_code
+                        )
 
-                if is_correct:
-                    correct_count += 1
-                    subject_scores[subj]["correct"] += 1
-                elif points < 0:
-                    incorrect_count += 1
+                    if is_correct:
+                        correct_count += 1
+                        subject_scores[subj]["correct"] += 1
+                    else:
+                        t_title = q.get("topic_title") or "General"
+                        topic_mistakes[t_title] = topic_mistakes.get(t_title, 0) + 1
+                        if points < 0:
+                            incorrect_count += 1
+                            negative_marking_loss += abs(points)
 
             total_score += points
             subject_scores[subj]["score"] += points
@@ -486,6 +507,12 @@ class CompetitiveAssessmentService:
                 "ncert_citation": q["_ncert_citation"],
             })
 
+        for subj_data in subject_scores.values():
+            att = subj_data["attempted"]
+            subj_data["accuracy_pct"] = round((subj_data["correct"] / att) * 100.0, 1) if att > 0 else 0.0
+
+        attempted_total = correct_count + incorrect_count
+        avg_time_sec = round(total_time_spent / attempted_total, 1) if attempted_total > 0 else 0.0
         percentage = round((max(0.0, total_score) / max(1.0, max_possible_score)) * 100, 1)
 
         submission_result = {
@@ -502,6 +529,9 @@ class CompetitiveAssessmentService:
             "incorrect_count": incorrect_count,
             "unattempted_count": unattempted_count,
             "total_time_spent_seconds": total_time_spent,
+            "average_time_per_attempted_question_seconds": avg_time_sec,
+            "negative_marking_loss": round(negative_marking_loss, 1),
+            "topic_mistakes": topic_mistakes,
             "subject_breakdown": subject_scores,
             "questions_review": review_items,
             "submitted_at": now.isoformat(),

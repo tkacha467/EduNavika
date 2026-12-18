@@ -45,6 +45,7 @@ import {
   loadRevisionPlansFromBackend,
   clearStudentViewsExamCache,
   bindStudentInterventionEvents,
+  bindInteractiveLearningEvents,
 } from '../features/student/StudentViews';
 import {
   studentCheckpoints,
@@ -322,6 +323,7 @@ export function renderCurrentRoute(): void {
     bindConceptLabEvents(() => renderCurrentRoute());
     bindMistakeNotebookEvents(() => renderCurrentRoute());
     bindStudentInterventionEvents(() => renderCurrentRoute());
+    bindInteractiveLearningEvents(() => renderCurrentRoute());
   } else if (user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
     if (cleanRoute === 'teacher/review') {
       bindAcademicContentReviewEvents(() => renderCurrentRoute());

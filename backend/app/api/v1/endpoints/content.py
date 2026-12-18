@@ -33,7 +33,19 @@ def get_topic_content(id: str, db: Session = Depends(get_db)):
     topic = db.query(Topic).filter(Topic.id == id).first()
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    return db.query(LearningContent).filter(LearningContent.topic_id == id).all()
+    rows = db.query(LearningContent).filter(LearningContent.topic_id == id).all()
+    visible = []
+    for row in rows:
+        meta = row.content_metadata if isinstance(row.content_metadata, dict) else {}
+        rev = meta.get("academic_review") if isinstance(meta.get("academic_review"), dict) else None
+        if rev is not None:
+            elig = rev.get("purpose_eligibility") or {}
+            if rev.get("status") != "HUMAN_APPROVED" or not elig.get("student_learning", False):
+                continue
+        if str(meta.get("status", "")).upper() in ("DRAFT", "PENDING_REVIEW", "REJECTED", "QUARANTINED"):
+            continue
+        visible.append(row)
+    return visible
 
 
 @router.post("/content", response_model=LearningContentResponse, status_code=status.HTTP_201_CREATED, summary="Create learning content item")

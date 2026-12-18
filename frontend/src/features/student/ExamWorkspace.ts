@@ -435,6 +435,22 @@ function renderActiveCbtView(): string {
 
       <div class="card pad">
         <div class="h4 mb-3">Question Palette</div>
+        ${(() => {
+          const seenSubj = new Map<string, number>();
+          questions.forEach((it, qIdx) => {
+            const sName = String((it as any).subject_name || '').trim();
+            if (sName && !seenSubj.has(sName)) seenSubj.set(sName, qIdx);
+          });
+          if (seenSubj.size <= 1) return '';
+          return `<div class="flex gap-1 mb-3" style="flex-wrap:wrap" aria-label="Subject section navigation">
+            ${Array.from(seenSubj.entries())
+              .map(
+                ([sName, firstIdx]) =>
+                  `<button type="button" class="btn btn-xs btn-outline" data-palette-idx="${firstIdx}">${escapeHtml(sName)}</button>`
+              )
+              .join('')}
+          </div>`;
+        })()}
         <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:14px">
           ${questions
             .map((item, qIdx) => {
@@ -491,6 +507,19 @@ function renderResultsView(): string {
         res.time_consumed_seconds
       )}</div></div>
     </div>
+
+    ${(() => {
+      const negLoss = res.question_review.reduce((acc, it) => {
+        const pts = Number((it as any).points_awarded ?? (it as any).marks_awarded ?? 0);
+        return acc + (pts < 0 ? Math.abs(pts) : 0);
+      }, 0);
+      const attemptedCnt = res.correct_count + res.incorrect_count;
+      const avgSec = attemptedCnt > 0 ? Math.round(res.time_consumed_seconds / attemptedCnt) : 0;
+      return `<div class="grid g-2 mb-5" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+        <div class="card pad"><div class="tiny">Negative Marking Impact</div><div class="h3" style="color:var(--coral,#dc2626)">-${negLoss.toFixed(1)} marks</div></div>
+        <div class="card pad"><div class="tiny">Avg. Time / Attempted Question</div><div class="h3">${formatDuration(avgSec)}</div></div>
+      </div>`;
+    })()}
 
     <div class="card pad mb-5" style="background:var(--surface-2,#f8fafc);font-size:12.5px;color:var(--text-2)">
       ${escapeHtml(res.analytics_note)}

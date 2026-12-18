@@ -502,8 +502,9 @@ export function renderAcademicContentReviewPanel(): string {
                         <div class="tiny mb-2">
                           A: ${escapeHtml(selMcq.options?.A || '')} · B: ${escapeHtml(selMcq.options?.B || '')}<br/>
                           C: ${escapeHtml(selMcq.options?.C || '')} · D: ${escapeHtml(selMcq.options?.D || '')}<br/>
-                          <b>Key: ${escapeHtml(selMcq.correct_option)}</b> · Lang: ${escapeHtml(selMcq.language || 'MISSING')}
+                          <b>Key: ${escapeHtml(selMcq.correct_option)}</b> · Lang: ${escapeHtml(selMcq.language || 'MISSING')} · Src: ${escapeHtml(selMcq.source_content_id || 'MISSING')}
                         </div>
+                        <div class="tiny mb-2" style="color:var(--text-2)"><b>Explanation:</b> ${escapeHtml(selMcq.explanation || 'MISSING')}</div>
                         ${
                           selMcq.quality_flags?.length
                             ? `<div class="tiny mb-2" style="color:var(--coral)">Flags: ${escapeHtml(selMcq.quality_flags.join(', '))}</div>`
