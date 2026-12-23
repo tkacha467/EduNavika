@@ -502,32 +502,107 @@ class AcademicReviewService:
         self,
         *,
         topic_id: Optional[str] = None,
+        subject_id: Optional[str] = None,
+        chapter_id: Optional[str] = None,
+        difficulty: Optional[str] = None,
+        validation_outcome: Optional[str] = None,
+        batch_id: Optional[str] = None,
         round_slot: Optional[str] = None,
         status_filter: Optional[str] = "DRAFT",
         limit: int = 50,
         offset: int = 0,
     ) -> Dict[str, Any]:
-        from backend.app.domain.enums import QuestionStatus
-        from backend.app.models.assessment_models import MCQQuestion
+        from backend.app.domain.enums import QuestionDifficulty, QuestionStatus
+        from backend.app.models.assessment_models import MCQQuestion, QuestionHistory
+        from backend.app.models.curriculum_models import Chapter, Subject
         from backend.app.services.question_quality_service import QuestionQualityValidator
         from backend.app.services.research_pilot_readiness_service import ResearchPilotReadinessService
 
-        qry = self.db.query(MCQQuestion)
+        qry = (
+            self.db.query(MCQQuestion)
+            .join(Topic, Topic.id == MCQQuestion.topic_id)
+            .join(Chapter, Chapter.id == Topic.chapter_id)
+            .join(Subject, Subject.id == Chapter.subject_id)
+        )
         if topic_id:
             qry = qry.filter(MCQQuestion.topic_id == topic_id)
+        if chapter_id:
+            qry = qry.filter(Chapter.id == chapter_id)
+        if subject_id:
+            qry = qry.filter((Subject.id == subject_id) | (Subject.code == subject_id))
         if round_slot:
             qry = qry.filter(MCQQuestion.generation_version.like(f"%:{round_slot}:%"))
         if status_filter:
             qry = qry.filter(MCQQuestion.status == QuestionStatus(status_filter.upper()))
+        if difficulty:
+            diff_u = difficulty.strip().upper()
+            try:
+                qry = qry.filter(MCQQuestion.difficulty == QuestionDifficulty(diff_u))
+            except ValueError:
+                pass
 
         rows = qry.order_by(MCQQuestion.created_at.asc(), MCQQuestion.id.asc()).all()
-        dist = ResearchPilotReadinessService._answer_distribution(rows)
-        bias = ResearchPilotReadinessService._has_answer_key_bias(rows)
+        outcome_filter = validation_outcome.strip().upper() if validation_outcome else None
+        diff_filter = difficulty.strip().upper() if difficulty else None
+        batch_filter = batch_id.strip() if batch_id else None
 
-        items = []
-        for q in rows[offset : offset + limit]:
+        enriched_rows = []
+        for q in rows:
+            hist = self.db.query(QuestionHistory).filter(QuestionHistory.question_id == q.id).first()
+            meta = dict(hist.generation_metadata or {}) if hist and isinstance(hist.generation_metadata, dict) else {}
+            topic = self.db.query(Topic).filter(Topic.id == q.topic_id).first()
+            ch = self.db.query(Chapter).filter(Chapter.id == topic.chapter_id).first() if topic else None
+            subj = self.db.query(Subject).filter(Subject.id == ch.subject_id).first() if ch else None
+
             corr = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
             diff = q.difficulty.value if hasattr(q.difficulty, "value") else str(q.difficulty)
+            intended_diff = meta.get("intended_difficulty")
+
+            if diff_filter and diff.upper() != diff_filter and (intended_diff or "").upper() != diff_filter:
+                continue
+            if batch_filter and meta.get("generation_batch_id") != batch_filter:
+                continue
+
+            src_text = None
+            if q.source_content_id:
+                lc = self.db.query(LearningContent).filter(LearningContent.id == q.source_content_id).first()
+                src_text = lc.content_text if lc else None
+
+            stored_outcome = meta.get("validation_outcome")
+            if stored_outcome:
+                sci_outcome = stored_outcome
+                sci_warnings = list(meta.get("validation_warnings") or [])
+                sci_errors = list(meta.get("validation_errors") or [])
+                sci_checks = dict(meta.get("validation_checks") or {})
+            else:
+                sci_res = QuestionQualityValidator.validate_scientific_quality(
+                    question_text=q.question_text,
+                    option_a=q.option_a,
+                    option_b=q.option_b,
+                    option_c=q.option_c,
+                    option_d=q.option_d,
+                    correct_option=corr,
+                    explanation=q.explanation or "",
+                    subject_code=subj.code if subj else None,
+                    source_text=src_text,
+                    math_check_expression=meta.get("math_check_expression"),
+                )
+                sci_outcome = sci_res.outcome
+                sci_warnings = list(sci_res.warnings)
+                sci_errors = list(sci_res.errors)
+                sci_checks = dict(sci_res.checks)
+
+            if outcome_filter and sci_outcome.upper() != outcome_filter:
+                continue
+
+            enriched_rows.append((q, topic, ch, subj, corr, diff, meta, sci_outcome, sci_warnings, sci_errors, sci_checks))
+
+        filtered_qs = [r[0] for r in enriched_rows]
+        dist = ResearchPilotReadinessService._answer_distribution(filtered_qs)
+        bias = ResearchPilotReadinessService._has_answer_key_bias(filtered_qs)
+
+        items = []
+        for q, topic, ch, subj, corr, diff, meta, sci_outcome, sci_warnings, sci_errors, sci_checks in enriched_rows[offset : offset + limit]:
             val = QuestionQualityValidator.validate_candidate(
                 self.db,
                 topic_id=q.topic_id,
@@ -549,15 +624,26 @@ class AcademicReviewService:
                 {
                     "id": q.id,
                     "topic_id": q.topic_id,
+                    "topic_title": topic.title if topic else None,
+                    "chapter_id": ch.id if ch else None,
+                    "chapter_title": ch.title if ch else None,
+                    "subject_id": subj.id if subj else None,
+                    "subject_code": subj.code if subj else None,
+                    "subject_name": subj.name if subj else None,
                     "source_content_id": q.source_content_id,
                     "question_text": q.question_text,
                     "options": {"A": q.option_a, "B": q.option_b, "C": q.option_c, "D": q.option_d},
                     "correct_option": corr,
                     "explanation": q.explanation,
                     "difficulty": diff,
+                    "intended_difficulty": meta.get("intended_difficulty"),
                     "status": q.status.value if hasattr(q.status, "value") else str(q.status),
                     "language": q.language,
+                    "generation_model": meta.get("generation_model") or q.generation_model,
                     "generation_version": q.generation_version,
+                    "generation_batch_id": meta.get("generation_batch_id"),
+                    "citation": meta.get("citation"),
+                    "source_fingerprint": meta.get("source_fingerprint"),
                     "round_slot": slot,
                     "formal_assessment_eligible": bool(q.formal_assessment_eligible),
                     "reviewer_id": q.reviewer_id,
@@ -565,15 +651,150 @@ class AcademicReviewService:
                     "content_fingerprint": self.mcq_content_fingerprint(q),
                     "quality_flags": list(val.errors),
                     "is_structurally_valid": val.is_structurally_valid,
-                    "round_eligible_if_approved": bool(val.is_structurally_valid and q.language and str(q.language).strip()),
+                    "validation_outcome": sci_outcome,
+                    "validation_warnings": sci_warnings,
+                    "validation_errors": sci_errors,
+                    "validation_checks": sci_checks,
+                    "review_history": list(meta.get("review_history") or []),
+                    "round_eligible_if_approved": bool(
+                        val.is_structurally_valid
+                        and sci_outcome != "VALIDATION_FAILED"
+                        and q.language
+                        and str(q.language).strip()
+                    ),
                 }
             )
 
         return {
-            "total": len(rows),
+            "total": len(enriched_rows),
             "answer_position_distribution": dist,
             "answer_key_bias_detected": bias,
             "items": items,
+        }
+
+    def revalidate_mcq_question(
+        self,
+        *,
+        question_id: str,
+        reviewer_id: str,
+        question_text: Optional[str] = None,
+        option_a: Optional[str] = None,
+        option_b: Optional[str] = None,
+        option_c: Optional[str] = None,
+        option_d: Optional[str] = None,
+        correct_option: Optional[str] = None,
+        explanation: Optional[str] = None,
+        math_check_expression: Optional[str] = None,
+        notes: str = "",
+    ) -> Dict[str, Any]:
+        """Apply optional corrections, re-run EI-4A validation, keep DRAFT, and append audit history."""
+        import hashlib
+        from backend.app.domain.enums import OptionKey, QuestionStatus
+        from backend.app.models.assessment_models import MCQQuestion, QuestionHistory
+        from backend.app.models.curriculum_models import Chapter, Subject
+        from backend.app.services.question_quality_service import QuestionQualityValidator
+
+        q = self.db.query(MCQQuestion).filter(MCQQuestion.id == question_id).first()
+        if not q:
+            raise ValueError(f"MCQQuestion '{question_id}' not found.")
+
+        if question_text is not None:
+            q.question_text = question_text.strip()
+        if option_a is not None:
+            q.option_a = option_a.strip()
+        if option_b is not None:
+            q.option_b = option_b.strip()
+        if option_c is not None:
+            q.option_c = option_c.strip()
+        if option_d is not None:
+            q.option_d = option_d.strip()
+        if correct_option is not None:
+            ck = correct_option.strip().upper()
+            if ck not in ("A", "B", "C", "D"):
+                raise ValueError(f"Invalid correct_option '{correct_option}'.")
+            q.correct_option = OptionKey[ck]
+        if explanation is not None:
+            q.explanation = explanation.strip()
+
+        # Any correction resets status to DRAFT and removes formal eligibility until human re-approval
+        q.status = QuestionStatus.DRAFT
+        q.formal_assessment_eligible = False
+
+        topic = self.db.query(Topic).filter(Topic.id == q.topic_id).first()
+        ch = self.db.query(Chapter).filter(Chapter.id == topic.chapter_id).first() if topic else None
+        subj = self.db.query(Subject).filter(Subject.id == ch.subject_id).first() if ch else None
+        src_text = None
+        if q.source_content_id:
+            lc = self.db.query(LearningContent).filter(LearningContent.id == q.source_content_id).first()
+            src_text = lc.content_text if lc else None
+
+        hist = self.db.query(QuestionHistory).filter(QuestionHistory.question_id == q.id).first()
+        meta = dict(hist.generation_metadata or {}) if hist and isinstance(hist.generation_metadata, dict) else {}
+        math_expr = math_check_expression if math_check_expression is not None else meta.get("math_check_expression")
+
+        corr = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
+        sci_res = QuestionQualityValidator.validate_scientific_quality(
+            question_text=q.question_text,
+            option_a=q.option_a,
+            option_b=q.option_b,
+            option_c=q.option_c,
+            option_d=q.option_d,
+            correct_option=corr,
+            explanation=q.explanation or "",
+            subject_code=subj.code if subj else None,
+            source_text=src_text,
+            math_check_expression=math_expr,
+        )
+
+        now_iso = datetime.now(timezone.utc).isoformat()
+        review_hist = list(meta.get("review_history") or [])
+        review_hist.append(
+            {
+                "action": "REVALIDATED",
+                "reviewer_id": reviewer_id,
+                "timestamp": now_iso,
+                "validation_outcome": sci_res.outcome,
+                "notes": notes,
+            }
+        )
+        meta.update(
+            {
+                "math_check_expression": math_expr,
+                "validation_outcome": sci_res.outcome,
+                "validation_warnings": list(sci_res.warnings),
+                "validation_errors": list(sci_res.errors),
+                "validation_checks": dict(sci_res.checks),
+                "review_history": review_hist,
+            }
+        )
+        norm_text = " ".join((q.question_text or "").strip().lower().split())
+        if hist:
+            hist.normalized_question_text = norm_text
+            hist.text_hash = hashlib.sha256(norm_text.encode("utf-8")).hexdigest()
+            hist.generation_metadata = meta
+        else:
+            self.db.add(
+                QuestionHistory(
+                    id=str(uuid.uuid4()),
+                    question_id=q.id,
+                    normalized_question_text=norm_text,
+                    text_hash=hashlib.sha256(norm_text.encode("utf-8")).hexdigest(),
+                    generation_metadata=meta,
+                )
+            )
+
+        self.db.commit()
+        self.db.refresh(q)
+        return {
+            "id": q.id,
+            "status": q.status.value if hasattr(q.status, "value") else str(q.status),
+            "formal_assessment_eligible": False,
+            "content_fingerprint": self.mcq_content_fingerprint(q),
+            "validation_outcome": sci_res.outcome,
+            "validation_warnings": list(sci_res.warnings),
+            "validation_errors": list(sci_res.errors),
+            "validation_checks": dict(sci_res.checks),
+            "review_history": review_hist,
         }
 
     def submit_mcq_review_decision(
@@ -587,7 +808,8 @@ class AcademicReviewService:
         notes: str = "",
     ) -> Dict[str, Any]:
         from backend.app.domain.enums import QuestionStatus
-        from backend.app.models.assessment_models import MCQQuestion
+        from backend.app.models.assessment_models import MCQQuestion, QuestionHistory
+        from backend.app.models.curriculum_models import Chapter, Subject
         from backend.app.services.question_quality_service import QuestionQualityValidator
 
         dec_upper = decision.strip().upper()
@@ -604,6 +826,10 @@ class AcademicReviewService:
                 f"Content fingerprint mismatch (expected {expected_content_fingerprint}, actual {actual_fp}). "
                 "Reload the item before submitting a review decision."
             )
+
+        hist = self.db.query(QuestionHistory).filter(QuestionHistory.question_id == q.id).first()
+        meta = dict(hist.generation_metadata or {}) if hist and isinstance(hist.generation_metadata, dict) else {}
+        prev_status = q.status.value if hasattr(q.status, "value") else str(q.status)
 
         if dec_upper == "APPROVE":
             corr = q.correct_option.value if hasattr(q.correct_option, "value") else str(q.correct_option)
@@ -622,6 +848,30 @@ class AcademicReviewService:
                 generation_version=q.generation_version,
                 exclude_question_id=q.id,
             )
+            topic = self.db.query(Topic).filter(Topic.id == q.topic_id).first()
+            ch = self.db.query(Chapter).filter(Chapter.id == topic.chapter_id).first() if topic else None
+            subj = self.db.query(Subject).filter(Subject.id == ch.subject_id).first() if ch else None
+            src_text = None
+            if q.source_content_id:
+                lc = self.db.query(LearningContent).filter(LearningContent.id == q.source_content_id).first()
+                src_text = lc.content_text if lc else None
+
+            sci_res = QuestionQualityValidator.validate_scientific_quality(
+                question_text=q.question_text,
+                option_a=q.option_a,
+                option_b=q.option_b,
+                option_c=q.option_c,
+                option_d=q.option_d,
+                correct_option=corr,
+                explanation=q.explanation or "",
+                subject_code=subj.code if subj else None,
+                source_text=src_text,
+                math_check_expression=meta.get("math_check_expression"),
+            )
+            if sci_res.outcome == "VALIDATION_FAILED":
+                raise ValueError(
+                    f"Cannot approve VALIDATION_FAILED question without correction and revalidation: {sci_res.errors}"
+                )
             if formal_assessment_eligible and (not val.is_structurally_valid or not (q.language and q.language.strip())):
                 raise ValueError(f"Item fails formal research eligibility checks: {val.errors}")
             q.status = QuestionStatus.APPROVED
@@ -633,18 +883,50 @@ class AcademicReviewService:
             q.status = QuestionStatus.DRAFT
             q.formal_assessment_eligible = False
 
+        now_dt = datetime.now(timezone.utc)
         q.reviewer_id = reviewer_id
-        q.reviewed_at = datetime.now(timezone.utc)
+        q.reviewed_at = now_dt
+
+        new_status = q.status.value if hasattr(q.status, "value") else str(q.status)
+        review_hist = list(meta.get("review_history") or [])
+        review_hist.append(
+            {
+                "action": dec_upper,
+                "previous_status": prev_status,
+                "new_status": new_status,
+                "reviewer_id": reviewer_id,
+                "timestamp": now_dt.isoformat(),
+                "content_fingerprint": actual_fp,
+                "formal_assessment_eligible": bool(q.formal_assessment_eligible),
+                "notes": notes,
+            }
+        )
+        meta["review_history"] = review_hist
+        if hist:
+            hist.generation_metadata = meta
+        else:
+            norm_text = " ".join((q.question_text or "").strip().lower().split())
+            self.db.add(
+                QuestionHistory(
+                    id=str(uuid.uuid4()),
+                    question_id=q.id,
+                    normalized_question_text=norm_text,
+                    text_hash=hashlib.sha256(norm_text.encode("utf-8")).hexdigest(),
+                    generation_metadata=meta,
+                )
+            )
+
         self.db.commit()
         self.db.refresh(q)
         return {
             "id": q.id,
-            "status": q.status.value if hasattr(q.status, "value") else str(q.status),
+            "status": new_status,
             "formal_assessment_eligible": bool(q.formal_assessment_eligible),
             "reviewer_id": q.reviewer_id,
             "reviewed_at": q.reviewed_at.isoformat() if q.reviewed_at else None,
             "content_fingerprint": actual_fp,
             "notes": notes,
+            "review_history": review_hist,
         }
 
     @staticmethod

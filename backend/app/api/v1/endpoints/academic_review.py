@@ -149,9 +149,14 @@ class MCQReviewDecisionRequest(BaseModel):
     notes: str = Field(default="", max_length=2000)
 
 
-@router.get("/mcq-queue", summary="List MCQ candidates with round-eligibility and answer-distribution checks")
+@router.get("/mcq-queue", summary="List MCQ candidates with EI-4A/EI-4B validation evidence and filters")
 def list_mcq_review_queue(
     topic_id: Optional[str] = Query(None),
+    subject_id: Optional[str] = Query(None),
+    chapter_id: Optional[str] = Query(None),
+    difficulty: Optional[str] = Query(None),
+    validation_outcome: Optional[str] = Query(None),
+    batch_id: Optional[str] = Query(None),
     round_slot: Optional[str] = Query(None),
     status_filter: Optional[str] = Query("DRAFT", alias="status"),
     limit: int = Query(50, ge=1, le=200),
@@ -161,11 +166,153 @@ def list_mcq_review_queue(
 ):
     return AcademicReviewService(db).list_mcq_review_queue(
         topic_id=topic_id,
+        subject_id=subject_id,
+        chapter_id=chapter_id,
+        difficulty=difficulty,
+        validation_outcome=validation_outcome,
+        batch_id=batch_id,
         round_slot=round_slot,
         status_filter=status_filter,
         limit=limit,
         offset=offset,
     )
+
+
+class MCQRevalidateRequest(BaseModel):
+    question_text: Optional[str] = Field(default=None)
+    option_a: Optional[str] = Field(default=None)
+    option_b: Optional[str] = Field(default=None)
+    option_c: Optional[str] = Field(default=None)
+    option_d: Optional[str] = Field(default=None)
+    correct_option: Optional[str] = Field(default=None)
+    explanation: Optional[str] = Field(default=None)
+    math_check_expression: Optional[str] = Field(default=None)
+    notes: str = Field(default="", max_length=2000)
+
+
+@router.post("/mcq/{question_id}/revalidate", summary="Apply corrections and re-run EI-4A scientific validation")
+def revalidate_mcq_question(
+    question_id: str,
+    payload: MCQRevalidateRequest,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    try:
+        return AcademicReviewService(db).revalidate_mcq_question(
+            question_id=question_id,
+            reviewer_id=current_user.id,
+            question_text=payload.question_text,
+            option_a=payload.option_a,
+            option_b=payload.option_b,
+            option_c=payload.option_c,
+            option_d=payload.option_d,
+            correct_option=payload.correct_option,
+            explanation=payload.explanation,
+            math_check_expression=payload.math_check_expression,
+            notes=payload.notes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+class BatchDraftCreateRequest(BaseModel):
+    standard_grade: int = Field(..., ge=1, le=12)
+    subject_code: str = Field(..., min_length=2, max_length=32)
+    chapter_id: str = Field(..., min_length=1)
+    topic_id: str = Field(..., min_length=1)
+    intended_difficulty: str = Field(default="DEVELOPING")
+    question_count: int = Field(default=3, ge=1, le=25)
+    language: str = Field(default="en", max_length=10)
+    edition: Optional[str] = Field(default=None)
+    idempotency_key: Optional[str] = Field(default=None, max_length=128)
+    max_retries: int = Field(default=1, ge=0, le=2)
+
+
+@router.post("/mcq/batches", summary="Create a controlled, idempotent DRAFT MCQ generation batch")
+def create_mcq_draft_batch(
+    payload: BatchDraftCreateRequest,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.batch_drafting_service import BatchDraftRequest, BatchDraftingService
+
+    try:
+        rec, replayed = BatchDraftingService(db).create_batch(
+            BatchDraftRequest(
+                standard_grade=payload.standard_grade,
+                subject_code=payload.subject_code,
+                chapter_id=payload.chapter_id,
+                topic_id=payload.topic_id,
+                intended_difficulty=payload.intended_difficulty,
+                question_count=payload.question_count,
+                language=payload.language,
+                edition=payload.edition,
+                idempotency_key=payload.idempotency_key,
+                max_retries=payload.max_retries,
+            ),
+            created_by=current_user.id,
+        )
+        out = rec.to_dict()
+        out["idempotent_replay"] = replayed
+        return out
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/mcq/batches", summary="List durable DRAFT MCQ generation batches")
+def list_mcq_draft_batches(
+    batch_status: Optional[str] = Query(None, alias="status"),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.batch_drafting_service import BatchDraftingService
+
+    return {"items": BatchDraftingService(db).list_batches(limit=limit, status=batch_status)}
+
+
+@router.get("/mcq/batches/{batch_id}", summary="Inspect status and progress of a durable DRAFT MCQ generation batch")
+def get_mcq_draft_batch(
+    batch_id: str,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.batch_drafting_service import BatchDraftingService
+
+    rec = BatchDraftingService(db).get_batch(batch_id)
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Batch '{batch_id}' not found.")
+    return rec
+
+
+@router.post("/mcq/batches/{batch_id}/authorize", summary="Explicitly authorize a batch for future execution")
+def authorize_mcq_draft_batch(
+    batch_id: str,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.batch_drafting_service import BatchDraftingService
+
+    try:
+        return BatchDraftingService(db).authorize_batch_execution(batch_id, authorized_by=current_user.id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/mcq/batches/{batch_id}/cancel", summary="Cancel a queued or running durable DRAFT MCQ generation batch")
+def cancel_mcq_draft_batch(
+    batch_id: str,
+    current_user: User = Depends(get_current_academic_reviewer),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.batch_drafting_service import BatchDraftingService
+
+    try:
+        return BatchDraftingService(db).cancel_batch(batch_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.post("/mcq/{question_id}/decision", summary="Version-bound academic review decision on MCQ candidate")

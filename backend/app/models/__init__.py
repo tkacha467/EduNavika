@@ -37,6 +37,8 @@ from backend.app.models.assessment_models import (
     Attempt,
     Answer,
     AttemptStatus,
+    MCQDraftBatch,
+    MCQDraftBatchSlot,
 )
 from backend.app.models.adaptive_models import (
     LearningEvent,
@@ -115,6 +117,8 @@ __all__ = [
     "Attempt",
     "Answer",
     "AttemptStatus",
+    "MCQDraftBatch",
+    "MCQDraftBatchSlot",
     "LearningEvent",
     "EventType",
     "TopicPerformance",

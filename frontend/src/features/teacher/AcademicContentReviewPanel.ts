@@ -117,21 +117,37 @@ export async function loadAcademicReviewQueue(force = false): Promise<void> {
       // Non-fatal if PYQ queue unavailable
     }
     try {
+      const mcqParams: string[] = ['limit=50'];
+      const mcqSubj = String((academicReviewState as any).mcqSubjectFilter || '').trim();
+      const mcqChap = String((academicReviewState as any).mcqChapterFilter || '').trim();
+      const mcqDiff = String((academicReviewState as any).mcqDifficultyFilter || '').trim();
+      const mcqOutcome = String((academicReviewState as any).mcqOutcomeFilter || '').trim();
+      if (mcqSubj) mcqParams.push(`subject_id=${encodeURIComponent(mcqSubj)}`);
+      if (mcqChap) mcqParams.push(`chapter_id=${encodeURIComponent(mcqChap)}`);
+      if (mcqDiff) mcqParams.push(`difficulty=${encodeURIComponent(mcqDiff)}`);
+      if (mcqOutcome) mcqParams.push(`validation_outcome=${encodeURIComponent(mcqOutcome)}`);
+
       const mcqRes = await request<{
         total: number;
         answer_position_distribution: Record<string, number>;
         answer_key_bias_detected: boolean;
         items: any[];
-      }>('/academic-review/mcq-queue?limit=25');
+      }>(`/academic-review/mcq-queue?${mcqParams.join('&')}`);
       (academicReviewState as any).mcqItems = mcqRes.items || [];
       (academicReviewState as any).mcqDist = mcqRes.answer_position_distribution || {};
       (academicReviewState as any).mcqBias = Boolean(mcqRes.answer_key_bias_detected);
       const mcqItems = (academicReviewState as any).mcqItems as any[];
-      if (mcqItems.length > 0 && !(academicReviewState as any).selectedMcqId) {
+      if (mcqItems.length > 0 && !mcqItems.some((x) => x.id === (academicReviewState as any).selectedMcqId)) {
         (academicReviewState as any).selectedMcqId = mcqItems[0].id;
       }
     } catch {
       // Non-fatal if MCQ queue unavailable
+    }
+    try {
+      const batchRes = await request<{ items: any[] }>('/academic-review/mcq/batches?limit=20');
+      (academicReviewState as any).mcqBatches = batchRes.items || [];
+    } catch {
+      // Non-fatal if batch queue unavailable
     }
     acLoadedOnce = true;
   } catch (err: any) {
@@ -456,6 +472,57 @@ export function renderAcademicContentReviewPanel(): string {
                 }
               </div>`
         }
+      </div>
+      <div class="card pad mt-4" style="border:1px solid var(--border-2)" id="mcqBatchSection">
+        <div class="flex-b mb-3" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <h4 class="h4" style="margin:0">Durable MCQ Generation Batches (EI-4C)</h4>
+            <div class="tiny" style="color:var(--text-3)">Live LLM execution is disabled by default; batches are queued safely with idempotency and cancellation support</div>
+          </div>
+          <span class="badge grey">${(((academicReviewState as any).mcqBatches as any[]) || []).length} batches</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">
+          <input id="batchGradeInput" type="number" class="inp" value="11" min="1" max="12" placeholder="Grade" />
+          <input id="batchSubjectInput" class="inp" value="PHY11" placeholder="Subject code" />
+          <input id="batchChapterInput" class="inp" placeholder="Chapter ID" />
+          <input id="batchTopicInput" class="inp" placeholder="Topic ID" />
+          <select id="batchDifficultyInput" class="inp">
+            <option value="FOUNDATION">Foundation</option>
+            <option value="DEVELOPING" selected>Developing</option>
+            <option value="PROFICIENT">Proficient</option>
+            <option value="ADVANCED">Advanced</option>
+          </select>
+          <input id="batchCountInput" type="number" class="inp" value="3" min="1" max="25" placeholder="Count" />
+          <input id="batchIdemInput" class="inp" placeholder="Idempotency key (optional)" />
+          <button type="button" class="btn btn-sm btn-primary" id="btnCreateMcqBatch">Queue Batch</button>
+        </div>
+        ${(() => {
+          const batches = (((academicReviewState as any).mcqBatches as any[]) || []);
+          if (batches.length === 0) {
+            return `<div class="tiny" style="color:var(--text-3)">No durable MCQ generation batches queued yet.</div>`;
+          }
+          return `<div style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto">
+            ${batches
+              .map((b) => {
+                const st = String(b.status || 'QUEUED');
+                const cls = st === 'COMPLETED' ? 'green' : st === 'RUNNING' ? 'indigo' : st === 'CANCELLED' || st === 'FAILED' ? 'coral' : 'amber';
+                const canCancel = st === 'QUEUED' || st === 'RUNNING';
+                const canAuth = canCancel && !b.execution_authorized;
+                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--border-2);border-radius:8px;font-size:12px">
+                  <div>
+                    <b>${escapeHtml(String(b.batch_id || ''))}</b> · ${escapeHtml(String(b.config?.subject_code || ''))} · ${escapeHtml(String(b.config?.intended_difficulty || ''))}
+                    <span class="badge ${cls}" style="font-size:10px;margin-left:4px">${escapeHtml(st)}</span>
+                    <span class="tiny muted" style="margin-left:6px">Persisted ${b.progress?.persisted_count ?? 0}/${b.progress?.requested_count ?? 0} (Pass ${b.progress?.validation_passed_count ?? 0} · Rev ${b.progress?.needs_review_count ?? 0} · Fail ${b.progress?.validation_failed_count ?? 0})</span>
+                  </div>
+                  <div style="display:flex;gap:6px">
+                    ${canAuth ? `<button type="button" class="btn btn-xs btn-outline" data-batch-authorize="${escapeHtml(String(b.batch_id))}">Authorize</button>` : ''}
+                    ${canCancel ? `<button type="button" class="btn btn-xs btn-outline" data-batch-cancel="${escapeHtml(String(b.batch_id))}">Cancel</button>` : ''}
+                  </div>
+                </div>`;
+              })
+              .join('')}
+          </div>`;
+        })()}
       </div>`;
     })()}
 
@@ -463,30 +530,82 @@ export function renderAcademicContentReviewPanel(): string {
       const mcqItems = ((academicReviewState as any).mcqItems as any[]) || [];
       const mcqDist = ((academicReviewState as any).mcqDist as Record<string, number>) || {};
       const mcqBias = Boolean((academicReviewState as any).mcqBias);
+      const mcqSubjFilter = String((academicReviewState as any).mcqSubjectFilter || '');
+      const mcqChapFilter = String((academicReviewState as any).mcqChapterFilter || '');
+      const mcqDiffFilter = String((academicReviewState as any).mcqDifficultyFilter || '');
+      const mcqOutcomeFilter = String((academicReviewState as any).mcqOutcomeFilter || '');
+      const mcqSubjects = Array.from(
+        new Map(
+          mcqItems
+            .filter((x) => x.subject_code || x.subject_id)
+            .map((x) => [String(x.subject_code || x.subject_id), String(x.subject_name || x.subject_code || x.subject_id)])
+        ).entries()
+      );
+      const mcqChapters = Array.from(
+        new Map(
+          mcqItems
+            .filter((x) => x.chapter_id)
+            .map((x) => [String(x.chapter_id), String(x.chapter_title || x.chapter_id)])
+        ).entries()
+      );
       const selMcq = mcqItems.find((x) => x.id === (academicReviewState as any).selectedMcqId) || mcqItems[0];
+      const outcomeBadge = (oc: string) =>
+        oc === 'VALIDATION_PASSED' ? 'green' : oc === 'NEEDS_EXPERT_REVIEW' ? 'amber' : oc === 'VALIDATION_FAILED' ? 'coral' : 'grey';
+      const isValidationFailed = selMcq?.validation_outcome === 'VALIDATION_FAILED';
       return `
-      <div class="card pad mt-4" style="border:1px solid var(--border-2)">
+      <div class="card pad mt-4" style="border:1px solid var(--border-2)" id="mcqQaSection">
         <div class="flex-b mb-3" style="flex-wrap:wrap;gap:8px">
           <div>
-            <h4 class="h4" style="margin:0">Research MCQ Candidates (Five-Round Readiness)</h4>
-            <div class="tiny" style="color:var(--text-3)">Version-bound human review for longitudinal round eligibility (no auto-approval)</div>
+            <h4 class="h4" style="margin:0">Research MCQ Candidates (EI-4B QA Gate)</h4>
+            <div class="tiny" style="color:var(--text-3)">Version-bound human review with scientific validation evidence (VALIDATION_FAILED items cannot be approved)</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <span class="badge grey">${mcqItems.length} shown</span>
             <span class="badge ${mcqBias ? 'coral' : 'teal'}">Dist A:${mcqDist.A ?? 0} B:${mcqDist.B ?? 0} C:${mcqDist.C ?? 0} D:${mcqDist.D ?? 0}</span>
           </div>
         </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <select id="mcqSubjectFilter" class="inp" style="max-width:170px">
+            <option value="">All Subjects</option>
+            ${mcqSubjects
+              .map(([val, label]) => `<option value="${escapeHtml(val)}" ${mcqSubjFilter === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
+              .join('')}
+          </select>
+          <select id="mcqChapterFilter" class="inp" style="max-width:200px">
+            <option value="">All Chapters</option>
+            ${mcqChapters
+              .map(([val, label]) => `<option value="${escapeHtml(val)}" ${mcqChapFilter === val ? 'selected' : ''}>${escapeHtml(label)}</option>`)
+              .join('')}
+          </select>
+          <select id="mcqDifficultyFilter" class="inp" style="max-width:170px">
+            <option value="">All Difficulties</option>
+            <option value="FOUNDATION" ${mcqDiffFilter === 'FOUNDATION' ? 'selected' : ''}>Foundation</option>
+            <option value="DEVELOPING" ${mcqDiffFilter === 'DEVELOPING' ? 'selected' : ''}>Developing</option>
+            <option value="PROFICIENT" ${mcqDiffFilter === 'PROFICIENT' ? 'selected' : ''}>Proficient</option>
+            <option value="ADVANCED" ${mcqDiffFilter === 'ADVANCED' ? 'selected' : ''}>Advanced</option>
+            <option value="EASY" ${mcqDiffFilter === 'EASY' ? 'selected' : ''}>Easy</option>
+            <option value="MEDIUM" ${mcqDiffFilter === 'MEDIUM' ? 'selected' : ''}>Medium</option>
+            <option value="HARD" ${mcqDiffFilter === 'HARD' ? 'selected' : ''}>Hard</option>
+          </select>
+          <select id="mcqOutcomeFilter" class="inp" style="max-width:210px">
+            <option value="">All Validation Outcomes</option>
+            <option value="VALIDATION_PASSED" ${mcqOutcomeFilter === 'VALIDATION_PASSED' ? 'selected' : ''}>VALIDATION_PASSED</option>
+            <option value="NEEDS_EXPERT_REVIEW" ${mcqOutcomeFilter === 'NEEDS_EXPERT_REVIEW' ? 'selected' : ''}>NEEDS_EXPERT_REVIEW</option>
+            <option value="VALIDATION_FAILED" ${mcqOutcomeFilter === 'VALIDATION_FAILED' ? 'selected' : ''}>VALIDATION_FAILED</option>
+          </select>
+        </div>
         ${
           mcqItems.length === 0
-            ? `<div class="tiny" style="color:var(--text-3)">No pending DRAFT MCQ candidates.</div>`
+            ? `<div class="tiny" style="color:var(--text-3)">No pending DRAFT MCQ candidates matching filters.</div>`
             : `<div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,2fr);gap:12px">
-                <div style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto">
+                <div style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto">
                   ${mcqItems
                     .map(
                       (m) => `
                     <button type="button" class="btn btn-sm ${selMcq?.id === m.id ? 'btn-primary' : 'btn-outline'}"
-                      style="justify-content:flex-start;text-align:left" data-mcq-select="${escapeHtml(m.id)}">
-                      <span>${escapeHtml(m.round_slot || 'UNSLOT')} · ${escapeHtml(String(m.question_text || '').slice(0, 48))}…</span>
+                      style="justify-content:space-between;text-align:left;gap:6px" data-mcq-select="${escapeHtml(m.id)}">
+                      <span>${escapeHtml(m.intended_difficulty || m.difficulty || m.round_slot || 'DRAFT')} · ${escapeHtml(String(m.question_text || '').slice(0, 42))}…</span>
+                      <span class="badge ${outcomeBadge(String(m.validation_outcome || ''))}" style="font-size:9px">${escapeHtml(String(m.validation_outcome || 'UNCHECKED'))}</span>
                     </button>`
                     )
                     .join('')}
@@ -494,33 +613,140 @@ export function renderAcademicContentReviewPanel(): string {
                 ${
                   selMcq
                     ? `<div>
-                        <div class="flex-b mb-1">
-                          <span class="badge indigo">${escapeHtml(selMcq.round_slot || 'GENERAL')}</span>
+                        <div class="flex-b mb-1" style="flex-wrap:wrap;gap:6px">
+                          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                            <span class="badge indigo">${escapeHtml(selMcq.intended_difficulty || selMcq.difficulty || selMcq.round_slot || 'GENERAL')}</span>
+                            <span class="badge ${outcomeBadge(String(selMcq.validation_outcome || ''))}" data-testid="mcq-validation-outcome">${escapeHtml(String(selMcq.validation_outcome || 'UNCHECKED'))}</span>
+                            ${selMcq.generation_batch_id ? `<span class="badge grey">Batch: ${escapeHtml(selMcq.generation_batch_id)}</span>` : ''}
+                          </div>
                           <span class="tiny muted">FP: ${escapeHtml(selMcq.content_fingerprint)}</span>
                         </div>
                         <p class="small mb-2"><b>${escapeHtml(selMcq.question_text)}</b></p>
                         <div class="tiny mb-2">
                           A: ${escapeHtml(selMcq.options?.A || '')} · B: ${escapeHtml(selMcq.options?.B || '')}<br/>
                           C: ${escapeHtml(selMcq.options?.C || '')} · D: ${escapeHtml(selMcq.options?.D || '')}<br/>
-                          <b>Key: ${escapeHtml(selMcq.correct_option)}</b> · Lang: ${escapeHtml(selMcq.language || 'MISSING')} · Src: ${escapeHtml(selMcq.source_content_id || 'MISSING')}
+                          <b>Key: ${escapeHtml(selMcq.correct_option)}</b> · Lang: ${escapeHtml(selMcq.language || 'MISSING')} · Model: ${escapeHtml(selMcq.generation_model || 'manual')}
                         </div>
                         <div class="tiny mb-2" style="color:var(--text-2)"><b>Explanation:</b> ${escapeHtml(selMcq.explanation || 'MISSING')}</div>
+                        <div class="tiny mb-2" style="color:var(--text-3)">
+                          <b>Source Citation:</b> ${escapeHtml(selMcq.citation?.textbook_title || selMcq.source_content_id || 'MISSING')}
+                          ${selMcq.citation?.pdf_page_number != null ? ` · PDF p.${escapeHtml(String(selMcq.citation.pdf_page_number))}` : ''}
+                          ${selMcq.source_fingerprint ? ` · SrcFP: ${escapeHtml(String(selMcq.source_fingerprint))}` : ''}
+                        </div>
+                        ${
+                          selMcq.validation_errors?.length
+                            ? `<div class="tiny mb-2" style="color:var(--coral)"><b>Validation Errors (blocks approval):</b> ${escapeHtml(selMcq.validation_errors.join(', '))}</div>`
+                            : ''
+                        }
+                        ${
+                          selMcq.validation_warnings?.length
+                            ? `<div class="tiny mb-2" style="color:#b45309"><b>Expert Review Warnings:</b> ${escapeHtml(selMcq.validation_warnings.join(', '))}</div>`
+                            : ''
+                        }
                         ${
                           selMcq.quality_flags?.length
-                            ? `<div class="tiny mb-2" style="color:var(--coral)">Flags: ${escapeHtml(selMcq.quality_flags.join(', '))}</div>`
-                            : `<div class="tiny mb-2" style="color:var(--green)">Structural quality checks passed (awaiting human judgment)</div>`
+                            ? `<div class="tiny mb-2" style="color:var(--coral)">Structural Flags: ${escapeHtml(selMcq.quality_flags.join(', '))}</div>`
+                            : ''
                         }
+                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-2)">
+                          <div class="tiny" style="font-weight:700;margin-bottom:6px">Inline Correction &amp; Revalidation (resets to DRAFT)</div>
+                          <textarea id="mcqEditStem" class="inp mb-2" rows="2" style="width:100%" placeholder="Question stem">${escapeHtml(selMcq.question_text || '')}</textarea>
+                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+                            <input id="mcqEditOptA" class="inp" value="${escapeHtml(selMcq.options?.A || '')}" placeholder="Option A" />
+                            <input id="mcqEditOptB" class="inp" value="${escapeHtml(selMcq.options?.B || '')}" placeholder="Option B" />
+                            <input id="mcqEditOptC" class="inp" value="${escapeHtml(selMcq.options?.C || '')}" placeholder="Option C" />
+                            <input id="mcqEditOptD" class="inp" value="${escapeHtml(selMcq.options?.D || '')}" placeholder="Option D" />
+                          </div>
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                            <select id="mcqEditCorrect" class="inp" style="max-width:120px">
+                              <option value="A" ${selMcq.correct_option === 'A' ? 'selected' : ''}>Key: A</option>
+                              <option value="B" ${selMcq.correct_option === 'B' ? 'selected' : ''}>Key: B</option>
+                              <option value="C" ${selMcq.correct_option === 'C' ? 'selected' : ''}>Key: C</option>
+                              <option value="D" ${selMcq.correct_option === 'D' ? 'selected' : ''}>Key: D</option>
+                            </select>
+                            <input id="mcqEditMath" class="inp" style="flex:1;min-width:180px" value="${escapeHtml(selMcq.math_check_expression || '')}" placeholder="Optional SymPy check (e.g. 0 + 9*2 == 18)" />
+                          </div>
+                          <textarea id="mcqEditExpl" class="inp mb-2" rows="2" style="width:100%" placeholder="Explanation">${escapeHtml(selMcq.explanation || '')}</textarea>
+                          <input id="mcqEditNotes" class="inp mb-2" style="width:100%" placeholder="Review / correction notes (recorded in audit history)" />
+                        </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap">
-                          <button type="button" class="btn btn-sm btn-primary" data-mcq-decision="APPROVE" data-mcq-formal="true">Approve (Formal Research)</button>
-                          <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="APPROVE" data-mcq-formal="false">Approve (Practice Only)</button>
+                          <button type="button" class="btn btn-sm btn-primary" data-mcq-decision="APPROVE" data-mcq-formal="true" ${isValidationFailed ? 'disabled title="Blocked: fix and revalidate before approval"' : ''}>Approve (Formal Research)</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="APPROVE" data-mcq-formal="false" ${isValidationFailed ? 'disabled title="Blocked: fix and revalidate before approval"' : ''}>Approve (Practice Only)</button>
+                          <button type="button" class="btn btn-sm btn-outline" data-mcq-revalidate="true">Save &amp; Revalidate</button>
                           <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="REQUEST_CORRECTION">Request Correction</button>
                           <button type="button" class="btn btn-sm btn-outline" data-mcq-decision="REJECT">Reject</button>
                         </div>
+                        ${
+                          selMcq.review_history?.length
+                            ? `<div class="tiny mt-3" style="border-top:1px solid var(--border-2);padding-top:8px">
+                                <b>Audit History (${selMcq.review_history.length}):</b>
+                                <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;max-height:110px;overflow-y:auto">
+                                  ${selMcq.review_history
+                                    .map(
+                                      (h: any) =>
+                                        `<div>• <b>${escapeHtml(String(h.action || ''))}</b> (${escapeHtml(String(h.validation_outcome || h.new_status || ''))}) — ${escapeHtml(String(h.notes || ''))} <span class="muted">${escapeHtml(String(h.timestamp || ''))}</span></div>`
+                                    )
+                                    .join('')}
+                                </div>
+                              </div>`
+                            : ''
+                        }
                       </div>`
                     : ''
                 }
               </div>`
         }
+      </div>
+      <div class="card pad mt-4" style="border:1px solid var(--border-2)" id="mcqBatchSection">
+        <div class="flex-b mb-3" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <h4 class="h4" style="margin:0">Durable MCQ Generation Batches (EI-4C)</h4>
+            <div class="tiny" style="color:var(--text-3)">Live LLM execution is disabled by default; batches are queued safely with idempotency and cancellation support</div>
+          </div>
+          <span class="badge grey">${(((academicReviewState as any).mcqBatches as any[]) || []).length} batches</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">
+          <input id="batchGradeInput" type="number" class="inp" value="11" min="1" max="12" placeholder="Grade" />
+          <input id="batchSubjectInput" class="inp" value="PHY11" placeholder="Subject code" />
+          <input id="batchChapterInput" class="inp" placeholder="Chapter ID" />
+          <input id="batchTopicInput" class="inp" placeholder="Topic ID" />
+          <select id="batchDifficultyInput" class="inp">
+            <option value="FOUNDATION">Foundation</option>
+            <option value="DEVELOPING" selected>Developing</option>
+            <option value="PROFICIENT">Proficient</option>
+            <option value="ADVANCED">Advanced</option>
+          </select>
+          <input id="batchCountInput" type="number" class="inp" value="3" min="1" max="25" placeholder="Count" />
+          <input id="batchIdemInput" class="inp" placeholder="Idempotency key (optional)" />
+          <button type="button" class="btn btn-sm btn-primary" id="btnCreateMcqBatch">Queue Batch</button>
+        </div>
+        ${(() => {
+          const batches = (((academicReviewState as any).mcqBatches as any[]) || []);
+          if (batches.length === 0) {
+            return `<div class="tiny" style="color:var(--text-3)">No durable MCQ generation batches queued yet.</div>`;
+          }
+          return `<div style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto">
+            ${batches
+              .map((b) => {
+                const st = String(b.status || 'QUEUED');
+                const cls = st === 'COMPLETED' ? 'green' : st === 'RUNNING' ? 'indigo' : st === 'CANCELLED' || st === 'FAILED' ? 'coral' : 'amber';
+                const canCancel = st === 'QUEUED' || st === 'RUNNING';
+                const canAuth = canCancel && !b.execution_authorized;
+                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--border-2);border-radius:8px;font-size:12px">
+                  <div>
+                    <b>${escapeHtml(String(b.batch_id || ''))}</b> · ${escapeHtml(String(b.config?.subject_code || ''))} · ${escapeHtml(String(b.config?.intended_difficulty || ''))}
+                    <span class="badge ${cls}" style="font-size:10px;margin-left:4px">${escapeHtml(st)}</span>
+                    <span class="tiny muted" style="margin-left:6px">Persisted ${b.progress?.persisted_count ?? 0}/${b.progress?.requested_count ?? 0} (Pass ${b.progress?.validation_passed_count ?? 0} · Rev ${b.progress?.needs_review_count ?? 0} · Fail ${b.progress?.validation_failed_count ?? 0})</span>
+                  </div>
+                  <div style="display:flex;gap:6px">
+                    ${canAuth ? `<button type="button" class="btn btn-xs btn-outline" data-batch-authorize="${escapeHtml(String(b.batch_id))}">Authorize</button>` : ''}
+                    ${canCancel ? `<button type="button" class="btn btn-xs btn-outline" data-batch-cancel="${escapeHtml(String(b.batch_id))}">Cancel</button>` : ''}
+                  </div>
+                </div>`;
+              })
+              .join('')}
+          </div>`;
+        })()}
       </div>`;
     })()}
   </section>`;
@@ -688,10 +914,139 @@ export function bindAcademicContentReviewEvents(rerender: () => void): void {
     };
   });
 
+  const bindMcqFilter = (elId: string, stateKey: string) => {
+    const el = document.getElementById(elId) as HTMLSelectElement | null;
+    if (el) {
+      el.onchange = async () => {
+        (academicReviewState as any)[stateKey] = el.value;
+        await loadAcademicReviewQueue(true);
+        rerender();
+      };
+    }
+  };
+  bindMcqFilter('mcqSubjectFilter', 'mcqSubjectFilter');
+  bindMcqFilter('mcqChapterFilter', 'mcqChapterFilter');
+  bindMcqFilter('mcqDifficultyFilter', 'mcqDifficultyFilter');
+  bindMcqFilter('mcqOutcomeFilter', 'mcqOutcomeFilter');
+
   document.querySelectorAll<HTMLButtonElement>('button[data-mcq-select]').forEach((btn) => {
     btn.onclick = () => {
       (academicReviewState as any).selectedMcqId = btn.getAttribute('data-mcq-select') || '';
       rerender();
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-mcq-revalidate]').forEach((btn) => {
+    btn.onclick = async () => {
+      const qid = (academicReviewState as any).selectedMcqId;
+      if (!qid || academicReviewState.submitting) return;
+      const stemEl = document.getElementById('mcqEditStem') as HTMLTextAreaElement | null;
+      const optAEl = document.getElementById('mcqEditOptA') as HTMLInputElement | null;
+      const optBEl = document.getElementById('mcqEditOptB') as HTMLInputElement | null;
+      const optCEl = document.getElementById('mcqEditOptC') as HTMLInputElement | null;
+      const optDEl = document.getElementById('mcqEditOptD') as HTMLInputElement | null;
+      const corrEl = document.getElementById('mcqEditCorrect') as HTMLSelectElement | null;
+      const mathEl = document.getElementById('mcqEditMath') as HTMLInputElement | null;
+      const explEl = document.getElementById('mcqEditExpl') as HTMLTextAreaElement | null;
+      const notesEl = document.getElementById('mcqEditNotes') as HTMLInputElement | null;
+      academicReviewState.submitting = true;
+      academicReviewState.error = null;
+      rerender();
+      try {
+        await request(`/academic-review/mcq/${encodeURIComponent(qid)}/revalidate`, {
+          method: 'POST',
+          body: JSON.stringify({
+            question_text: stemEl ? stemEl.value : undefined,
+            option_a: optAEl ? optAEl.value : undefined,
+            option_b: optBEl ? optBEl.value : undefined,
+            option_c: optCEl ? optCEl.value : undefined,
+            option_d: optDEl ? optDEl.value : undefined,
+            correct_option: corrEl ? corrEl.value : undefined,
+            math_check_expression: mathEl && mathEl.value.trim() ? mathEl.value.trim() : undefined,
+            explanation: explEl ? explEl.value : undefined,
+            notes: notesEl && notesEl.value.trim() ? notesEl.value.trim() : 'Reviewer-triggered save & revalidation',
+          }),
+        });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'MCQ revalidation failed.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
+    };
+  });
+
+  const btnCreateBatch = document.getElementById('btnCreateMcqBatch');
+  if (btnCreateBatch) {
+    btnCreateBatch.onclick = async () => {
+      if (academicReviewState.submitting) return;
+      const gradeEl = document.getElementById('batchGradeInput') as HTMLInputElement | null;
+      const subjEl = document.getElementById('batchSubjectInput') as HTMLInputElement | null;
+      const chapEl = document.getElementById('batchChapterInput') as HTMLInputElement | null;
+      const topicEl = document.getElementById('batchTopicInput') as HTMLInputElement | null;
+      const diffEl = document.getElementById('batchDifficultyInput') as HTMLSelectElement | null;
+      const cntEl = document.getElementById('batchCountInput') as HTMLInputElement | null;
+      const idemEl = document.getElementById('batchIdemInput') as HTMLInputElement | null;
+      academicReviewState.submitting = true;
+      academicReviewState.error = null;
+      rerender();
+      try {
+        await request('/academic-review/mcq/batches', {
+          method: 'POST',
+          body: JSON.stringify({
+            standard_grade: Number(gradeEl?.value || 11),
+            subject_code: (subjEl?.value || '').trim(),
+            chapter_id: (chapEl?.value || '').trim(),
+            topic_id: (topicEl?.value || '').trim(),
+            intended_difficulty: diffEl?.value || 'DEVELOPING',
+            question_count: Number(cntEl?.value || 3),
+            idempotency_key: idemEl?.value.trim() || undefined,
+          }),
+        });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'Failed to queue MCQ generation batch.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
+    };
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-batch-cancel]').forEach((btn) => {
+    btn.onclick = async () => {
+      const bid = btn.getAttribute('data-batch-cancel');
+      if (!bid || academicReviewState.submitting) return;
+      academicReviewState.submitting = true;
+      rerender();
+      try {
+        await request(`/academic-review/mcq/batches/${encodeURIComponent(bid)}/cancel`, { method: 'POST' });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'Failed to cancel batch.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
+    };
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('button[data-batch-authorize]').forEach((btn) => {
+    btn.onclick = async () => {
+      const bid = btn.getAttribute('data-batch-authorize');
+      if (!bid || academicReviewState.submitting) return;
+      academicReviewState.submitting = true;
+      rerender();
+      try {
+        await request(`/academic-review/mcq/batches/${encodeURIComponent(bid)}/authorize`, { method: 'POST' });
+        await loadAcademicReviewQueue(true);
+      } catch (err: any) {
+        academicReviewState.error = err?.message || 'Failed to authorize batch.';
+      } finally {
+        academicReviewState.submitting = false;
+        rerender();
+      }
     };
   });
 

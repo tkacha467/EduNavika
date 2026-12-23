@@ -7,7 +7,7 @@ from alembic import context
 # Ensure project root is on sys.path
 sys.path.insert(0, os.path.abspath("."))
 
-from backend.app.core.db_guard import validate_migration_target
+from backend.app.core.db_guard import mask_db_credentials, validate_migration_target
 from backend.app.models import Base
 
 config = context.config
@@ -25,7 +25,8 @@ if x_db_url and env_db_url and x_db_url.strip() != env_db_url.strip():
     )
 raw_db_url = x_db_url or env_db_url
 validated_db_url = validate_migration_target(raw_db_url)
-config.set_main_option("sqlalchemy.url", validated_db_url)
+# Escape '%' for Python ConfigParser interpolation so percent-encoded passwords survive unchanged
+config.set_main_option("sqlalchemy.url", validated_db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 
@@ -69,6 +70,8 @@ def run_migrations_online() -> None:
 
             with context.begin_transaction():
                 context.run_migrations()
+    except Exception as exc:
+        raise RuntimeError(f"Alembic online migration failed: {mask_db_credentials(str(exc))}") from None
     finally:
         connectable.dispose()
 

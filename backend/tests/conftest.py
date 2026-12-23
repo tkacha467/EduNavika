@@ -34,26 +34,16 @@ else:
 # ---------------------------------------------------------------------------
 # 2. Hard Persistent Database Access Blocker Guard
 # ---------------------------------------------------------------------------
+from backend.app.core.db_guard import validate_test_dbapi_connection
+
+
 @event.listens_for(Engine, "connect")
 def guard_against_persistent_db(dbapi_connection, connection_record):
     """
-    Prevents ANY database connection from touching the persistent development DB.
-    Inspects PRAGMA database_list on every newly opened connection and raises
-    RuntimeError immediately if the path points to edunavika.db.
+    Prevents ANY database connection from touching the persistent development DB
+    or non-allowlisted PostgreSQL / unsupported connections.
     """
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA database_list")
-    for row in cursor.fetchall():
-        db_file = row[2]
-        if db_file:
-            real_file = os.path.realpath(db_file).lower()
-            if real_file == PERSISTENT_DB_PATH or (real_file.endswith("edunavika.db") and "test" not in real_file):
-                cursor.close()
-                raise RuntimeError(
-                    f"DATABASE ISOLATION VIOLATION: Test process attempted to open connection "
-                    f"to persistent development database: {db_file}"
-                )
-    cursor.close()
+    validate_test_dbapi_connection(dbapi_connection, PERSISTENT_DB_PATH)
 
 # ---------------------------------------------------------------------------
 # 3. Test Engine & Session Creation

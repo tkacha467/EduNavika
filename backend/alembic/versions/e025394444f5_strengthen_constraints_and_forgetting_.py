@@ -9,7 +9,6 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import sqlite
 
 # revision identifiers, used by Alembic.
 revision: str = 'e025394444f5'
@@ -41,9 +40,9 @@ def downgrade() -> None:
         batch_op.drop_constraint('uq_user_email', type_='unique')
 
     with op.batch_alter_table('forgetting_signals', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('confidence_metadata', sqlite.JSON(), nullable=True))
-        batch_op.add_column(sa.Column('prior_performance_ref', sqlite.JSON(), nullable=True))
-        batch_op.add_column(sa.Column('later_performance_ref', sqlite.JSON(), nullable=True))
+        batch_op.add_column(sa.Column('confidence_metadata', sa.JSON(), nullable=True))
+        batch_op.add_column(sa.Column('prior_performance_ref', sa.JSON(), nullable=True))
+        batch_op.add_column(sa.Column('later_performance_ref', sa.JSON(), nullable=True))
         batch_op.drop_column('evidence_metadata')
         batch_op.drop_column('later_performance_reference')
         batch_op.drop_column('prior_performance_reference')

@@ -474,13 +474,28 @@ def get_ai_runtime_status():
 @router.get("/curriculum/catalog", summary="Authenticated student curriculum catalog with honest availability states")
 def get_student_curriculum_catalog(
     standard_id: Optional[str] = Query(None, description="Optional standard UUID filter"),
+    grade: Optional[int] = Query(None, description="Optional grade number filter (10, 11, 12)"),
+    include_topics: bool = Query(True, description="Include ordered mapped topics per chapter"),
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    from backend.app.models.assessment_models import MCQQuestion
+    from backend.app.models.curriculum_models import LearningContent
+    from backend.app.domain.enums import QuestionStatus
+    from backend.app.services.content_authoring_factory import CurriculumMappingRegistry
+    from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
+
+    _SIM_KEYWORDS = (
+        "motion", "kinematic", "projectile", "gas", "ohm", "circuit", "electric",
+        "pendulum", "wave", "optic", "light", "reflection", "refraction", "acid", "base", "ph",
+    )
+
     stds_q = db.query(Standard).filter(Standard.is_active == True)
     if standard_id:
         stds_q = stds_q.filter(Standard.id == standard_id)
         verify_curriculum_standard_access(current_user, db, standard_id=standard_id)
+    if grade is not None:
+        stds_q = stds_q.filter(Standard.grade_number == grade)
     standards = stds_q.order_by(Standard.grade_number.asc()).all()
 
     catalog = []
@@ -490,6 +505,7 @@ def get_student_curriculum_catalog(
         except HTTPException:
             continue
 
+        stream_label = "GSEB Secondary" if st.grade_number == 10 else "Science (Class 11-12)"
         subjects_out = []
         subjs = (
             db.query(Subject)
@@ -498,36 +514,85 @@ def get_student_curriculum_catalog(
             .all()
         )
         for su in subjs:
+            canon_subj_id = CurriculumMappingRegistry.canonical_subject_id(su.id)
             chs = (
                 db.query(Chapter)
                 .filter(Chapter.subject_id == su.id, Chapter.is_active == True)
                 .order_by(Chapter.chapter_number.asc())
                 .all()
             )
-            from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
-
             chapters_out = []
             subj_approved_qs = 0
+            subj_topic_count = 0
             for ch in chs:
                 readiness = CurriculumPromotionService.compute_chapter_readiness(db, ch)
                 total_approved = int(readiness["eligible_practice_count"])
+                approved_lc = int(readiness["approved_learning_content_count"])
+                formal_cnt = int(readiness["formal_assessment_eligible_count"])
+                pyq_cnt = int(readiness["verified_pyq_count"])
                 subj_approved_qs += total_approved
+
+                topics_out = []
+                if include_topics:
+                    t_rows = (
+                        db.query(Topic)
+                        .filter(Topic.chapter_id == ch.id, Topic.is_active == True)
+                        .order_by(Topic.topic_order.asc())
+                        .all()
+                    )
+                    for t in t_rows:
+                        lcs = db.query(LearningContent).filter(LearningContent.topic_id == t.id).all()
+                        t_lc_ok = sum(1 for lc in lcs if CurriculumPromotionService.is_learning_content_approved(lc))
+                        t_mcq_ok = (
+                            db.query(MCQQuestion)
+                            .filter(
+                                MCQQuestion.topic_id == t.id,
+                                MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+                            )
+                            .count()
+                        )
+                        topics_out.append(
+                            {
+                                "topic_id": t.id,
+                                "canonical_topic_id": CurriculumMappingRegistry.canonical_topic_id(t.id),
+                                "topic_order": t.topic_order,
+                                "title": t.title,
+                                "approved_learning_content_count": t_lc_ok,
+                                "approved_mcq_count": t_mcq_ok,
+                            }
+                        )
+                subj_topic_count += len(topics_out) if include_topics else int(readiness["topic_count"])
+
+                ch_haystack = (ch.title or "").lower() + " " + " ".join((t["title"] or "").lower() for t in topics_out)
+                has_sim = any(k in ch_haystack for k in _SIM_KEYWORDS)
+
                 chapters_out.append(
                     {
                         "chapter_id": ch.id,
+                        "canonical_chapter_id": CurriculumMappingRegistry.canonical_chapter_id(ch.id),
                         "chapter_number": ch.chapter_number,
                         "title": ch.title,
                         "topic_count": readiness["topic_count"],
+                        "topics": topics_out,
                         "concept_count": readiness["concept_count"],
                         "approved_question_count": total_approved,
-                        "validated_learning_content_count": readiness["approved_learning_content_count"],
+                        "validated_learning_content_count": approved_lc,
                         "eligible_practice_count": total_approved,
-                        "formal_assessment_eligible_count": readiness["formal_assessment_eligible_count"],
-                        "verified_pyq_count": readiness["verified_pyq_count"],
+                        "formal_assessment_eligible_count": formal_cnt,
+                        "verified_pyq_count": pyq_cnt,
                         "review_pending_content_count": readiness["review_pending_content_count"],
                         "quarantined_content_count": readiness["quarantined_content_count"],
                         "readiness_flags": readiness["readiness_flags"],
                         "primary_readiness_state": readiness["primary_readiness_state"],
+                        "availability": {
+                            "textbook_learning": approved_lc > 0,
+                            "topic_mcq_practice": total_approved > 0,
+                            "chapter_assessment": formal_cnt > 0,
+                            "previous_year_questions": pyq_cnt > 0,
+                            "concept_lab_simulations": has_sim,
+                            "ai_learning_copilot": approved_lc > 0,
+                            "revision_and_mastery": int(readiness["topic_count"]) > 0,
+                        },
                         "content_publication_status": (
                             "QUESTIONS_AVAILABLE"
                             if total_approved > 0
@@ -538,9 +603,12 @@ def get_student_curriculum_catalog(
             subjects_out.append(
                 {
                     "subject_id": su.id,
+                    "canonical_subject_id": canon_subj_id,
+                    "is_alias_subject": canon_subj_id != su.id,
                     "name": su.name,
                     "code": su.code,
                     "chapter_count": len(chapters_out),
+                    "topic_count": subj_topic_count,
                     "approved_question_count": subj_approved_qs,
                     "chapters": chapters_out,
                 }
@@ -549,11 +617,89 @@ def get_student_curriculum_catalog(
             {
                 "standard_id": st.id,
                 "grade_number": st.grade_number,
+                "stream": stream_label,
                 "name": st.name,
                 "subjects": subjects_out,
             }
         )
     return {"standards": catalog}
+
+
+@router.get(
+    "/curriculum/chapters/{chapter_id}/workspace",
+    summary="Chapter workspace backed by student-approved TextbookRAGService context",
+)
+def get_chapter_learning_workspace(
+    chapter_id: str,
+    topic_id: Optional[str] = Query(None, description="Optional mapped topic UUID"),
+    query: Optional[str] = Query(None, max_length=200, description="Optional concept search query"),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.content_authoring_factory import CurriculumMappingRegistry
+    from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
+    from backend.app.services.textbook_rag_service import TextbookRAGService
+
+    ch = db.query(Chapter).filter(Chapter.id == chapter_id, Chapter.is_active == True).first()
+    if not ch:
+        raise HTTPException(status_code=404, detail="Chapter not found")
+    subj = db.query(Subject).filter(Subject.id == ch.subject_id).first()
+    if not subj:
+        raise HTTPException(status_code=404, detail="Subject not found")
+    std = db.query(Standard).filter(Standard.id == subj.standard_id).first()
+    if std:
+        verify_curriculum_standard_access(current_user, db, standard_id=std.id)
+
+    topics = (
+        db.query(Topic)
+        .filter(Topic.chapter_id == ch.id, Topic.is_active == True)
+        .order_by(Topic.topic_order.asc())
+        .all()
+    )
+    readiness = CurriculumPromotionService.compute_chapter_readiness(db, ch)
+    rag = TextbookRAGService.from_learning_contents(
+        db,
+        standard_grade=std.grade_number if std else None,
+        subject_code=subj.code,
+        chapter_id=ch.id,
+        topic_id=topic_id,
+    )
+    rag_res = rag.retrieve(
+        query=(query or ch.title or "concept").strip(),
+        policy="STUDENT_LEARNING",
+        top_k=5,
+        standard_grade=std.grade_number if std else None,
+        subject_code=subj.code,
+        chapter_id=ch.id,
+        topic_id=topic_id,
+        require_academic_eligibility=True,
+        require_topic_mapping=True,
+    )
+
+    return {
+        "standard_grade": std.grade_number if std else None,
+        "subject_id": subj.id,
+        "canonical_subject_id": CurriculumMappingRegistry.canonical_subject_id(subj.id),
+        "subject_code": subj.code,
+        "subject_name": subj.name,
+        "chapter_id": ch.id,
+        "canonical_chapter_id": CurriculumMappingRegistry.canonical_chapter_id(ch.id),
+        "chapter_number": ch.chapter_number,
+        "chapter_title": ch.title,
+        "selected_topic_id": topic_id,
+        "topics": [
+            {
+                "topic_id": t.id,
+                "canonical_topic_id": CurriculumMappingRegistry.canonical_topic_id(t.id),
+                "topic_order": t.topic_order,
+                "title": t.title,
+            }
+            for t in topics
+        ],
+        "readiness": readiness,
+        "mastery_evidence_status": "INSUFFICIENT_EVIDENCE",
+        "rag_context": rag_res,
+    }
 
 
 

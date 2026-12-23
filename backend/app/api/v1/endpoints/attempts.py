@@ -109,6 +109,40 @@ def create_attempt(
             else:
                 is_correct = sel.lower() == correct_ans.strip().lower()
             score = 100.0 if is_correct else 0.0
+        else:
+            from backend.app.domain.enums import QuestionStatus
+            from backend.app.models.assessment_models import MCQQuestion
+            from backend.app.services.recommendation_engine import RecommendationEngineService
+
+            db_q = db.query(MCQQuestion).filter(MCQQuestion.id == payload.mcq_id).first()
+            if not db_q:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Question '{payload.mcq_id}' not found.",
+                )
+            if db_q.status != QuestionStatus.APPROVED:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Question is not approved for student practice.",
+                )
+            if not RecommendationEngineService.is_eligible_curriculum_topic(db, student, topic):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Question topic is not authorized for this student's curriculum.",
+                )
+            if db_q.topic_id != topic.id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Question does not belong to the submitted curriculum topic.",
+                )
+            corr_val = db_q.correct_option.value if hasattr(db_q.correct_option, "value") else str(db_q.correct_option)
+            sel = payload.selected_option.strip()
+            opt_map = {"A": db_q.option_a, "B": db_q.option_b, "C": db_q.option_c, "D": db_q.option_d}
+            if sel.upper() in opt_map:
+                is_correct = sel.upper() == corr_val.upper()
+            else:
+                is_correct = sel.lower() == (opt_map.get(corr_val.upper()) or "").strip().lower()
+            score = 100.0 if is_correct else 0.0
 
     idempotency_key = f"practice_{student.id}_{payload.mcq_id}_{int(now.timestamp())}" if payload.mcq_id else None
     event = EventRecorderService.record_event(

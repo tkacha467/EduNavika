@@ -25,7 +25,7 @@ class EventRecorderService:
         score: Optional[float] = None,
         correctness: Optional[bool] = None,
         response_time_ms: Optional[int] = None,
-        hint_used: bool = False,
+        hint_used: Optional[bool] = None,
         attempt_number: int = 1,
         event_metadata: Optional[Dict[str, Any]] = None,
         idempotency_key: Optional[str] = None,
@@ -57,6 +57,10 @@ class EventRecorderService:
         meta = dict(event_metadata) if event_metadata else {}
         if idempotency_key:
             meta["idempotency_key"] = idempotency_key
+        if hint_used is None:
+            meta.setdefault("hint_telemetry_available", False)
+        else:
+            meta.setdefault("hint_telemetry_available", True)
 
         effective_idempotency_key = meta.get("idempotency_key")
 
@@ -64,21 +68,33 @@ class EventRecorderService:
         for attempt_i in range(max_retries):
             try:
                 if effective_idempotency_key:
-                    # Check for existing event with identical idempotency_key
-                    existing = (
+                    # 1a. Fast indexed lookup on durable unique column
+                    existing_col = (
+                        db.query(LearningEvent)
+                        .filter(LearningEvent.idempotency_key == effective_idempotency_key)
+                        .first()
+                    )
+                    if existing_col is not None:
+                        return existing_col
+
+                    # 1b. Legacy metadata fallback for pre-EI-6S rows with idempotency_key=NULL
+                    legacy_rows = (
                         db.query(LearningEvent)
                         .filter(
                             LearningEvent.student_id == effective_student_id,
                             LearningEvent.topic_id == topic_id,
                             LearningEvent.event_type == event_type,
+                            LearningEvent.idempotency_key.is_(None),
                         )
                         .all()
                     )
-                    for ev in existing:
+                    for ev in legacy_rows:
                         if ev.event_metadata and ev.event_metadata.get("idempotency_key") == effective_idempotency_key:
                             return ev
 
-                # 1. Store immutable raw learning event
+                # 1. Insert immutable raw learning event FIRST inside SAVEPOINT so a unique-constraint
+                #    race rolls back ONLY this insert (never mutating TopicPerformance/InterventionExposure
+                #    or poisoning an outer auto_commit=False transaction).
                 event = LearningEvent(
                     student_id=effective_student_id,
                     topic_id=topic_id,
@@ -89,13 +105,27 @@ class EventRecorderService:
                     score=score,
                     correctness=correctness,
                     response_time_ms=response_time_ms,
-                    hint_used=hint_used,
+                    hint_used=bool(hint_used) if hint_used is not None else False,
                     attempt_number=attempt_number,
+                    idempotency_key=effective_idempotency_key,
                     event_metadata=meta if meta else None,
                 )
-                db.add(event)
+                try:
+                    with db.begin_nested():
+                        db.add(event)
+                        db.flush()
+                except IntegrityError:
+                    if effective_idempotency_key:
+                        winner = (
+                            db.query(LearningEvent)
+                            .filter(LearningEvent.idempotency_key == effective_idempotency_key)
+                            .first()
+                        )
+                        if winner is not None:
+                            return winner
+                    raise
 
-                # 2. Update TopicPerformance evidence aggregation
+                # 2. Update TopicPerformance evidence aggregation (ONLY reached by winning insert)
                 EventRecorderService._update_topic_performance(
                     db=db,
                     student_id=effective_student_id,
@@ -104,7 +134,7 @@ class EventRecorderService:
                     timestamp=timestamp,
                     correctness=correctness,
                     response_time_ms=response_time_ms,
-                    hint_used=hint_used,
+                    hint_used=bool(hint_used) if hint_used is not None else False,
                 )
 
                 # 3. Auto-record InterventionExposure for active longitudinal cycle (idempotent)
@@ -117,7 +147,7 @@ class EventRecorderService:
                         topic_id=topic_id,
                         event_type=event_type,
                         timestamp=timestamp,
-                        hint_used=hint_used,
+                        hint_used=bool(hint_used) if hint_used is not None else False,
                     )
 
                 if auto_commit:

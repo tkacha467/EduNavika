@@ -918,7 +918,7 @@ class LongitudinalAssessmentService:
             session_id=cycle.id,
             score=norm_score * 100.0,
             correctness=(norm_score >= 0.60),
-            hint_used=False,
+            hint_used=None,
             attempt_number=round_number,
             idempotency_key=f"longitudinal:{rec.id}:submit",
             event_metadata={
@@ -926,6 +926,7 @@ class LongitudinalAssessmentService:
                 "round_record_id": rec.id,
                 "round_number": round_number,
                 "round_type": rec.round_type,
+                "hint_telemetry_available": False,
             },
         )
 

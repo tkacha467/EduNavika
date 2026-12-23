@@ -18,6 +18,7 @@ from backend.app.core.security import (
     verify_curriculum_standard_access,
     verify_student_ownership,
 )
+from backend.app.domain.pyq_identity import sqlalchemy_publication_eligible_filters
 from backend.app.models.core_models import StudentProfile, User
 from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
 from backend.app.models.competitive_models import CompetitiveAssessmentSession, Question, QuestionOption
@@ -74,8 +75,7 @@ def get_pyq_visual_asset(
             db.query(Question.id)
             .filter(
                 Question.diagram_asset_url == asset_url,
-                Question.quarantine_status == "CLEAN",
-                Question.publish_permission == "APPROVED",
+                *sqlalchemy_publication_eligible_filters(Question),
             )
             .first()
         )
@@ -84,15 +84,14 @@ def get_pyq_visual_asset(
             .join(Question, QuestionOption.question_id == Question.id)
             .filter(
                 QuestionOption.diagram_asset_url == asset_url,
-                Question.quarantine_status == "CLEAN",
-                Question.publish_permission == "APPROVED",
+                *sqlalchemy_publication_eligible_filters(Question),
             )
             .first()
         )
         if not approved_q and not approved_opt:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Visual asset is quarantined or not approved for student access.",
+                detail="Visual asset is quarantined, rights-pending, or not approved for student access.",
             )
 
     media_type = "image/svg+xml" if target.suffix.lower() == ".svg" else f"image/{target.suffix.lower().lstrip('.')}"
@@ -266,6 +265,46 @@ def list_pyq_papers(
     return ChapterExamService(db).get_pyq_papers_catalog(exam_family=exam_family)
 
 
+@router.get("/pyq-catalogue", summary="Unified filterable PYQ catalogue with role-based visibility (EI-7B.3)")
+def get_unified_pyq_catalogue(
+    exam_code: Optional[str] = Query(None),
+    year: Optional[int] = Query(None, ge=2000, le=2035),
+    exam_date: Optional[str] = Query(None),
+    session: Optional[str] = Query(None),
+    shift: Optional[str] = Query(None),
+    paper: Optional[str] = Query(None),
+    language: Optional[str] = Query(None),
+    subject_id: Optional[str] = Query(None),
+    chapter_id: Optional[str] = Query(None),
+    topic_id: Optional[str] = Query(None),
+    question_type: Optional[str] = Query(None),
+    eligibility: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    is_privileged = role_val.upper() in ("REVIEWER", "TEACHER", "ADMIN")
+    return ChapterExamService(db).get_unified_pyq_catalogue(
+        is_privileged=is_privileged,
+        exam_code=exam_code,
+        year=year,
+        exam_date=exam_date,
+        session=session,
+        shift=shift,
+        paper=paper,
+        language=language,
+        subject_id=subject_id,
+        chapter_id=chapter_id,
+        topic_id=topic_id,
+        question_type=question_type,
+        eligibility=eligibility,
+        page=page,
+        page_size=page_size,
+    )
+
+
 @router.post("/pyq-papers/{paper_identifier}/start", summary="Start verified PYQ practice or complete paper simulation")
 def start_pyq_paper_session(
     paper_identifier: str,
@@ -347,11 +386,7 @@ def get_operational_content_status(
     )
     verified_comp_qs = (
         db.query(Question)
-        .filter(
-            Question.answer_verification_status == "VERIFIED",
-            Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-            Question.quarantine_status == "CLEAN",
-        )
+        .filter(*sqlalchemy_publication_eligible_filters(Question))
         .count()
     )
     verified_mcqs = (
@@ -419,9 +454,7 @@ def get_concept_lab_topic(
         db.query(Question)
         .filter(
             Question.topic_id == topic_id,
-            Question.answer_verification_status == "VERIFIED",
-            Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-            Question.quarantine_status == "CLEAN",
+            *sqlalchemy_publication_eligible_filters(Question),
         )
         .limit(5)
         .all()

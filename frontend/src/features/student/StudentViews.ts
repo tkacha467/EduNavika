@@ -17,6 +17,13 @@ import {
   intelligenceHubState,
   mistakeNotebookState,
 } from './MistakeNotebook';
+import {
+  renderLearningProfileCard,
+  loadLearningProfile,
+  bindLearningProfileEvents,
+  resetLearningProfileCache,
+  learningProfileState,
+} from './LearningProfileCard';
 import { renderCopilotWidget } from './CopilotDrawer';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
@@ -111,6 +118,19 @@ export function clearStudentViewsExamCache(): void {
   hierarchyState.data = undefined;
   hierarchyState.loading = false;
   hierarchyState.selectedSubjectId = undefined;
+  ei3CatalogState.standards = [];
+  ei3CatalogState.loaded = false;
+  ei3CatalogState.loading = false;
+  ei3CatalogState.error = undefined;
+  ei3CatalogState.selectedGrade = '';
+  ei3CatalogState.selectedSubjectId = '';
+  ei3CatalogState.selectedChapterId = '';
+  resetLearningProfileCache();
+  ei3CatalogState.selectedTopicId = '';
+  ei3CatalogState.searchQuery = '';
+  ei3CatalogState.workspace = undefined;
+  ei3CatalogState.workspaceLoading = false;
+  ei3CatalogState.workspaceError = undefined;
   if (typeof window !== 'undefined') {
     (window as any).__eduDashLoads = {};
     (window as any).__eduKnowledgeLoads = {};
@@ -647,6 +667,7 @@ export function studentDashboard(): string {
         root.innerHTML = studentDashboard();
         bindMistakeNotebookEvents(refreshDashboard);
         bindStudentInterventionEvents(refreshDashboard);
+        bindLearningProfileEvents(refreshDashboard);
       }
     }
   };
@@ -675,6 +696,10 @@ export function studentDashboard(): string {
   if (!conceptMapState.loading && !conceptMapState.error && !loadedFlags.cmap) {
     loadedFlags.cmap = true;
     loadConceptPerformanceMap().then(refreshDashboard);
+  }
+  if (!learningProfileState.loading && !learningProfileState.loaded && !loadedFlags.lp) {
+    loadedFlags.lp = true;
+    loadLearningProfile().then(refreshDashboard);
   }
 
   const dueCount = rev?.due_today_count ?? 0;
@@ -707,6 +732,7 @@ export function studentDashboard(): string {
     <!-- 1. CENTRAL LEARNING NAVIGATOR -->
     ${renderIntelligenceHubCard()}
     ${renderTeacherAssignedActivitiesCard(hub?.teacher_assigned_activities || [])}
+    ${renderLearningProfileCard(dueCount)}
 
     <!-- 2. UNIFIED INTELLIGENCE SUMMARY (REVISION, KNOWLEDGE DNA, MISTAKE NOTEBOOK) -->
     <div class="grid g-3 mb-6" aria-label="Learning Intelligence Summary">
@@ -896,6 +922,10 @@ export async function loadApprovedTopicLessons(topicId: string): Promise<void> {
 }
 
 export function bindInteractiveLearningEvents(rerender: () => void): void {
+  _ei3RerenderFn = rerender;
+  if (document.getElementById('ei3-curriculum-page') && !ei3CatalogState.loaded && !ei3CatalogState.loading) {
+    void loadEi3Catalog();
+  }
   const container = document.getElementById('interactive-learning-workspace');
   if (!container) return;
 
@@ -1023,115 +1053,316 @@ function renderInteractiveLearningPanel(): string {
   </section>`;
 }
 
+const ei3CatalogState: {
+  standards: any[];
+  loaded: boolean;
+  loading: boolean;
+  error?: string;
+  selectedGrade: string;
+  selectedSubjectId: string;
+  selectedChapterId: string;
+  selectedTopicId: string;
+  searchQuery: string;
+  workspace?: any;
+  workspaceLoading: boolean;
+  workspaceError?: string;
+} = {
+  standards: [],
+  loaded: false,
+  loading: false,
+  selectedGrade: '',
+  selectedSubjectId: '',
+  selectedChapterId: '',
+  selectedTopicId: '',
+  searchQuery: '',
+  workspaceLoading: false,
+};
+
+let ei3CatalogSeq = 0;
+let ei3WorkspaceSeq = 0;
+let _ei3RerenderFn: (() => void) | null = null;
+
+function _ei3Rerender(): void {
+  if (_ei3RerenderFn) {
+    _ei3RerenderFn();
+    return;
+  }
+  if (typeof window !== 'undefined' && typeof (window as any).rerender === 'function') {
+    (window as any).rerender();
+  }
+}
+
+async function loadEi3Catalog(force = false): Promise<void> {
+  if (ei3CatalogState.loading && !force) return;
+  if (ei3CatalogState.loaded && !force) return;
+  const epoch = studentViewsEpoch;
+  const seq = ++ei3CatalogSeq;
+  ei3CatalogState.loading = true;
+  ei3CatalogState.error = undefined;
+  try {
+    const res = await request<any>('/curriculum/catalog?include_topics=true');
+    if (epoch !== studentViewsEpoch || seq !== ei3CatalogSeq) return;
+    ei3CatalogState.standards = Array.isArray(res?.standards) ? res.standards : [];
+    ei3CatalogState.loaded = true;
+    const firstStd = ei3CatalogState.standards[0];
+    if (firstStd && !ei3CatalogState.selectedGrade) {
+      ei3CatalogState.selectedGrade = String(firstStd.grade_number);
+    }
+    const activeStd = ei3CatalogState.standards.find(
+      (s) => String(s.grade_number) === ei3CatalogState.selectedGrade
+    ) || firstStd;
+    if (activeStd?.subjects?.length && !ei3CatalogState.selectedSubjectId) {
+      ei3CatalogState.selectedSubjectId = activeStd.subjects[0].subject_id;
+    }
+  } catch (err: any) {
+    if (epoch !== studentViewsEpoch || seq !== ei3CatalogSeq) return;
+    ei3CatalogState.loaded = true;
+    ei3CatalogState.error = err?.message || 'Unable to load curriculum catalog.';
+  } finally {
+    if (epoch === studentViewsEpoch && seq === ei3CatalogSeq) {
+      ei3CatalogState.loading = false;
+      _ei3Rerender();
+    }
+  }
+}
+
+async function loadEi3ChapterWorkspace(chapterId: string, topicId = ''): Promise<void> {
+  const epoch = studentViewsEpoch;
+  const seq = ++ei3WorkspaceSeq;
+  ei3CatalogState.selectedChapterId = chapterId;
+  ei3CatalogState.selectedTopicId = topicId;
+  ei3CatalogState.workspaceLoading = true;
+  ei3CatalogState.workspaceError = undefined;
+  _ei3Rerender();
+  try {
+    const qs = topicId ? `?topic_id=${encodeURIComponent(topicId)}` : '';
+    const res = await request<any>(`/curriculum/chapters/${encodeURIComponent(chapterId)}/workspace${qs}`);
+    if (epoch !== studentViewsEpoch || seq !== ei3WorkspaceSeq) return;
+    ei3CatalogState.workspace = res;
+  } catch (err: any) {
+    if (epoch !== studentViewsEpoch || seq !== ei3WorkspaceSeq) return;
+    ei3CatalogState.workspaceError = err?.message || 'Unable to load chapter workspace.';
+  } finally {
+    if (epoch === studentViewsEpoch && seq === ei3WorkspaceSeq) {
+      ei3CatalogState.workspaceLoading = false;
+      _ei3Rerender();
+    }
+  }
+}
+
+function bindEi3WindowHelpers(): void {
+  if (typeof window === 'undefined') return;
+  const w = window as any;
+  w.ei3SelectGrade = (gradeVal: string) => {
+    ei3CatalogState.selectedGrade = gradeVal;
+    const std = ei3CatalogState.standards.find((s) => String(s.grade_number) === gradeVal);
+    ei3CatalogState.selectedSubjectId = std?.subjects?.[0]?.subject_id || '';
+    ei3CatalogState.selectedChapterId = '';
+    ei3CatalogState.selectedTopicId = '';
+    ei3CatalogState.workspace = undefined;
+    _ei3Rerender();
+  };
+  w.ei3SelectSubject = (subjectId: string) => {
+    ei3CatalogState.selectedSubjectId = subjectId;
+    ei3CatalogState.selectedChapterId = '';
+    ei3CatalogState.selectedTopicId = '';
+    ei3CatalogState.workspace = undefined;
+    _ei3Rerender();
+  };
+  w.ei3SetSearch = (q: string) => {
+    ei3CatalogState.searchQuery = q || '';
+    _ei3Rerender();
+  };
+  w.ei3OpenChapter = (chapterId: string, topicId = '') => {
+    void loadEi3ChapterWorkspace(chapterId, topicId);
+  };
+}
+bindEi3WindowHelpers();
+
+function _ei3CapBadge(label: string, available: boolean): string {
+  return `<span class="badge ${available ? 'green' : 'grey'}" style="font-size:10px;padding:3px 8px" aria-label="${escapeHtml(label)}: ${available ? 'Available' : 'Unavailable'}">${escapeHtml(label)}: ${available ? 'Available' : 'Pending'}</span>`;
+}
+
 export function studentLearning(): string {
   if (UI.subjectId) return subjectDetailPage();
   const meta = getExamMetadata();
 
-  // Fallback / standard subjects for competitive mode
-  const compSubjects = meta.subjects; // ['Physics', 'Chemistry', 'Mathematics'] or ['Physics', 'Chemistry', 'Biology']
+  if (!ei3CatalogState.loaded && !ei3CatalogState.loading && typeof window !== 'undefined') {
+    setTimeout(() => { void loadEi3Catalog(); }, 0);
+  }
 
-  const sampleCompetitiveChapters: Record<string, Array<{ num: number; title: string; topics: number; coverage: number; id: string }>> = {
-    'Physics': [
-      { num: 1, title: 'Units and Measurements & Error Analysis', topics: 6, coverage: 20, id: 'phy_ch_1' },
-      { num: 2, title: 'Kinematics: Motion in a Straight Line & Plane', topics: 8, coverage: 20, id: 'phy_ch_2' },
-      { num: 3, title: 'Laws of Motion & Friction', topics: 7, coverage: 20, id: 'phy_ch_3' },
-      { num: 4, title: 'Work, Energy and Power', topics: 6, coverage: 20, id: 'phy_ch_4' },
-      { num: 5, title: 'System of Particles and Rotational Dynamics', topics: 9, coverage: 20, id: 'phy_ch_5' },
-      { num: 6, title: 'Gravitation & Keplerian Orbits', topics: 5, coverage: 20, id: 'phy_ch_6' },
-      { num: 7, title: 'Thermodynamics & Kinetic Theory of Gases', topics: 8, coverage: 20, id: 'phy_ch_7' },
-      { num: 8, title: 'Oscillations and Wave Optics', topics: 7, coverage: 20, id: 'phy_ch_8' },
-    ],
-    'Chemistry': [
-      { num: 1, title: 'Some Basic Concepts of Chemistry & Mole Concept', topics: 6, coverage: 20, id: 'chem_ch_1' },
-      { num: 2, title: 'Structure of Atom & Quantum Numbers', topics: 7, coverage: 20, id: 'chem_ch_2' },
-      { num: 3, title: 'Chemical Bonding and Molecular Structure', topics: 9, coverage: 20, id: 'chem_ch_3' },
-      { num: 4, title: 'Chemical Thermodynamics & Enthalpy', topics: 7, coverage: 20, id: 'chem_ch_4' },
-      { num: 5, title: 'Chemical & Ionic Equilibrium', topics: 8, coverage: 20, id: 'chem_ch_5' },
-      { num: 6, title: 'Redox Reactions & Electrochemistry', topics: 6, coverage: 20, id: 'chem_ch_6' },
-      { num: 7, title: 'Organic Chemistry: Basic Principles & Techniques', topics: 10, coverage: 20, id: 'chem_ch_7' },
-      { num: 8, title: 'Coordination Compounds & Transition Metals', topics: 7, coverage: 20, id: 'chem_ch_8' },
-    ],
-    'Mathematics': [
-      { num: 1, title: 'Sets, Relations and Functions', topics: 6, coverage: 20, id: 'math_ch_1' },
-      { num: 2, title: 'Complex Numbers and Quadratic Equations', topics: 7, coverage: 20, id: 'math_ch_2' },
-      { num: 3, title: 'Matrices and Determinants', topics: 6, coverage: 20, id: 'math_ch_3' },
-      { num: 4, title: 'Permutations, Combinations & Binomial Theorem', topics: 7, coverage: 20, id: 'math_ch_4' },
-      { num: 5, title: 'Sequences and Series', topics: 5, coverage: 20, id: 'math_ch_5' },
-      { num: 6, title: 'Limit, Continuity and Differentiability', topics: 9, coverage: 20, id: 'math_ch_6' },
-      { num: 7, title: 'Integral Calculus & Differential Equations', topics: 11, coverage: 20, id: 'math_ch_7' },
-      { num: 8, title: 'Coordinate Geometry & Conic Sections', topics: 10, coverage: 20, id: 'math_ch_8' },
-    ],
-    'Biology': [
-      { num: 1, title: 'The Living World & Biological Classification', topics: 6, coverage: 20, id: 'bio_ch_1' },
-      { num: 2, title: 'Plant Kingdom & Morphology of Flowering Plants', topics: 8, coverage: 20, id: 'bio_ch_2' },
-      { num: 3, title: 'Cell: The Unit of Life & Cell Cycle', topics: 7, coverage: 20, id: 'bio_ch_3' },
-      { num: 4, title: 'Plant Physiology: Photosynthesis & Respiration', topics: 9, coverage: 20, id: 'bio_ch_4' },
-      { num: 5, title: 'Human Physiology: Circulation & Excretion', topics: 10, coverage: 20, id: 'bio_ch_5' },
-      { num: 6, title: 'Genetics and Evolution: Mendelian Inheritance', topics: 9, coverage: 20, id: 'bio_ch_6' },
-      { num: 7, title: 'Biotechnology: Principles and Processes', topics: 6, coverage: 20, id: 'bio_ch_7' },
-      { num: 8, title: 'Ecology and Environment', topics: 7, coverage: 20, id: 'bio_ch_8' },
-    ],
-  };
+  const standards = ei3CatalogState.standards;
+  const activeStd = standards.find((s) => String(s.grade_number) === ei3CatalogState.selectedGrade) || standards[0];
+  const subjects: any[] = activeStd?.subjects || [];
+  const activeSubj = subjects.find((s) => s.subject_id === ei3CatalogState.selectedSubjectId) || subjects[0];
+  const qLower = ei3CatalogState.searchQuery.trim().toLowerCase();
+  const allChapters: any[] = activeSubj?.chapters || [];
+  const filteredChapters = !qLower
+    ? allChapters
+    : allChapters.filter(
+        (ch) =>
+          String(ch.title || '').toLowerCase().includes(qLower) ||
+          (ch.topics || []).some((t: any) => String(t.title || '').toLowerCase().includes(qLower))
+      );
+
+  const ws = ei3CatalogState.workspace;
+  const rag = ws?.rag_context;
 
   return `
-  <div class="page">
+  <div class="page" id="ei3-curriculum-page">
     ${renderActiveExamBanner()}
     ${pageHead(
       'Learn by Chapter',
-      `${meta.label} · Chapter-Wise Syllabus`,
-      'Structured curriculum hierarchy: Exam → Subject → Chapter → Topic → Assessment. Target 20 distinct, validated practice questions per chapter.',
+      `${meta.label} · Live Curriculum Workspace`,
+      'Official database-backed hierarchy: Standard/Stream → Subject → Chapter → Topic. Content approval and availability are shown explicitly.',
       `<button class="btn btn-primary" onclick="startCompetitiveTest('FULL_MOCK')">${icon('play')} Full ${meta.shortLabel} Mock</button>`
     )}
 
-    <!-- INTERACTIVE CONCEPT LEARNING WORKSPACE -->
     ${renderInteractiveLearningPanel()}
 
-    <!-- SUBJECT SECTIONS -->
-    ${compSubjects.map(subjName => {
-      const chList = sampleCompetitiveChapters[subjName] || [];
-      const totalSubjTopics = chList.reduce((acc, c) => acc + c.topics, 0);
-
-      return `
-      <div class="card pad-lg mb-6" style="border-radius:16px;border:1px solid var(--border);background:var(--surface)">
-        <div class="flex-b items-center mb-4" style="flex-wrap:wrap;gap:8px">
-          <div style="display:flex;align-items:center;gap:10px">
-            <span style="font-size:24px">${subjName === 'Physics' ? '⚡' : subjName === 'Chemistry' ? '🧪' : subjName === 'Mathematics' ? '📐' : '🧬'}</span>
-            <div>
-              <h3 style="font-size:17px;font-weight:800;color:var(--text);margin:0">${subjName}</h3>
-              <p class="tiny muted" style="margin:2px 0 0 0">${chList.length} Core Chapters · ${totalSubjTopics} Syllabus Topics</p>
-            </div>
-          </div>
-          <div class="flex gap-2">
-            <button class="btn btn-sm btn-outline" onclick="startCompetitiveTest('SUBJECT_MOCK', undefined, 60)">
-              ${subjName} Subject Mock (60m)
-            </button>
-          </div>
+    <section class="card pad-lg mb-6" aria-label="Curriculum Navigation">
+      <div class="flex-b items-center mb-4" style="flex-wrap:wrap;gap:12px">
+        <div class="flex items-center gap-2" style="flex-wrap:wrap">
+          <label for="ei3GradeSelect" class="tiny muted" style="font-weight:700">Standard / Stream:</label>
+          <select id="ei3GradeSelect" class="input" style="min-width:190px;padding:6px 10px" onchange="window.ei3SelectGrade(this.value)">
+            ${
+              standards.length
+                ? standards
+                    .map(
+                      (s) =>
+                        `<option value="${escapeHtml(String(s.grade_number))}" ${activeStd && s.grade_number === activeStd.grade_number ? 'selected' : ''}>Grade ${escapeHtml(String(s.grade_number))} · ${escapeHtml(String(s.stream || s.name))}</option>`
+                    )
+                    .join('')
+                : '<option value="">Loading standards…</option>'
+            }
+          </select>
         </div>
+        <input id="ei3ChapterSearch" type="search" class="input" placeholder="Search chapters or topics…" aria-label="Search chapters or topics" value="${escapeHtml(ei3CatalogState.searchQuery)}" oninput="window.ei3SetSearch(this.value)" style="min-width:220px;max-width:300px;padding:6px 10px" />
+      </div>
 
-        <div style="display:flex;flex-direction:column;gap:10px">
-          ${chList.map(ch => `
-            <div style="background:var(--surface-2);border:1px solid var(--border-2);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-              <div style="flex:1;min-width:240px">
-                <div class="flex items-center gap-2 mb-1">
-                  <span class="badge indigo" style="font-size:10px;font-weight:800">Chapter ${ch.num}</span>
-                  <span class="badge amber" style="font-size:10px">Awaiting Academic Approval</span>
-                </div>
-                <div style="font-size:14px;font-weight:700;color:var(--text)">${ch.title}</div>
-                <div class="tiny muted mt-1">${ch.topics} Topics · Aligned with ${meta.shortLabel} & NCERT Standards 11-12</div>
+      ${ei3CatalogState.error ? `<div class="badge red mb-3">${escapeHtml(ei3CatalogState.error)}</div>` : ''}
+      ${ei3CatalogState.loading ? `<p class="tiny muted">Loading curriculum hierarchy from server…</p>` : ''}
+
+      ${
+        subjects.length
+          ? `<div role="tablist" aria-label="Subjects" class="flex gap-2 mb-4" style="flex-wrap:wrap">
+              ${subjects
+                .map(
+                  (su) => `
+                  <button role="tab" aria-selected="${activeSubj && su.subject_id === activeSubj.subject_id ? 'true' : 'false'}"
+                    data-ei3-subject-id="${escapeHtml(su.subject_id)}"
+                    class="btn btn-sm ${activeSubj && su.subject_id === activeSubj.subject_id ? 'btn-primary' : 'btn-outline'}"
+                    onclick="window.ei3SelectSubject('${escapeHtml(su.subject_id)}')">
+                    ${escapeHtml(su.name)} (${Number(su.chapter_count || 0)} ch)${su.is_alias_subject ? ' · Alias' : ''}
+                  </button>`
+                )
+                .join('')}
+            </div>`
+          : !ei3CatalogState.loading
+            ? `<div class="empty"><b>No subjects available</b><p class="tiny muted">No authorized subjects found for this standard.</p></div>`
+            : ''
+      }
+
+      ${
+        activeSubj
+          ? `<div class="flex-b items-center mb-3" style="flex-wrap:wrap;gap:8px">
+              <div>
+                <h3 style="margin:0;font-size:17px;font-weight:800">${escapeHtml(activeSubj.name)}</h3>
+                <p class="tiny muted" style="margin:2px 0 0 0">${Number(activeSubj.chapter_count || 0)} Chapters · ${Number(activeSubj.topic_count || 0)} Mapped Topics · ${Number(activeSubj.approved_question_count || 0)} Approved Questions${activeSubj.is_alias_subject ? ` · Canonical ID alias resolved non-destructively` : ''}</p>
               </div>
-              <div class="flex gap-2 items-center">
-                <button class="btn btn-sm btn-outline" onclick="loadAdaptivePractice('${ch.id}')">
-                  🎯 Practice 20 MCQs
-                </button>
-                <button class="btn btn-sm btn-primary" onclick="startCompetitiveTest('CHAPTER_MOCK', '${ch.id}', 30)">
-                  ${icon('play')} Chapter Mock
-                </button>
-              </div>
+              <span class="badge grey" style="font-size:10px">Mastery Evidence: INSUFFICIENT_EVIDENCE</span>
             </div>
-          `).join('')}
-        </div>
-      </div>`;
-    }).join('')}
+            <div style="display:flex;flex-direction:column;gap:12px">
+              ${
+                filteredChapters.length
+                  ? filteredChapters
+                      .map((ch) => {
+                        const av = ch.availability || {};
+                        const isSelected = ei3CatalogState.selectedChapterId === ch.chapter_id;
+                        return `
+                        <article class="card pad" data-ei3-chapter-id="${escapeHtml(ch.chapter_id)}" style="background:var(--surface-2);border:1px solid ${isSelected ? 'var(--indigo)' : 'var(--border-2)'};border-radius:12px">
+                          <div class="flex-b items-start" style="flex-wrap:wrap;gap:10px">
+                            <div style="flex:1;min-width:240px">
+                              <div class="flex items-center gap-2 mb-1" style="flex-wrap:wrap">
+                                <span class="badge indigo" style="font-size:10px;font-weight:800">Chapter ${Number(ch.chapter_number)}</span>
+                                <span class="badge ${av.textbook_learning ? 'green' : 'amber'}" style="font-size:10px">${escapeHtml(String(ch.primary_readiness_state || 'STRUCTURE_ONLY'))}</span>
+                              </div>
+                              <div style="font-size:14px;font-weight:700;color:var(--text)">${escapeHtml(ch.title)}</div>
+                              <div class="tiny muted mt-1">${Number(ch.topic_count || 0)} Mapped Topics · ${Number(ch.review_pending_content_count || 0)} Pending Review · ${Number(ch.quarantined_content_count || 0)} Quarantined</div>
+                              <div class="flex gap-2 mt-2" style="flex-wrap:wrap">
+                                ${_ei3CapBadge('Textbook', !!av.textbook_learning)}
+                                ${_ei3CapBadge('MCQ Practice', !!av.topic_mcq_practice)}
+                                ${_ei3CapBadge('Assessment', !!av.chapter_assessment)}
+                                ${_ei3CapBadge('PYQs', !!av.previous_year_questions)}
+                                ${_ei3CapBadge('ConceptLab', !!av.concept_lab_simulations)}
+                                ${_ei3CapBadge('Copilot', !!av.ai_learning_copilot)}
+                                ${_ei3CapBadge('Revision/Mastery', !!av.revision_and_mastery)}
+                              </div>
+                            </div>
+                            <div class="flex gap-2 items-center" style="flex-wrap:wrap">
+                              <button class="btn btn-sm btn-primary" data-ei3-open-ch="${escapeHtml(ch.chapter_id)}" onclick="window.ei3OpenChapter('${escapeHtml(ch.chapter_id)}')">
+                                ${icon('book2')} Open Workspace
+                              </button>
+                            </div>
+                          </div>
+                          ${
+                            (ch.topics || []).length
+                              ? `<div class="flex gap-2 mt-3" style="flex-wrap:wrap">
+                                  ${ch.topics
+                                    .map(
+                                      (t: any) => `<button class="btn btn-xs btn-outline" data-ei3-topic-id="${escapeHtml(t.topic_id)}" onclick="window.ei3OpenChapter('${escapeHtml(ch.chapter_id)}','${escapeHtml(t.topic_id)}')">${Number(t.topic_order)}. ${escapeHtml(t.title)}</button>`
+                                    )
+                                    .join('')}
+                                </div>`
+                              : `<div class="tiny muted mt-2">No mapped topics yet.</div>`
+                          }
+                        </article>`;
+                      })
+                      .join('')
+                  : `<div class="empty"><b>No chapters match your search</b></div>`
+              }
+            </div>`
+          : ''
+      }
+    </section>
+
+    ${
+      ei3CatalogState.selectedChapterId
+        ? `<section id="ei3ChapterWorkspace" class="card pad-lg mb-6" aria-label="Chapter Learning Workspace" style="border:1px solid var(--indigo)">
+            ${
+              ei3CatalogState.workspaceLoading
+                ? `<p class="tiny muted">Loading verified chapter workspace…</p>`
+                : ei3CatalogState.workspaceError
+                  ? `<div class="badge red">${escapeHtml(ei3CatalogState.workspaceError)}</div>`
+                  : ws
+                    ? `<div>
+                        <div class="flex-b items-center mb-3" style="flex-wrap:wrap;gap:8px">
+                          <div>
+                            <span class="badge indigo" style="font-size:10px">Chapter ${Number(ws.chapter_number)}</span>
+                            <h3 style="margin:6px 0 2px 0;font-size:17px;font-weight:800">${escapeHtml(ws.chapter_title)}</h3>
+                            <p class="tiny muted" style="margin:0">${escapeHtml(ws.subject_name)} · Grade ${Number(ws.standard_grade || 0)} · Mastery Status: ${escapeHtml(String(ws.mastery_evidence_status || 'INSUFFICIENT_EVIDENCE'))}</p>
+                          </div>
+                        </div>
+                        ${
+                          rag?.status === 'EVIDENCE_FOUND' && (rag?.chunks || []).length
+                            ? `<div style="display:flex;flex-direction:column;gap:10px">
+                                ${rag.chunks
+                                  .map(
+                                    (c: any) => `<div style="padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-2)">
+                                      <p style="margin:0 0 6px 0;font-size:13px;line-height:1.5">${escapeHtml(c?.metadata?.text || '')}</p>
+                                      <div class="tiny muted">Source: ${escapeHtml(c?.metadata?.textbook_title || 'Unknown')} · Page ${escapeHtml(String(c?.metadata?.pdf_page_number ?? '—'))} · Status: HUMAN_APPROVED</div>
+                                    </div>`
+                                  )
+                                  .join('')}
+                              </div>`
+                            : `<div class="empty" style="padding:18px"><b>INSUFFICIENT_EVIDENCE — Approved textbook content unavailable</b><p class="tiny muted">Only HUMAN_APPROVED content with student_learning=True is shown to students. No unapproved passages or fabricated answers are displayed.</p></div>`
+                        }
+                      </div>`
+                    : ''
+            }
+          </section>`
+        : ''
+    }
   </div>`;
 }
 

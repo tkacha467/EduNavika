@@ -220,3 +220,4 @@ def run_browser_e2e() -> None:
 
 if __name__ == "__main__":
     run_browser_e2e()
+

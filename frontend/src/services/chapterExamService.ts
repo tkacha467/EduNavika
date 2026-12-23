@@ -233,6 +233,26 @@ export const chapterExamService = {
     return request<PyqPapersCatalogResponse>(`/exams/pyq-papers${qs}`);
   },
 
+  getPyqCatalogue(query: PyqCatalogueQuery = {}): Promise<PyqCatalogueResponse> {
+    const params: string[] = [];
+    if (query.exam_code) params.push(`exam_code=${encodeURIComponent(query.exam_code)}`);
+    if (query.year !== undefined && query.year !== null) params.push(`year=${encodeURIComponent(String(query.year))}`);
+    if (query.exam_date) params.push(`exam_date=${encodeURIComponent(query.exam_date)}`);
+    if (query.session) params.push(`session=${encodeURIComponent(query.session)}`);
+    if (query.shift) params.push(`shift=${encodeURIComponent(query.shift)}`);
+    if (query.paper) params.push(`paper=${encodeURIComponent(query.paper)}`);
+    if (query.language) params.push(`language=${encodeURIComponent(query.language)}`);
+    if (query.subject_id) params.push(`subject_id=${encodeURIComponent(query.subject_id)}`);
+    if (query.chapter_id) params.push(`chapter_id=${encodeURIComponent(query.chapter_id)}`);
+    if (query.topic_id) params.push(`topic_id=${encodeURIComponent(query.topic_id)}`);
+    if (query.question_type) params.push(`question_type=${encodeURIComponent(query.question_type)}`);
+    if (query.eligibility) params.push(`eligibility=${encodeURIComponent(query.eligibility)}`);
+    if (query.page) params.push(`page=${encodeURIComponent(String(query.page))}`);
+    if (query.page_size) params.push(`page_size=${encodeURIComponent(String(query.page_size))}`);
+    const qs = params.length ? `?${params.join('&')}` : '';
+    return request<PyqCatalogueResponse>(`/exams/pyq-catalogue${qs}`);
+  },
+
   startPyqPaper(
     paperIdentifier: string,
     payload: { simulation: boolean; question_count?: number; duration_minutes: number }
@@ -308,6 +328,95 @@ export interface PyqPapersCatalogResponse {
     missing_count: number;
   };
   papers: PyqPaperRecord[];
+}
+
+export interface PyqCatalogueQuery {
+  exam_code?: string;
+  year?: number | null;
+  exam_date?: string;
+  session?: string;
+  shift?: string;
+  paper?: string;
+  language?: string;
+  subject_id?: string;
+  chapter_id?: string;
+  topic_id?: string;
+  question_type?: string;
+  eligibility?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface PyqCataloguePaperItem {
+  entry_kind: 'PAPER_SLOT';
+  canonical_paper_id: string;
+  exam_code: string;
+  year: number;
+  exam_date: string | null;
+  session: string | null;
+  shift: string | null;
+  paper: string | null;
+  available_languages: string[];
+  availability_status: string;
+  extraction_status: string;
+  answer_verification_status: string;
+  curriculum_mapping_status: string;
+  marking_policy_status: string;
+  publication_rights_status: string;
+  publication_eligible: boolean;
+  official_source_url: string | null;
+}
+
+export interface PyqCatalogueQuestionItem {
+  entry_kind: 'QUESTION';
+  question_id: string;
+  canonical_question_id: string;
+  exam_code: string;
+  year: number | null;
+  exam_date: string | null;
+  session: string | null;
+  shift: string | null;
+  paper: string | null;
+  language: string;
+  available_languages: string[];
+  variant_count: number;
+  subject_code: string | null;
+  subject_id: string | null;
+  chapter_id: string | null;
+  topic_id: string | null;
+  question_type: string;
+  official_question_number: number | null;
+  identity_resolved: boolean;
+  availability_status: string;
+  extraction_status: string;
+  answer_verification_status: string;
+  curriculum_mapping_status: string;
+  marking_policy_id: string | null;
+  marking_policy_status: string;
+  publication_rights_status: string;
+  publication_eligible: boolean;
+  eligibility_bucket: string;
+  quarantine_status: string;
+  question_text?: string;
+  diagram_asset_url?: string | null;
+}
+
+export interface PyqCatalogueResponse {
+  summary: {
+    total_paper_slots: number;
+    total_unique_questions: number;
+    unmapped_questions_total: number;
+    unresolved_identity_questions_total: number;
+    publication_eligible_count: number;
+  };
+  pagination: {
+    page: number;
+    page_size: number;
+    total_items: number;
+    total_pages: number;
+  };
+  papers: PyqCataloguePaperItem[];
+  questions: PyqCatalogueQuestionItem[];
 }
 
 export interface PyqConceptStatItem {

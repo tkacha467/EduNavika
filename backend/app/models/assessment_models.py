@@ -21,6 +21,8 @@ __all__ = [
     "Attempt",
     "Answer",
     "AttemptStatus",
+    "MCQDraftBatch",
+    "MCQDraftBatchSlot",
 ]
 
 
@@ -155,3 +157,66 @@ class Answer(BaseModelMixin, Base):
     # Relationships
     attempt = relationship("Attempt", back_populates="answers")
     question = relationship("MCQQuestion", back_populates="answers")
+
+
+class MCQDraftBatch(BaseModelMixin, Base):
+    """Durable batch job record for controlled DRAFT MCQ generation (EI-4C)."""
+    __tablename__ = "mcq_draft_batches"
+
+    idempotency_key = Column(String(128), nullable=True, unique=True, index=True)
+    status = Column(String(24), default="QUEUED", server_default="QUEUED", nullable=False, index=True)
+    created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+
+    # Curriculum & generation config
+    standard_grade = Column(Integer, nullable=False)
+    subject_code = Column(String(32), nullable=False, index=True)
+    chapter_id = Column(String(36), ForeignKey("chapters.id", ondelete="CASCADE"), nullable=False, index=True)
+    topic_id = Column(String(36), ForeignKey("topics.id", ondelete="CASCADE"), nullable=False, index=True)
+    intended_difficulty = Column(String(24), default="DEVELOPING", server_default="DEVELOPING", nullable=False)
+    question_count = Column(Integer, default=3, server_default="3", nullable=False)
+    language = Column(String(10), default="en", server_default="en", nullable=False)
+    edition = Column(String(120), nullable=True)
+    generation_model = Column(String(100), default="ollama/gemma3:4b", nullable=False)
+    generation_version = Column(String(50), default="ei4c-batch-v1", nullable=False)
+    policy = Column(String(32), default="REVIEWER_DRAFTING", server_default="REVIEWER_DRAFTING", nullable=False)
+    max_retries = Column(Integer, default=1, server_default="1", nullable=False)
+    retry_count = Column(Integer, default=0, server_default="0", nullable=False)
+    semantic_similarity_threshold = Column(Float, default=0.75, server_default="0.75", nullable=False)
+
+    # Cancellation & atomic lease claiming
+    cancel_requested = Column(Boolean, default=False, server_default="0", nullable=False)
+    claimed_by = Column(String(64), nullable=True)
+    claimed_at = Column(DateTime(timezone=True), nullable=True)
+    lease_expires_at = Column(DateTime(timezone=True), nullable=True, index=True)
+
+    # Explicit execution authorization (live LLM disabled by default)
+    execution_authorized = Column(Boolean, default=False, server_default="0", nullable=False)
+    authorized_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    authorized_at = Column(DateTime(timezone=True), nullable=True)
+
+    # Progress & diagnostics
+    attempted_count = Column(Integer, default=0, server_default="0", nullable=False)
+    persisted_count = Column(Integer, default=0, server_default="0", nullable=False)
+    validation_passed_count = Column(Integer, default=0, server_default="0", nullable=False)
+    needs_review_count = Column(Integer, default=0, server_default="0", nullable=False)
+    validation_failed_count = Column(Integer, default=0, server_default="0", nullable=False)
+    duplicate_skipped_count = Column(Integer, default=0, server_default="0", nullable=False)
+    error_count = Column(Integer, default=0, server_default="0", nullable=False)
+    created_question_ids = Column(JSON, default=list, nullable=True)
+    errors = Column(JSON, default=list, nullable=True)
+    failure_reason = Column(Text, nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class MCQDraftBatchSlot(BaseModelMixin, Base):
+    """Database-enforced unique slot ledger preventing duplicate batch persistence (EI-4R)."""
+    __tablename__ = "mcq_draft_batch_slots"
+    __table_args__ = (
+        UniqueConstraint("batch_id", "slot_index", name="uq_mcq_draft_batch_slot"),
+    )
+
+    batch_id = Column(String(36), ForeignKey("mcq_draft_batches.id", ondelete="CASCADE"), nullable=False, index=True)
+    slot_index = Column(Integer, nullable=False)
+    question_id = Column(String(36), ForeignKey("mcq_questions.id", ondelete="CASCADE"), nullable=False, index=True)
+    worker_id = Column(String(64), nullable=False)

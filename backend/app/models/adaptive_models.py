@@ -58,6 +58,7 @@ class LearningEvent(BaseModelMixin, Base):
     response_time_ms = Column(Integer, nullable=True)
     hint_used = Column(Boolean, default=False, nullable=True)
     attempt_number = Column(Integer, default=1, nullable=True)
+    idempotency_key = Column(String(128), nullable=True, unique=True, index=True)
     event_metadata = Column(JSON, nullable=True)
 
     # Relationships

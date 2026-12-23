@@ -16,6 +16,22 @@ import uuid
 from sqlalchemy.orm import Session
 
 from backend.app.domain.enums import EventType, QuestionStatus
+from backend.app.domain.marking_policies import (
+    UnresolvedMarkingPolicyError,
+    evaluate_question_with_policy,
+    resolve_marking_policy,
+    validate_policy_for_paper,
+)
+from backend.app.domain.pyq_identity import (
+    build_canonical_paper_identity,
+    deduplicate_language_variants,
+    detect_single_topic_fallback_ids,
+    extract_subject_from_evidence,
+    is_fallback_curriculum_mapping,
+    is_question_publication_eligible,
+    is_rights_cleared,
+    sqlalchemy_publication_eligible_filters,
+)
 from backend.app.models.adaptive_models import LearningEvent
 from backend.app.models.assessment_models import MCQQuestion
 from backend.app.models.competitive_models import (
@@ -113,15 +129,12 @@ class ChapterExamService:
             cid: {"eligible_total": 0, "unseen_available": 0} for cid in chapter_ids
         }
 
-        # 1. Competitive Question records (CLEAN + VERIFIED + ELIGIBLE_FOR_SCORING)
+        # 1. Competitive Question records (fail-closed: verified + clean + approved + rights-cleared)
         comp_qs = (
             self.db.query(Question)
             .filter(
                 Question.topic_id.in_(topic_ids),
-                Question.quarantine_status == "CLEAN",
-                Question.answer_verification_status == "VERIFIED",
-                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-                Question.publish_permission != "FORBIDDEN",
+                *sqlalchemy_publication_eligible_filters(Question),
             )
             .order_by(Question.created_at.asc(), Question.id.asc())
             .all()
@@ -164,6 +177,9 @@ class ChapterExamService:
                     "_epsilon": q.numerical_tolerance_epsilon,
                     "_solution": q.solution_text,
                     "_ncert_citation": q.ncert_citation,
+                    "_evaluation_policy": q.evaluation_policy,
+                    "_scoring_policy_version": q.scoring_policy_version,
+                    "_official_status": q.official_status,
                 }
             )
 
@@ -487,6 +503,25 @@ class ChapterExamService:
         sel_opts = (r.selected_options or []) if r else []
         num_val = r.numerical_value if r else None
         has_answer = bool(sel_opts) or (num_val is not None)
+        pol_ver = q.get("_scoring_policy_version")
+        eval_pol = q.get("_evaluation_policy")
+        if pol_ver is not None or (eval_pol and str(eval_pol).upper() not in ("", "UNRESOLVED_POLICY")):
+            policy = resolve_marking_policy(pol_ver or eval_pol, require_verified=True)
+            pts, is_corr, attempted, _outcome = evaluate_question_with_policy(
+                policy=policy,
+                question_type=q["question_type"],
+                selected_options=sel_opts if (r and r.status != "UNANSWERED") else [],
+                numerical_value=num_val if (r and r.status != "UNANSWERED") else None,
+                correct_answer_raw=q.get("_correct_answer_raw"),
+                correct_options=q.get("_correct_options", []),
+                min_val=q.get("_min_val"),
+                max_val=q.get("_max_val"),
+                epsilon=q.get("_epsilon"),
+                official_status=q.get("_official_status"),
+                evaluation_policy=eval_pol,
+            )
+            return pts, is_corr, attempted
+
         if not has_answer or (r and r.status == "UNANSWERED"):
             return 0.0, False, False
 
@@ -497,17 +532,22 @@ class ChapterExamService:
                 q.get("_correct_answer_raw"),
                 exam_code=exam_code,
             )
-        elif qtype == "MCQ_MULTIPLE":
-            pts, is_corr = CompetitiveScoringEngine.evaluate_mcq_multiple(
+        elif qtype in ("MCQ_MULTIPLE", "MCQ_MULTI"):
+            pts, is_corr = CompetitiveScoringEngine.evaluate_mcq_multi_jee_advanced(
                 sel_opts, q.get("_correct_options", [])
+            )
+        elif qtype in ("MATCHING", "MATCH"):
+            pts, is_corr = CompetitiveScoringEngine.evaluate_matching(
+                sel_opts[0] if sel_opts else None,
+                q.get("_correct_answer_raw"),
             )
         else:
             pts, is_corr = CompetitiveScoringEngine.evaluate_numerical(
                 num_val,
-                q.get("_correct_answer_raw"),
-                min_val=q.get("_min_val"),
-                max_val=q.get("_max_val"),
+                q.get("_min_val"),
+                q.get("_max_val"),
                 epsilon=q.get("_epsilon"),
+                exam_code=exam_code,
             )
         return pts, is_corr, True
 
@@ -603,7 +643,13 @@ class ChapterExamService:
                     score=100.0 if is_corr else 0.0,
                     response_time_ms=int((r.time_spent_seconds or 0) * 1000),
                     session_id=sess.id,
-                    event_metadata={"source": "sprint1_chapter_exam", "exam_code": sess.exam_code},
+                    hint_used=None,
+                    idempotency_key=f"chapter_exam:{sess.id}:{qid}",
+                    event_metadata={
+                        "source": "sprint1_chapter_exam",
+                        "exam_code": sess.exam_code,
+                        "hint_telemetry_available": False,
+                    },
                     auto_commit=True,
                 )
             except Exception:
@@ -801,6 +847,7 @@ class ChapterExamService:
                 db_paper = papers_by_ident.get("NEET_2021_M4")
 
             verified_cnt = 0
+            rights_pending_cnt = 0
             review_pending_cnt = 0
             paper_ident = db_paper.paper_identifier if db_paper else rec["record_id"]
             if db_paper:
@@ -808,12 +855,21 @@ class ChapterExamService:
                     self.db.query(Question)
                     .filter(
                         Question.exam_paper_id == db_paper.id,
+                        *sqlalchemy_publication_eligible_filters(Question),
+                    )
+                    .count()
+                )
+                key_verified_qs = (
+                    self.db.query(Question.rights_status)
+                    .filter(
+                        Question.exam_paper_id == db_paper.id,
                         Question.answer_verification_status == "VERIFIED",
                         Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
                         Question.quarantine_status == "CLEAN",
                     )
-                    .count()
+                    .all()
                 )
+                rights_pending_cnt = sum(1 for (rs,) in key_verified_qs if not is_rights_cleared(rs))
                 review_pending_cnt = (
                     self.db.query(Question)
                     .filter(
@@ -842,12 +898,252 @@ class ChapterExamService:
                     "paper_identifier": paper_ident,
                     "availability_status": avail,
                     "verified_question_count": verified_cnt,
+                    "rights_pending_count": rights_pending_cnt,
                     "review_pending_count": review_pending_cnt,
                     "simulation_eligible": sim_eligible,
                 }
             )
 
         return {"summary": manifest["summary"], "papers": out}
+
+    def get_unified_pyq_catalogue(
+        self,
+        *,
+        is_privileged: bool = False,
+        exam_code: Optional[str] = None,
+        year: Optional[int] = None,
+        exam_date: Optional[str] = None,
+        session: Optional[str] = None,
+        shift: Optional[str] = None,
+        paper: Optional[str] = None,
+        language: Optional[str] = None,
+        subject_id: Optional[str] = None,
+        chapter_id: Optional[str] = None,
+        topic_id: Optional[str] = None,
+        question_type: Optional[str] = None,
+        eligibility: Optional[str] = None,
+        page: int = 1,
+        page_size: int = 25,
+    ) -> Dict[str, Any]:
+        """
+        Unified read-only PYQ catalogue (EI-7B.3).
+        - Deduplicates EN/HI language variants without losing availability metadata
+        - Separates availability, extraction, verification, curriculum mapping,
+          marking-policy, and publication-rights statuses
+        - Enforces role-based visibility: students never receive restricted question content,
+          answers, restricted diagrams, or internal source PDF paths
+        """
+        from backend.app.services.pyq_manifest_service import build_granular_pyq_manifest
+
+        page = max(1, int(page))
+        page_size = min(100, max(1, int(page_size)))
+
+        all_papers = self.db.query(ExamPaper).all()
+        paper_map = {p.id: p for p in all_papers}
+        all_qs = self.db.query(Question).all()
+        fallback_topic_ids = detect_single_topic_fallback_ids(all_qs)
+
+        topics_map = {t.id: t for t in self.db.query(Topic).all()}
+        chapters_map = {c.id: c for c in self.db.query(Chapter).all()}
+        subjects_map = {s.id: s for s in self.db.query(Subject).all()}
+
+        # Build canonical paper-level entries from manifest (deduped across EN/HI variants)
+        manifest = build_granular_pyq_manifest(output_path=None)
+        paper_groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        for rec in manifest["records"]:
+            cpid = build_canonical_paper_identity(
+                exam_code=rec["exam_family"],
+                exam_year=rec["year"],
+                session=rec.get("session"),
+                shift=rec.get("shift"),
+                paper_code=rec.get("paper_code"),
+                exam_date=rec.get("exam_date"),
+            )
+            paper_groups[cpid].append(rec)
+
+        paper_items: List[Dict[str, Any]] = []
+        for cpid, recs in sorted(paper_groups.items()):
+            langs = sorted({str(r.get("language") or "EN").upper() for r in recs})
+            primary = recs[0]
+            avail = (
+                "LOCAL_PDF_AVAILABLE"
+                if any(r["availability_status"] != "MISSING_FROM_LOCAL_CORPUS" for r in recs)
+                else "MISSING"
+            )
+            item: Dict[str, Any] = {
+                "entry_kind": "PAPER_SLOT",
+                "canonical_paper_id": cpid,
+                "exam_code": primary["exam_family"],
+                "year": primary["year"],
+                "exam_date": primary.get("exam_date"),
+                "session": primary.get("session"),
+                "shift": primary.get("shift"),
+                "paper": primary.get("paper_code"),
+                "available_languages": langs,
+                "availability_status": avail,
+                "extraction_status": "NOT_EXTRACTED",
+                "answer_verification_status": "VERIFIED" if any(r.get("official_answer_key_verified") for r in recs) else "UNVERIFIED",
+                "curriculum_mapping_status": "UNMAPPED",
+                "marking_policy_status": "UNVERIFIED_OR_PENDING",
+                "publication_rights_status": "PENDING_LEGAL_REVIEW" if avail != "MISSING" else "NOT_ACQUIRED",
+                "publication_eligible": False,
+                "official_source_url": primary.get("source_url"),
+            }
+            if is_privileged:
+                item["local_filenames"] = [r.get("local_filename") for r in recs if r.get("local_filename")]
+            paper_items.append(item)
+
+        # Build canonical question-level records (grouped for EN/HI variant preservation)
+        q_raw_records: List[Dict[str, Any]] = []
+        for q in all_qs:
+            ep = paper_map.get(q.exam_paper_id)
+            tp = topics_map.get(q.topic_id)
+            ch = chapters_map.get(tp.chapter_id) if tp else None
+            su = subjects_map.get(ch.subject_id) if ch else None
+            ev_subj = extract_subject_from_evidence(q.official_status_evidence)
+            is_unmapped = is_fallback_curriculum_mapping(
+                q, tp, detected_fallback_topic_ids=fallback_topic_ids
+            )
+            pub_ok = is_question_publication_eligible(q)
+            pol_id = q.scoring_policy_version or q.evaluation_policy
+            pol_status = "UNVERIFIED_OR_PENDING"
+            if pol_id:
+                try:
+                    pol = resolve_marking_policy(pol_id, require_verified=True)
+                    validate_policy_for_paper(
+                        pol,
+                        exam_code=ep.exam_code if ep else "",
+                        exam_year=ep.exam_year if ep else None,
+                        question_type=q.question_type,
+                    )
+                    pol_status = "VERIFIED"
+                except UnresolvedMarkingPolicyError:
+                    pol_status = "UNVERIFIED_OR_PENDING"
+
+            identity_resolved = bool(ep is not None and q.paper_question_number is not None)
+            lang = "EN"
+            if ep and "HI" in (ep.paper_identifier or "").upper():
+                lang = "HI"
+
+            if pub_ok:
+                elig_bucket = "PUBLICATION_ELIGIBLE"
+            elif q.answer_verification_status == "VERIFIED" and not is_rights_cleared(q.rights_status):
+                elig_bucket = "KEY_VERIFIED_RIGHTS_PENDING"
+            elif q.quarantine_status != "CLEAN":
+                elig_bucket = "QUARANTINED"
+            else:
+                elig_bucket = "EXTRACTED_UNVERIFIED"
+
+            rec: Dict[str, Any] = {
+                "entry_kind": "QUESTION",
+                "question_id": q.id,
+                "exam_code": ep.exam_code if ep else "UNKNOWN",
+                "year": ep.exam_year if ep else None,
+                "exam_year": ep.exam_year if ep else 0,
+                "exam_date": ep.exam_date.isoformat() if (ep and ep.exam_date) else None,
+                "session": ep.session_or_shift if ep else None,
+                "shift": ep.session_or_shift if ep else None,
+                "paper": ep.paper_code if ep else None,
+                "paper_code": ep.paper_code if ep else None,
+                "language": lang,
+                "subject_code": ev_subj or (su.name if su else "UNKNOWN"),
+                "subject_id": None if is_unmapped else (su.id if su else None),
+                "chapter_id": None if is_unmapped else (ch.id if ch else None),
+                "topic_id": None if is_unmapped else q.topic_id,
+                "section_code": q.question_type,
+                "official_question_number": q.paper_question_number,
+                "question_type": q.question_type,
+                "identity_resolved": identity_resolved,
+                "availability_status": "LOCAL_PDF_AVAILABLE" if ep else "UNKNOWN",
+                "extraction_status": q.verification_status,
+                "answer_verification_status": q.answer_verification_status,
+                "curriculum_mapping_status": "UNMAPPED" if is_unmapped else "MAPPED",
+                "marking_policy_id": pol_id,
+                "marking_policy_status": pol_status,
+                "publication_rights_status": q.rights_status,
+                "publication_eligible": pub_ok,
+                "eligibility_bucket": elig_bucket,
+                "quarantine_status": q.quarantine_status,
+            }
+            # Role-based visibility: NEVER expose restricted stems, answers, diagrams, or internal paths to students
+            if is_privileged:
+                rec["question_text"] = q.question_text
+                rec["correct_answer_raw"] = q.correct_answer_raw
+                rec["diagram_asset_url"] = q.diagram_asset_url
+                rec["source_pdf_path"] = ep.source_pdf_path if ep else None
+            elif pub_ok:
+                rec["question_text"] = q.question_text
+                rec["diagram_asset_url"] = q.diagram_asset_url
+            q_raw_records.append(rec)
+
+        deduped_qs = deduplicate_language_variants(q_raw_records)
+        unmapped_total = sum(1 for r in deduped_qs if r["curriculum_mapping_status"] == "UNMAPPED")
+        unresolved_id_total = sum(1 for r in deduped_qs if not r["identity_resolved"])
+
+        # Apply filters
+        def _matches(r: Dict[str, Any]) -> bool:
+            if exam_code and str(r.get("exam_code") or "").upper() != exam_code.upper():
+                return False
+            if year is not None and r.get("year") != year:
+                return False
+            if exam_date and r.get("exam_date") != exam_date:
+                return False
+            if session and session.lower() not in str(r.get("session") or "").lower():
+                return False
+            if shift and shift.lower() not in str(r.get("shift") or "").lower():
+                return False
+            if paper and paper.upper() not in str(r.get("paper") or "").upper():
+                return False
+            if language and language.upper() not in [x.upper() for x in (r.get("available_languages") or [r.get("language") or ""])]:
+                return False
+            if subject_id and r.get("subject_id") != subject_id:
+                return False
+            if chapter_id and r.get("chapter_id") != chapter_id:
+                return False
+            if topic_id and r.get("topic_id") != topic_id:
+                return False
+            if question_type and str(r.get("question_type") or "").upper() != question_type.upper():
+                return False
+            if eligibility:
+                el = eligibility.upper()
+                if el == "UNMAPPED" and r.get("curriculum_mapping_status") != "UNMAPPED":
+                    return False
+                if el == "MISSING" and r.get("availability_status") != "MISSING":
+                    return False
+                if el not in ("UNMAPPED", "MISSING") and r.get("eligibility_bucket") != el:
+                    return False
+            return True
+
+        filtered_qs = [r for r in deduped_qs if _matches(r)]
+        filtered_papers = [p for p in paper_items if _matches(p)]
+
+        total_qs = len(filtered_qs)
+        start = (page - 1) * page_size
+        end = start + page_size
+        # Strip nested raw variant payloads for students to guarantee zero hidden field leakage
+        page_qs = []
+        for r in filtered_qs[start:end]:
+            clean = {k: v for k, v in r.items() if k != "variants"}
+            clean["variant_count"] = len(r.get("variants") or [])
+            page_qs.append(clean)
+
+        return {
+            "summary": {
+                "total_paper_slots": len(filtered_papers),
+                "total_unique_questions": total_qs,
+                "unmapped_questions_total": unmapped_total,
+                "unresolved_identity_questions_total": unresolved_id_total,
+                "publication_eligible_count": sum(1 for r in filtered_qs if r["publication_eligible"]),
+            },
+            "pagination": {
+                "page": page,
+                "page_size": page_size,
+                "total_items": total_qs,
+                "total_pages": max(1, (total_qs + page_size - 1) // page_size),
+            },
+            "papers": filtered_papers,
+            "questions": page_qs,
+        }
 
     def start_pyq_paper_session(
         self,
@@ -870,16 +1166,14 @@ class ChapterExamService:
             self.db.query(Question)
             .filter(
                 Question.exam_paper_id == paper.id,
-                Question.answer_verification_status == "VERIFIED",
-                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-                Question.quarantine_status == "CLEAN",
+                *sqlalchemy_publication_eligible_filters(Question),
             )
             .order_by(Question.paper_question_number.asc(), Question.id.asc())
             .all()
         )
         if not verified_qs:
             raise InsufficientQuestionCapacityError(
-                f"Paper '{paper_identifier}' has 0 verified scoring-eligible questions.",
+                f"Paper '{paper_identifier}' has 0 publication-eligible (verified & rights-cleared) questions.",
                 diagnostics={"paper_identifier": paper_identifier, "verified_count": 0},
             )
 
@@ -897,6 +1191,19 @@ class ChapterExamService:
             )
 
         selected_qs = verified_qs if simulation else verified_qs[: (question_count or len(verified_qs))]
+        # Validate marking policies are bound to this exact paper/year/question_type BEFORE creating session
+        policy_snapshots: Dict[str, Dict[str, Any]] = {}
+        for q in selected_qs:
+            pol_id = q.scoring_policy_version or q.evaluation_policy
+            if pol_id and str(pol_id).upper() not in ("", "UNRESOLVED_POLICY"):
+                pol = resolve_marking_policy(pol_id, require_verified=True)
+                validate_policy_for_paper(
+                    pol,
+                    exam_code=paper.exam_code,
+                    exam_year=paper.exam_year,
+                    question_type=q.question_type,
+                )
+                policy_snapshots[pol.policy_id] = pol.to_snapshot()
         now = datetime.now(timezone.utc)
         duration_seconds = duration_minutes * 60
         expires_at = now + timedelta(seconds=duration_seconds)
@@ -934,6 +1241,9 @@ class ChapterExamService:
                     "_epsilon": q.numerical_tolerance_epsilon,
                     "_solution": q.solution_text,
                     "_ncert_citation": q.ncert_citation or f"{paper.paper_identifier} Q{q.paper_question_number}",
+                    "_evaluation_policy": q.evaluation_policy,
+                    "_scoring_policy_version": q.scoring_policy_version,
+                    "_official_status": q.official_status,
                 }
             )
 
@@ -948,6 +1258,7 @@ class ChapterExamService:
             duration_seconds=duration_seconds,
             status="IN_PROGRESS",
             question_snapshot=snapshot,
+            submission_payload={"marking_policy_snapshots": policy_snapshots} if policy_snapshots else None,
         )
         self.db.add(sess)
         for snap in snapshot:
@@ -991,27 +1302,24 @@ class ChapterExamService:
             if ev.correctness:
                 obs_by_topic[ev.topic_id]["correct"] += 1
 
-        pyq_counts = {
-            row[0]: int(row[1])
-            for row in self.db.query(Question.topic_id, Question.id)
-            .filter(
-                Question.answer_verification_status == "VERIFIED",
-                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-            )
-            .all()
-        } if False else {}
-        # Aggregate verified PYQ count per topic cleanly
-        verified_pyq_rows = (
-            self.db.query(Question.topic_id)
-            .filter(
-                Question.answer_verification_status == "VERIFIED",
-                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-                Question.quarantine_status == "CLEAN",
-            )
+        # Aggregate publication-eligible & non-fallback PYQ count per topic cleanly
+        pyq_counts: Dict[str, int] = {}
+        all_eligible_pyqs = (
+            self.db.query(Question)
+            .filter(*sqlalchemy_publication_eligible_filters(Question))
             .all()
         )
-        for (tid,) in verified_pyq_rows:
-            pyq_counts[tid] = pyq_counts.get(tid, 0) + 1
+        fallback_topic_ids = detect_single_topic_fallback_ids(all_eligible_pyqs)
+        topic_title_map = {t.id: t for t in self.db.query(Topic).all()}
+        for q_row in all_eligible_pyqs:
+            tp_obj = topic_title_map.get(q_row.topic_id)
+            if is_fallback_curriculum_mapping(
+                q_row,
+                tp_obj,
+                detected_fallback_topic_ids=fallback_topic_ids,
+            ):
+                continue
+            pyq_counts[q_row.topic_id] = pyq_counts.get(q_row.topic_id, 0) + 1
 
         rows = (
             self.db.query(Topic, Chapter, Subject, Standard)

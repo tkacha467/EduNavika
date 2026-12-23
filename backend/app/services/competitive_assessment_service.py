@@ -11,6 +11,13 @@ from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Session
 
+from backend.app.domain.marking_policies import (
+    MarkingPolicy,
+    evaluate_question_with_policy,
+    resolve_marking_policy,
+    validate_policy_for_paper,
+)
+from backend.app.domain.pyq_identity import sqlalchemy_publication_eligible_filters
 from backend.app.models.competitive_models import (
     Question,
     ExamPaper,
@@ -100,6 +107,64 @@ class CompetitiveScoringEngine:
         return 0.0, False
 
     @staticmethod
+    def evaluate_matching(
+        selected_option: Optional[str],
+        correct_option: Optional[str],
+        correct_marks: float = 3.0,
+        incorrect_marks: float = -1.0,
+    ) -> Tuple[float, bool]:
+        """Evaluates Matching / Matrix-Match question mapped to an official option key."""
+        if not selected_option:
+            return 0.0, False
+        sel = selected_option.strip().upper()
+        corr = (correct_option or "").strip().upper()
+        if sel == corr and corr:
+            return correct_marks, True
+        return incorrect_marks, False
+
+    @staticmethod
+    def evaluate_mcq_multiple(
+        selected_options: List[str],
+        correct_options: List[str],
+    ) -> Tuple[float, bool]:
+        """Compatibility alias for evaluate_mcq_multi_jee_advanced."""
+        return CompetitiveScoringEngine.evaluate_mcq_multi_jee_advanced(selected_options, correct_options)
+
+    @staticmethod
+    def evaluate_with_policy(
+        policy_id: Optional[str],
+        *,
+        question_type: str,
+        selected_option: Optional[str] = None,
+        selected_options: Optional[List[str]] = None,
+        numerical_value: Optional[float] = None,
+        correct_answer_raw: Optional[str] = None,
+        correct_options: Optional[List[str]] = None,
+        min_val: Optional[float] = None,
+        max_val: Optional[float] = None,
+        epsilon: Optional[float] = None,
+        official_status: Optional[str] = None,
+        evaluation_policy: Optional[str] = None,
+    ) -> Tuple[float, bool, bool, str, MarkingPolicy]:
+        """Fail-closed versioned scoring entry point. Raises UnresolvedMarkingPolicyError if unverified."""
+        policy = resolve_marking_policy(policy_id, require_verified=True)
+        pts, is_corr, attempted, outcome = evaluate_question_with_policy(
+            policy=policy,
+            question_type=question_type,
+            selected_option=selected_option,
+            selected_options=selected_options,
+            numerical_value=numerical_value,
+            correct_answer_raw=correct_answer_raw,
+            correct_options=correct_options,
+            min_val=min_val,
+            max_val=max_val,
+            epsilon=epsilon,
+            official_status=official_status,
+            evaluation_policy=evaluation_policy,
+        )
+        return pts, is_corr, attempted, outcome, policy
+
+    @staticmethod
     def evaluate_numerical(
         user_value: Optional[float],
         min_val: Optional[float],
@@ -149,12 +214,9 @@ class CompetitiveAssessmentService:
         duration_seconds = duration_minutes * 60
         expires_at = now + timedelta(seconds=duration_seconds)
 
-        # Base query for verified eligible questions
+        # Base query for verified, scoring-eligible, and rights-cleared questions (fail-closed)
         base_query = self.db.query(Question).filter(
-            Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-            Question.answer_verification_status != "UNVERIFIED",
-            Question.quarantine_status == "CLEAN",
-            Question.publish_permission != "FORBIDDEN",
+            *sqlalchemy_publication_eligible_filters(Question),
         )
 
         questions = []
@@ -246,6 +308,8 @@ class CompetitiveAssessmentService:
                 "_solution": q.solution_text,
                 "_ncert_citation": q.ncert_citation,
                 "_evaluation_policy": q.evaluation_policy,
+                "_scoring_policy_version": q.scoring_policy_version,
+                "_official_status": q.official_status,
             })
 
         session = CompetitiveAssessmentSession(
@@ -406,12 +470,15 @@ class CompetitiveAssessmentService:
 
         subject_scores: Dict[str, Dict[str, float]] = {}
         review_items = []
+        policy_snapshots: Dict[str, Dict[str, Any]] = {}
 
         for q in questions:
             qid = q["question_id"]
             q_type = q["question_type"]
             subj = q["subject_name"]
             eval_policy = str(q.get("_evaluation_policy") or "").upper()
+            pol_ver = q.get("_scoring_policy_version")
+            off_status = q.get("_official_status")
             resp = responses.get(qid, {})
 
             if subj not in subject_scores:
@@ -419,10 +486,18 @@ class CompetitiveAssessmentService:
 
             subject_scores[subj]["total"] += 1
 
-            # Standard max points per question
-            max_pts = 4.0 if exam_code != "JEE_ADVANCED" else 3.0
-            if q_type == "MCQ_MULTI":
-                max_pts = 4.0
+            # Fail closed when a question carries an explicit unresolved/pending policy
+            resolved_policy: Optional[MarkingPolicy] = None
+            if pol_ver is not None or (eval_policy and eval_policy not in ("DROPPED_EXCLUDED", "DROPPED_FULL_MARKS")):
+                candidate_pid = pol_ver or eval_policy
+                resolved_policy = resolve_marking_policy(candidate_pid, require_verified=True)
+                validate_policy_for_paper(resolved_policy, exam_code=exam_code, question_type=q_type)
+                policy_snapshots[resolved_policy.policy_id] = resolved_policy.to_snapshot()
+                max_pts = resolved_policy.max_marks_for_type(q_type)
+            else:
+                max_pts = 4.0 if exam_code != "JEE_ADVANCED" else 3.0
+                if q_type in ("MCQ_MULTI", "MCQ_MULTIPLE"):
+                    max_pts = 4.0
 
             sel_opt = resp.get("selected_option")
             sel_opts = resp.get("selected_options") or ([sel_opt] if sel_opt else [])
@@ -446,6 +521,36 @@ class CompetitiveAssessmentService:
                 subject_scores[subj]["correct"] += 1
                 if is_attempted:
                     subject_scores[subj]["attempted"] += 1
+            elif resolved_policy is not None:
+                max_possible_score += max_pts
+                subject_scores[subj]["max_score"] += max_pts
+                points, is_correct, is_attempted, _outcome = evaluate_question_with_policy(
+                    policy=resolved_policy,
+                    question_type=q_type,
+                    selected_option=sel_opt,
+                    selected_options=sel_opts,
+                    numerical_value=num_val,
+                    correct_answer_raw=q.get("_correct_answer_raw"),
+                    correct_options=q.get("_correct_options"),
+                    min_val=q.get("_min_val"),
+                    max_val=q.get("_max_val"),
+                    epsilon=q.get("_epsilon"),
+                    official_status=off_status,
+                    evaluation_policy=eval_policy,
+                )
+                if not is_attempted:
+                    unattempted_count += 1
+                else:
+                    subject_scores[subj]["attempted"] += 1
+                    if is_correct:
+                        correct_count += 1
+                        subject_scores[subj]["correct"] += 1
+                    else:
+                        t_title = q.get("topic_title") or "General"
+                        topic_mistakes[t_title] = topic_mistakes.get(t_title, 0) + 1
+                        if points < 0:
+                            incorrect_count += 1
+                            negative_marking_loss += abs(points)
             else:
                 max_possible_score += max_pts
                 subject_scores[subj]["max_score"] += max_pts
@@ -459,13 +564,17 @@ class CompetitiveAssessmentService:
                         points, is_correct = CompetitiveScoringEngine.evaluate_scq(
                             sel_opt, q["_correct_answer_raw"], exam_code
                         )
-                    elif q_type == "MCQ_MULTI":
+                    elif q_type in ("MCQ_MULTI", "MCQ_MULTIPLE"):
                         points, is_correct = CompetitiveScoringEngine.evaluate_mcq_multi_jee_advanced(
                             sel_opts, q["_correct_options"]
                         )
                     elif q_type == "NUMERICAL":
                         points, is_correct = CompetitiveScoringEngine.evaluate_numerical(
                             num_val, q["_min_val"], q["_max_val"], q["_epsilon"], exam_code
+                        )
+                    elif q_type in ("MATCHING", "MATCH"):
+                        points, is_correct = CompetitiveScoringEngine.evaluate_matching(
+                            sel_opt, q["_correct_answer_raw"]
                         )
                     else:
                         points, is_correct = CompetitiveScoringEngine.evaluate_scq(
@@ -533,6 +642,7 @@ class CompetitiveAssessmentService:
             "negative_marking_loss": round(negative_marking_loss, 1),
             "topic_mistakes": topic_mistakes,
             "subject_breakdown": subject_scores,
+            "marking_policy_snapshots": policy_snapshots,
             "questions_review": review_items,
             "submitted_at": now.isoformat(),
         }

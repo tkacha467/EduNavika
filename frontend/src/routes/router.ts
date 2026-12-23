@@ -56,6 +56,7 @@ import { bindExamWorkspaceEvents } from '../features/student/ExamWorkspace';
 import { bindPyqWorkspaceEvents } from '../features/student/PyqWorkspace';
 import { bindConceptMapEvents } from '../features/student/ConceptPerformanceMap';
 import { studentConceptLab, bindConceptLabEvents } from '../features/student/ConceptLab';
+import { bindLearningProfileEvents } from '../features/student/LearningProfileCard';
 import { studentMistakeNotebook, bindMistakeNotebookEvents } from '../features/student/MistakeNotebook';
 import { bindAcademicContentReviewEvents } from '../features/teacher/AcademicContentReviewPanel';
 import { resetTeacherDashboardState } from '../services/teacherService';
@@ -323,6 +324,7 @@ export function renderCurrentRoute(): void {
     bindConceptLabEvents(() => renderCurrentRoute());
     bindMistakeNotebookEvents(() => renderCurrentRoute());
     bindStudentInterventionEvents(() => renderCurrentRoute());
+    bindLearningProfileEvents(() => renderCurrentRoute());
     bindInteractiveLearningEvents(() => renderCurrentRoute());
   } else if (user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
     if (cleanRoute === 'teacher/review') {

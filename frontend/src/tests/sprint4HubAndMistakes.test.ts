@@ -85,3 +85,4 @@ describe('Sprint 4 Simulations, Mistake Notebook & Intelligence Hub', () => {
     expect(html).toContain('REPEATED_INCORRECT');
   });
 });
+

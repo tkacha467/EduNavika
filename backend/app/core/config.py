@@ -2,6 +2,7 @@ import os
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, model_validator
+from sqlalchemy.engine.url import make_url
 
 
 class Settings(BaseSettings):
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
         default="sqlite:///./data/edunavika_runtime.db",
         description="Database connection URL. SQLite runtime DB is designated for local development; PostgreSQL is the production and research database."
     )
+    DB_POOL_SIZE: int = Field(default=10, ge=1, le=100, description="PostgreSQL connection pool size")
+    DB_MAX_OVERFLOW: int = Field(default=20, ge=0, le=200, description="PostgreSQL max overflow connections")
+    DB_POOL_TIMEOUT: int = Field(default=30, ge=1, le=300, description="PostgreSQL pool checkout timeout (seconds)")
+    DB_POOL_RECYCLE: int = Field(default=1800, ge=60, le=86400, description="PostgreSQL connection recycle age (seconds)")
+    DB_POOL_PRE_PING: bool = Field(default=True, description="Enable SQLAlchemy pool_pre_ping liveness checks")
     
     # Security
     SECRET_KEY: str = Field(default="")
@@ -83,11 +89,22 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_security(self):
+        raw_url = (self.DATABASE_URL or "").strip()
+        if not raw_url:
+            raise ValueError("DATABASE_URL must be non-empty")
+        try:
+            parsed_url = make_url(raw_url)
+        except Exception:
+            raise ValueError("DATABASE_URL is invalid or unparseable") from None
+        backend_name = parsed_url.get_backend_name()
+        if backend_name not in {"sqlite", "postgresql"}:
+            raise ValueError(f"Unsupported DATABASE_URL dialect: '{backend_name}'")
+
         if self.ENV.lower() in {"production", "prod"}:
             if len(self.SECRET_KEY) < 32 or "insecure" in self.SECRET_KEY.lower():
                 raise ValueError("Production requires an environment-supplied SECRET_KEY of at least 32 characters")
-            if not self.DATABASE_URL or self.DATABASE_URL.startswith("sqlite:///"):
-                raise ValueError("Production requires an explicitly configured non-SQLite DATABASE_URL")
+            if backend_name != "postgresql":
+                raise ValueError("Production requires an explicitly configured PostgreSQL DATABASE_URL")
         return self
 
 

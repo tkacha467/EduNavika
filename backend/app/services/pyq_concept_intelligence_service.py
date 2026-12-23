@@ -16,6 +16,11 @@ from typing import Any, Dict, List, Optional, Set
 
 from sqlalchemy.orm import Session
 
+from backend.app.domain.pyq_identity import (
+    detect_single_topic_fallback_ids,
+    is_fallback_curriculum_mapping,
+    sqlalchemy_publication_eligible_filters,
+)
 from backend.app.models.competitive_models import ExamPaper, Question
 from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
 from backend.app.models.textbook_models import CurriculumConcept
@@ -158,16 +163,14 @@ class PYQConceptIntelligenceService:
             .join(Chapter, Chapter.id == Topic.chapter_id)
             .join(Subject, Subject.id == Chapter.subject_id)
             .join(Standard, Standard.id == Subject.standard_id)
-            .filter(
-                Question.answer_verification_status == "VERIFIED",
-                Question.eligibility_for_scoring == "ELIGIBLE_FOR_SCORING",
-                Question.quarantine_status == "CLEAN",
-            )
+            .filter(*sqlalchemy_publication_eligible_filters(Question))
         )
         if exam_code:
             q = q.filter(ExamPaper.exam_code == exam_code)
 
         rows = q.all()
+        fallback_topic_ids = detect_single_topic_fallback_ids([r[0] for r in rows])
+        unmapped_question_count = 0
         covered_papers: Set[str] = set()
         by_topic: Dict[str, Dict[str, Any]] = defaultdict(
             lambda: {
@@ -184,7 +187,14 @@ class PYQConceptIntelligenceService:
             }
         )
 
-        for _ques, paper, topic, ch, subj, std in rows:
+        for ques, paper, topic, ch, subj, std in rows:
+            if is_fallback_curriculum_mapping(
+                ques,
+                topic,
+                detected_fallback_topic_ids=fallback_topic_ids,
+            ):
+                unmapped_question_count += 1
+                continue
             covered_papers.add(paper.id)
             entry = by_topic[topic.id]
             entry["topic_id"] = topic.id
@@ -223,9 +233,11 @@ class PYQConceptIntelligenceService:
 
         return {
             "total_verified_papers_covered": len(covered_papers),
+            "unmapped_question_count": unmapped_question_count,
             "concepts": concepts_out,
             "interpretation_note": (
-                "Historical observed counts normalized across currently verified papers only. "
+                "Historical observed counts normalized across rights-cleared, verified papers with "
+                "confirmed topic mappings only. Fallback/unmapped topics are excluded. "
                 "Does not predict future examination probability or guarantee topic appearance."
             ),
         }

@@ -20,6 +20,7 @@ from backend.app.api.v1.endpoints import (
     academic_review,
     institutional,
     teacher,
+    students,
 )
 
 api_router = APIRouter()
@@ -81,6 +82,9 @@ api_router.include_router(institutional.router)
 # Teacher Intelligence & Interventions (Sprint 7C / 7E)
 api_router.include_router(teacher.router)
 api_router.include_router(teacher.student_router)
+
+# Student Learning Profile (EI-5B)
+api_router.include_router(students.router)
 
 # Users & Profiles
 api_router.include_router(users.router, tags=["Users & Profiles"])

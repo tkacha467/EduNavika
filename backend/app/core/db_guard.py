@@ -17,7 +17,47 @@ from urllib.parse import unquote
 
 
 DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[3]
-_CRED_MASK_RE = re.compile(r"(://[^:/?#\s]+:)([^@/?#\s]+)(@)")
+_CRED_MASK_RE = re.compile(r"(://[^:/?#\s]+:)([^\s]+)(@[^@/?#\s]+)")
+ALLOWED_PG_TEST_DATABASES = frozenset({"edunavika_pg_test"})
+ALLOWED_PG_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def validate_test_dbapi_connection(dbapi_connection: object, persistent_db_path: str) -> None:
+    """
+    Fail-closed test connection guard:
+    - SQLite connections must never touch persistent edunavika.db.
+    - PostgreSQL (psycopg) connections must target exact allowlisted edunavika_pg_test on loopback.
+    - All other / unsupported connections fail closed.
+    """
+    import sqlite3
+
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA database_list")
+        for row in cursor.fetchall():
+            db_file = row[2]
+            if db_file:
+                real_file = os.path.realpath(db_file).lower()
+                if real_file == persistent_db_path or (real_file.endswith("edunavika.db") and "test" not in real_file):
+                    cursor.close()
+                    raise RuntimeError(
+                        f"DATABASE ISOLATION VIOLATION: Test process attempted to open connection "
+                        f"to persistent development database: {db_file}"
+                    )
+        cursor.close()
+        return
+
+    mod = getattr(type(dbapi_connection), "__module__", "")
+    info = getattr(dbapi_connection, "info", None)
+    dbname = getattr(info, "dbname", None)
+    host = getattr(info, "host", None)
+    if mod.startswith("psycopg") and dbname in ALLOWED_PG_TEST_DATABASES and host in ALLOWED_PG_LOOPBACK_HOSTS:
+        return
+
+    raise RuntimeError(
+        f"DATABASE ISOLATION VIOLATION: Unsupported or non-isolated database connection "
+        f"(module={mod!r}, dbname={dbname!r}, host={host!r})."
+    )
 
 
 def mask_db_credentials(db_url: str) -> str:

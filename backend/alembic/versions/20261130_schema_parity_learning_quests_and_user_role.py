@@ -102,7 +102,7 @@ def upgrade() -> None:
     # 2. Align users.role to support REVIEWER (8 chars) while preserving all existing user records
     invalid_role_count = bind.execute(
         sa.text(
-            "SELECT COUNT(*) FROM users WHERE role IS NULL OR role NOT IN ('STUDENT', 'TEACHER', 'ADMIN', 'REVIEWER')"
+            "SELECT COUNT(*) FROM users WHERE role IS NULL OR CAST(role AS TEXT) NOT IN ('STUDENT', 'TEACHER', 'ADMIN', 'REVIEWER')"
         )
     ).scalar()
     if invalid_role_count and invalid_role_count > 0:
@@ -142,7 +142,7 @@ def downgrade() -> None:
     # 1. Never drop learning_quests or delete historical learning quest rows.
     # 2. Refuse lossy truncation if any REVIEWER account exists.
     reviewer_count = bind.execute(
-        sa.text("SELECT COUNT(*) FROM users WHERE role = 'REVIEWER'")
+        sa.text("SELECT COUNT(*) FROM users WHERE CAST(role AS TEXT) = 'REVIEWER'")
     ).scalar()
     if reviewer_count and reviewer_count > 0:
         raise RuntimeError(

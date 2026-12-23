@@ -23,6 +23,7 @@ import uuid
 import pymupdf
 from sqlalchemy.orm import Session
 
+from backend.app.domain.pyq_identity import is_rights_cleared
 from backend.app.ingestion.competitive_paper_parser import compute_file_sha256, extract_paper_metadata
 from backend.app.models.competitive_models import (
     Examination,
@@ -307,7 +308,8 @@ class PYQProcessingEngine:
                     quarantine_status="CLEAN" if is_eligible else "REVIEW_REQUIRED",
                     eligibility_for_scoring="ELIGIBLE_FOR_SCORING" if is_eligible else "INELIGIBLE_UNVERIFIED_KEY",
                     verification_status="VERIFIED" if is_eligible else "REVIEW_PENDING",
-                    publish_permission="APPROVED" if is_eligible else "FORBIDDEN",
+                    publish_permission="FORBIDDEN",
+                    rights_status="PENDING_LEGAL_REVIEW",
                     scoring_policy_version="NTA_NEET_2021_V1",
                     content_hash=chash,
                 )
@@ -750,7 +752,7 @@ class PYQProcessingEngine:
             qtype = str(item.get("question_type", "SCQ")).upper()
             raw_ans = item.get("official_answer")
             has_key = raw_ans is not None and str(raw_ans).strip() != ""
-            rights_ok = rights_status in ("PUBLIC_OFFICIAL_KEY", "CLEARED")
+            rights_ok = is_rights_cleared(rights_status)
             eligible = "ELIGIBLE_FOR_SCORING" if (has_key and rights_ok) else "INELIGIBLE_UNVERIFIED_KEY"
             ver_status = "VERIFIED" if has_key else "EXTRACTED"
             q_status = "CLEAN" if (has_key and rights_ok) else "REVIEW_REQUIRED"
@@ -849,8 +851,10 @@ class PYQProcessingEngine:
                 q.verification_status = "VERIFIED"
                 q.quarantine_status = "CLEAN"
                 q.eligibility_for_scoring = "ELIGIBLE_FOR_SCORING"
-                if q.rights_status not in ("RESTRICTED",):
+                if is_rights_cleared(q.rights_status):
                     q.publish_permission = "APPROVED"
+                else:
+                    q.publish_permission = "FORBIDDEN"
                 dropped_or_bonus += 1
             elif ans_raw is not None and str(ans_raw).strip() != "":
                 q.correct_answer_raw = str(ans_raw).strip()
@@ -858,8 +862,10 @@ class PYQProcessingEngine:
                 q.verification_status = "VERIFIED"
                 q.quarantine_status = "CLEAN"
                 q.eligibility_for_scoring = "ELIGIBLE_FOR_SCORING"
-                if q.rights_status not in ("RESTRICTED",):
+                if is_rights_cleared(q.rights_status):
                     q.publish_permission = "APPROVED"
+                else:
+                    q.publish_permission = "FORBIDDEN"
                 if entry.get("numerical_min_val") is not None:
                     q.numerical_min_val = float(entry["numerical_min_val"])
                 if entry.get("numerical_max_val") is not None:
