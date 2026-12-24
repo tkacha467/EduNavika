@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-24T06:28:00Z",
+  "audit_mode": "CODE_AND_DISPOSABLE_CLONE_VERIFICATION",
+  "authoritative_scope": "Standard 11-12 Science (JEE Main, JEE Advanced, NEET UG) ONLY. Standard 10 permanently retired from active workflows.",
+  "safety_defects_fixed": [
+    {
+      "file": "backend/app/services/curriculum_promotion_service.py",
+      "defect": "Missing rights_status defaulted to AUTHORIZED_CURRICULUM (fail-open).",
+      "fix": "Defaults to PENDING_LEGAL_REVIEW and checks is_rights_cleared(rights_status) (fail-closed).",
+      "verified_by": "test_pr03b2a_promotion_missing_rights_fails_closed"
+    },
+    {
+      "file": "backend/app/services/textbook_rag_service.py",
+      "defect": "from_learning_contents() did not restrict Standard.grade_number when standard_grade was None.",
+      "fix": "Unconditionally filters Standard.grade_number.in_([11, 12]) and returns empty index for unsupported explicit grades.",
+      "verified_by": "test_pr03b2a_rag_catalog_profile_and_navigator_exclude_std10"
+    }
+  ],
+  "scope_isolation_enforcement": [
+    "backend/app/api/v1/endpoints/curriculum.py: GET /api/v1/curriculum/catalog filters Standard.grade_number.in_([11, 12]); grade=10 returns [].",
+    "backend/app/services/student_learning_profile_service.py: Joins Standard and filters grade_number.in_([11, 12]); raises PermissionError for Std 10 subjects.",
+    "backend/app/services/adaptive_mcq_selector_service.py: Joins Standard and filters grade_number.in_([11, 12]); raises PermissionError for Std 10 subjects.",
+    "backend/app/services/learning_navigator_service.py: Filters allowed_grade_numbers through SUPPORTED_GRADES (11, 12).",
+    "backend/app/services/teacher_intelligence_service.py: Replaced [10] fallback with SUPPORTED_GRADES."
+  ],
+  "disposable_clone_archival_dry_run": {
+    "source": "data/edunavika_runtime.db (copy only; live DB untouched)",
+    "hard_deletions": 0,
+    "deactivated_standard_10_hierarchy": {
+      "standards": 1,
+      "subjects": 9,
+      "chapters": 38,
+      "topics": 47
+    },
+    "remaining_active_hierarchy": {
+      "standards": 2,
+      "subjects": 8,
+      "chapters": 99,
+      "topics": 464
+    },
+    "integrity_check": "ok",
+    "foreign_key_errors": 0,
+    "preserved_learning_contents": 473,
+    "preserved_mcq_questions": 146
+  },
+  "verification_results": {
+    "pytest_pr03b2a": "3 passed, 7 warnings in 8.86s",
+    "pytest_pr03a": "3 passed (verified earlier in task-10553)",
+    "ruff_check": "All checks passed! (8 files)"
+  },
+  "database_checksums_untouched": {
+    "historical_edunavika_db": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "runtime_edunavika_db": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A"
+  }
+}

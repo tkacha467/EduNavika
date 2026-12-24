@@ -16,10 +16,10 @@ export const DEFAULT_STUDENT: User = {
   role: 'student',
   is_active: true,
   initials: 'ST',
-  grade: 'Grade 10',
-  grade_number: 10,
+  grade: 'Unassigned',
+  grade_number: undefined,
   section: 'Science',
-  school: 'GSEB Higher Secondary School',
+  school: 'Higher Secondary Science',
   roll: 'STU-2026-0001',
   joined: 'Today',
   streak: 0,
@@ -35,10 +35,10 @@ export const DEFAULT_TEACHER: User = {
   role: 'teacher',
   is_active: true,
   initials: 'FR',
-  grade: 'Grade 10',
+  grade: 'Faculty',
   section: 'Science',
   school: 'EduNavika Faculty Workspace',
-  subjects: 'Curriculum & Question Review',
+  subjects: 'Physics, Chemistry, Mathematics & Biology',
 };
 
 export class AuthService {
@@ -61,7 +61,7 @@ export class AuthService {
         this.currentUser = null;
       }
     }
-    if (savedRole && (savedRole === 'student' || savedRole === 'teacher')) {
+    if (savedRole && (savedRole === 'student' || savedRole === 'teacher' || savedRole === 'reviewer' || savedRole === 'admin')) {
       this.currentRole = savedRole;
     }
   }

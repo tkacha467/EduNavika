@@ -213,6 +213,6 @@ export function renderBuilderModal() {
 
   modalEl.querySelector('#btnBuilderPub')?.addEventListener('click', () => {
     closeOverlay();
-    toast('Exam published', 'Grade 10 · Section A', 'good');
+    toast('Exam published', 'Class 11–12 · Science', 'good');
   });
 }

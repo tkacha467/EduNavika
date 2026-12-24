@@ -78,22 +78,27 @@ class TeacherInterventionService:
         topic: Optional[Topic] = None
         chapter: Optional[Chapter] = None
 
+        from backend.app.domain.product_scope import (
+            get_active_supported_chapter,
+            get_active_supported_topic,
+        )
+
         if topic_id:
-            topic = self.db.query(Topic).filter(Topic.id == topic_id, Topic.is_active == True).first()
+            topic = get_active_supported_topic(self.db, topic_id)
             if not topic:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found or inactive.")
-            chapter = self.db.query(Chapter).filter(Chapter.id == topic.chapter_id, Chapter.is_active == True).first()
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found, inactive, or outside active Standard 11-12 scope.")
+            chapter = get_active_supported_chapter(self.db, topic.chapter_id)
             if not chapter:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent chapter not found.")
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent chapter not found or outside active Standard 11-12 scope.")
             if chapter_id and chapter.id != chapter_id:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Topic does not belong to the specified chapter.",
                 )
         elif chapter_id:
-            chapter = self.db.query(Chapter).filter(Chapter.id == chapter_id, Chapter.is_active == True).first()
+            chapter = get_active_supported_chapter(self.db, chapter_id)
             if not chapter:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found or inactive.")
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found, inactive, or outside active Standard 11-12 scope.")
             topic = (
                 self.db.query(Topic)
                 .filter(Topic.chapter_id == chapter.id, Topic.is_active == True)

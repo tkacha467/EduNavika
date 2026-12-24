@@ -387,7 +387,11 @@ class TextbookRAGService:
         language: str = "en",
     ) -> "TextbookRAGService":
         """Build index from runtime LearningContent rows preserving approval metadata."""
+        from backend.app.domain.product_scope import SUPPORTED_GRADES, ProductScopePolicy
         from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
+
+        if standard_grade is not None and not ProductScopePolicy.is_supported_grade(standard_grade):
+            return cls([])
 
         q = (
             db.query(LearningContent, Topic, Chapter, Subject, Standard)
@@ -395,6 +399,7 @@ class TextbookRAGService:
             .join(Chapter, Chapter.id == Topic.chapter_id)
             .join(Subject, Subject.id == Chapter.subject_id)
             .join(Standard, Standard.id == Subject.standard_id)
+            .filter(Standard.grade_number.in_(list(SUPPORTED_GRADES)))
         )
         if standard_grade is not None:
             q = q.filter(Standard.grade_number == standard_grade)

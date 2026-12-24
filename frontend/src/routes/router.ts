@@ -58,7 +58,7 @@ import { bindConceptMapEvents } from '../features/student/ConceptPerformanceMap'
 import { studentConceptLab, bindConceptLabEvents } from '../features/student/ConceptLab';
 import { bindLearningProfileEvents } from '../features/student/LearningProfileCard';
 import { studentMistakeNotebook, bindMistakeNotebookEvents } from '../features/student/MistakeNotebook';
-import { bindAcademicContentReviewEvents } from '../features/teacher/AcademicContentReviewPanel';
+import { bindAcademicContentReviewEvents, resetAcademicReviewCache } from '../features/teacher/AcademicContentReviewPanel';
 import { resetTeacherDashboardState } from '../services/teacherService';
 import {
   teacherDashboard,
@@ -204,18 +204,21 @@ export function navigate(route: string): void {
     target = 'student/dashboard';
   } else if (role === 'teacher' && target.startsWith('student/')) {
     target = 'teacher/dashboard';
+  } else if ((role as string) === 'reviewer' && !target.startsWith('teacher/review')) {
+    target = 'teacher/review';
   }
 
   const cleanTarget = target.split('?')[0];
 
-  // Standard boundary guard: prevent Class 10 students from accessing competitive PYQ modules
+  // Controlled profile-correction guard: legacy out-of-scope students keep access to onboarding & dashboard
   const user = getCurrentUser();
-  const isClass10 = role === 'student' && user && (user.grade_number === 10 || user.grade === 'Grade 10');
-  if (isClass10 && cleanTarget === 'student/pyqs') {
-    target = 'student/dashboard';
+  const needsCorrection =
+    role === 'student' && user && user.grade_number !== 11 && user.grade_number !== 12;
+  if (needsCorrection && cleanTarget === 'student/pyqs') {
+    target = 'onboarding';
   }
   if (!ROUTES[cleanTarget]) {
-    target = `${role}/dashboard`;
+    target = (role as string) === 'reviewer' ? 'teacher/review' : `${role}/dashboard`;
   }
 
   currentRoute = target;
@@ -290,6 +293,7 @@ export function renderCurrentRoute(): void {
     lastActiveUserId = nextUserId;
     clearStudentViewsExamCache();
     resetTeacherDashboardState();
+    resetAcademicReviewCache();
   }
   const cleanRoute = currentRoute.split('?')[0];
 
@@ -360,6 +364,7 @@ function bindShellInteractions(): void {
       lastActiveUserId = null;
       clearStudentViewsExamCache();
       resetTeacherDashboardState();
+      resetAcademicReviewCache();
       authService.logout();
       navigate('login');
     };

@@ -526,7 +526,7 @@ export function renderProgressSection(p?: StudentProgressResponse, firstName: st
         <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--indigo);display:flex;align-items:center;gap:6px">
           <span>📊</span> Your Progress & Knowledge Health
         </div>
-        <p style="font-size:12px;color:var(--text-3);margin:2px 0 0 0">Standard 10 syllabus mastery computed locally from verified learning events</p>
+        <p style="font-size:12px;color:var(--text-3);margin:2px 0 0 0">Class 11–12 Science syllabus mastery computed locally from verified learning events</p>
       </div>
       <button class="btn btn-sm btn-outline" data-go="student/analytics">Detailed Learning Journey →</button>
     </div>
@@ -1379,7 +1379,7 @@ export function subjectDetailPage(): string {
         <div class="flex gap-4 wrap">
           <div class="subj-ic" style="background:${s.bg};color:${s.color};width:64px;height:64px;font-size:18px;border-radius:16px">${s.code}</div>
           <div style="flex:1;min-width:220px">
-            <div class="flex gap-2 mb-2">${riskBadge(s.risk)}<span class="badge grey">Grade 10 · Science</span></div>
+            <div class="flex gap-2 mb-2">${riskBadge(s.risk)}<span class="badge grey">Class 11–12 · Science</span></div>
             <h1 class="h1 mb-2">${s.name}</h1>
             <p class="body">${s.topics} topics · ${s.done} completed · Average mastery ${s.mastery}%</p>
           </div>
@@ -1523,7 +1523,7 @@ export function subjectDetailPage(): string {
 export function studentSubjects(): string {
   return `
   <div class="page">
-    ${pageHead('Subjects', 'Your subjects', '6 subjects enrolled for Grade 10 · Science stream.', '<button class="btn btn-primary" onclick="navigate(\'student/learning\')">' + icon('book') + ' My Learning</button>')}
+    ${pageHead('Subjects', 'Your subjects', 'Physics, Chemistry, Mathematics & Biology · Class 11–12 Science.', '<button class="btn btn-primary" onclick="navigate(\'student/learning\')">' + icon('book') + ' My Learning</button>')}
     <div class="grid g-3">
       ${SUBJECTS.map(s => `
         <div class="card hoverable pad-lg" style="cursor:pointer" onclick="openSubject('${s.id}')">
@@ -1687,7 +1687,7 @@ export function studentRevision(): string {
         <p style="color:var(--text-3);max-width:520px;margin:0 auto 20px auto;font-size:13.5px;line-height:1.5">
           ${t('revision.emptyDesc')}
         </p>
-        <button class="btn btn-primary" onclick="navigate('student/learning')">${icon('play')} Practice Standard 10 Syllabus</button>
+        <button class="btn btn-primary" onclick="navigate('student/learning')">${icon('play')} Practice Class 11–12 Syllabus</button>
       </div>
     ` : `
     <!-- Due Today -->
@@ -1933,7 +1933,7 @@ export function studentAnalytics(): string {
     ${pageHead(
       'Learning Progress & Journey',
       'Continuous on-device progress tracking',
-      `Empirical telemetry, syllabus mastery distribution, and real-time learning history for GSEB Standard 10 (${p?.overall.subject_name || 'Science & Technology'}).`,
+      `Empirical telemetry, syllabus mastery distribution, and real-time learning history for Class 11–12 Science (${p?.overall.subject_name || 'Science'}).`,
       '<button class="btn btn-sm btn-outline" onclick="loadStudentProgress(true).then(() => { const r = document.getElementById(\'main\'); if(r) r.innerHTML = studentAnalytics(); toast(\'Progress Refreshed\',\'Empirical telemetry updated\',\'good\'); })">' + icon('refresh') + ' Refresh</button>'
     )}
 
@@ -1948,7 +1948,7 @@ export function studentAnalytics(): string {
           ${trendBadge}
         </div>
         <div class="stat-s tiny muted" style="margin-top:4px">
-          ${p?.overall.recent_activity_at ? `Last active: ${new Date(p.overall.recent_activity_at).toLocaleDateString()}` : (p?.overall.subject_name || 'GSEB Std 10 Science')}
+          ${p?.overall.recent_activity_at ? `Last active: ${new Date(p.overall.recent_activity_at).toLocaleDateString()}` : (p?.overall.subject_name || 'Class 11–12 Science')}
         </div>
       </div>
     </div>
@@ -1958,7 +1958,7 @@ export function studentAnalytics(): string {
       <div class="flex-b mb-2" style="align-items:center">
         <div>
           <h3 style="font-size:15px;font-weight:700;margin:0">Syllabus Mastery Distribution</h3>
-          <p class="tiny muted" style="margin-top:2px">4-tier empirical mastery model for ${p?.overall.subject_name || 'Science & Technology'} (GSEB Standard 10)</p>
+          <p class="tiny muted" style="margin-top:2px">4-tier empirical mastery model for ${p?.overall.subject_name || 'Science'} (Class 11–12 Science)</p>
         </div>
         <span class="badge grey">${p?.overall.subject_name ? `${p.overall.subject_name}: ` : ''}${totalTopics} Supported Topics</span>
       </div>
@@ -2068,7 +2068,7 @@ export function studentAnalytics(): string {
       <div class="card-h flex-b items-center">
         <div>
           <h3>Curriculum Topic Performance</h3>
-          <p class="tiny muted">GSEB Standard 10 curriculum breakdown with adaptive recommendations</p>
+          <p class="tiny muted">Class 11–12 Science curriculum breakdown with adaptive recommendations</p>
         </div>
         <span class="badge grey">${topics.length} Curriculum Units</span>
       </div>
@@ -2580,7 +2580,7 @@ export async function openTopicContentReader(topicId: string, topicTitle: string
     }
 
     const firstChunk = chunks[0];
-    const sourceDoc = firstChunk.source_document || 'NCERT Standard 10';
+    const sourceDoc = firstChunk.source_document || 'Class 11–12 NCERT Science';
     const sourcePage = firstChunk.source_page || '—';
 
     openModal(`
@@ -2670,8 +2670,8 @@ export function studentMaterials(): string {
     ${renderActiveExamBanner()}
     ${pageHead(
       'Your Learning Resources',
-      'Standard 10 Curriculum & Local Resources',
-      'Standard 10 curriculum and verified learning materials are available directly on this device without constant internet connectivity.',
+      'Class 11–12 Science Curriculum & Local Resources',
+      'Class 11–12 Science curriculum and verified learning materials are available directly on this device without constant internet connectivity.',
       '<button class="btn btn-primary" onclick="loadAdaptivePractice()">' + icon('play') + ' Adaptive Practice</button>'
     )}
 
@@ -2681,7 +2681,7 @@ export function studentMaterials(): string {
         <span style="font-size:11px;font-weight:800;color:#38BDF8;text-transform:uppercase;letter-spacing:.06em">⚡ On-Device Knowledge Store</span>
         <span class="badge" style="background:rgba(74,222,128,.15);color:#4ADE80;border:1px solid rgba(74,222,128,.3)">100% Offline Accessible</span>
       </div>
-      <h3 style="font-size:18px;font-weight:800;color:#F8FAFC;margin-bottom:6px">Standard 10 GSEB / NCERT Curriculum</h3>
+      <h3 style="font-size:18px;font-weight:800;color:#F8FAFC;margin-bottom:6px">Class 11–12 Science Curriculum</h3>
       <p style="font-size:13px;color:#94A3B8;line-height:1.5;margin:0">
         All textbook source passages, BM25 semantic indices, and verified canonical question banks are pre-loaded locally on this device.
         No school uploads, external LMS accounts, or internet connections required.
@@ -2700,13 +2700,13 @@ export function studentMaterials(): string {
     ${!activeSubj ? `
       <div class="card pad-lg" style="text-align:center;color:var(--text-3)">
         <div style="font-size:32px;margin-bottom:8px">📚</div>
-        <b>Loading Standard 10 curriculum hierarchy...</b>
+        <b>Loading Class 11–12 Science curriculum hierarchy...</b>
       </div>
     ` : `
       <div class="sec-head">
         <div>
           <h2>${getCurriculumSubjectIcon(activeSubj.name)} ${formatSubjectDisplayName(activeSubj.name)} (${activeSubj.total_chapters} Chapters)</h2>
-          <p>Verified syllabus structure for GSEB Standard 10.</p>
+          <p>Verified syllabus structure for Class 11–12 Science.</p>
         </div>
       </div>
 
@@ -2733,7 +2733,7 @@ export function studentMaterials(): string {
                     </div>
                     ${tp.content_available ? `
                       <div class="tiny" style="color:var(--text-3)">
-                        📖 <b>Source:</b> ${tp.source_document || 'NCERT Standard 10'} · <b>Page:</b> ${tp.source_page || '—'} · <b>Chunks:</b> ${tp.content_count}
+                        📖 <b>Source:</b> ${tp.source_document || 'Class 11–12 NCERT Science'} · <b>Page:</b> ${tp.source_page || '—'} · <b>Chunks:</b> ${tp.content_count}
                       </div>
                     ` : `
                       <div class="tiny" style="color:var(--text-3)">
@@ -3012,7 +3012,7 @@ export function studentAssignments(): string {
       <div class="card-b">
         ${items.length === 0 ? `
           <div style="text-align:center;padding:36px 24px;color:var(--text-3)">
-            All Standard 10 practice tasks and revision modules are self-paced and managed directly on-device in Personalized Practice and Revision Plan.
+            All Class 11–12 Science practice tasks and revision modules are self-paced and managed directly on-device in Personalized Practice and Revision Plan.
           </div>
         ` : items.map(i => `
           <div style="padding:16px 0;border-bottom:1px solid var(--border-2)">
@@ -3043,7 +3043,7 @@ export function studentTimetable(): string {
   const tt = TIMETABLE;
   return `
   <div class="page">
-    ${pageHead('Timetable', 'Weekly class schedule', 'Your regular weekly schedule for Grade 10 · Section A.')}
+    ${pageHead('Timetable', 'Weekly class schedule', 'Your regular weekly schedule for Class 11–12 Science.')}
     <div class="card">
       <div class="card-h">
         <h3>Week of Sep 15 – Sep 19, 2026</h3>
@@ -3335,7 +3335,7 @@ export function openAIPanel(): void {
           <h3 style="font-size:15px;margin:0">EduNavika AI</h3>
           <span class="badge" style="background:var(--green-50,#E6F4EA);color:var(--green-700,#137333);font-size:10.5px;font-weight:700">● On-Device Ready</span>
         </div>
-        <div class="sub" style="font-size:11.5px;color:var(--text-3);margin-top:2px">Private On-Device Assistant · Grounded in Standard 10 GSEB Syllabus</div>
+        <div class="sub" style="font-size:11.5px;color:var(--text-3);margin-top:2px">Private On-Device Assistant · Grounded in Class 11–12 Science Syllabus</div>
       </div>
       <button class="btn btn-sm btn-icon" onclick="closeOverlay()">${icon('x')}</button>
     </div>
@@ -3343,7 +3343,7 @@ export function openAIPanel(): void {
       <div class="msg" style="display:flex;gap:10px">
         <div class="ai-mark" style="width:28px;height:28px;border-radius:8px;background:var(--teal-50);color:var(--teal-600);display:grid;place-items:center;flex:0 0 auto">${icon('sparkles', 'ic-sm')}</div>
         <div class="bubble" style="background:var(--teal-50);border:1px solid rgba(24,166,166,.2);padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.55">
-          Hello ${getCurrentUser().full_name?.split(' ')[0] || 'Student'} 👋 I am your <b>on-device learning assistant</b>. I run locally on this machine to explain concepts step-by-step using your official <b>GSEB Standard 10 textbooks</b>. What concept would you like to explore?
+          Hello ${getCurrentUser().full_name?.split(' ')[0] || 'Student'} 👋 I am your <b>on-device learning assistant</b>. I run locally on this machine to explain concepts step-by-step using your approved <b>Class 11–12 Science textbooks</b>. What concept would you like to explore?
         </div>
       </div>
       <div style="font-size:11.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-top:4px">Demo Prompts</div>
@@ -3499,8 +3499,8 @@ export async function sendAI(q?: string): Promise<void> {
            </div>`;
 
       const sourcesList = expRes.sources && expRes.sources.length > 0
-        ? expRes.sources.map(s => `STD-10 Science (Page ${s.source_page || 'N/A'})`).join(' · ')
-        : 'STD-10 Science Chapter 1';
+        ? expRes.sources.map(s => `Class 11–12 Science (Page ${s.source_page || 'N/A'})`).join(' · ')
+        : 'Class 11–12 Science';
 
       const sourcesHtml = `
         <div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(24,166,166,.3);font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:6px">
@@ -3583,7 +3583,7 @@ export function aiReply(q: string): string {
   if (s.includes('physics') && (s.includes('declin') || s.includes('why'))) return 'Your <b>Physics knowledge health</b> dropped from 72% to 42% over 5 sessions — but only on <b>Electricity & Circuits</b>.<br><br>What the data shows:<br>• Accuracy dropped 24% on multi-step problems<br>• You haven\'t revised this topic in 9 days<br>• Response time increased by 40%<br><br>Recommended: 20-minute revision session today, focused on circuit diagrams.';
   if (s.includes('plan') || s.includes('revision')) return 'Here\'s a 3-day Physics revision plan for your upcoming assessment:<br><br><b>Day 1 (today):</b> Electricity — read notes, then 10 practice questions<br><b>Day 2:</b> Circuit diagrams — 15 questions, timed<br><b>Day 3:</b> Full mixed check — 20 MCQ, review mistakes<br><br>I can add this directly to your Revision Plan.';
   if (s.includes('first') || s.includes('today') || s.includes('study')) return 'Your three priorities for today:<br><br>1. <b>Physics — Electricity</b> (highest forgetting risk, 42% knowledge health)<br>2. <b>Chemistry — Organic Chemistry</b> (35% knowledge health)<br>3. <b>Mathematics — Probability</b> (revision overdue)<br><br>Start with Physics — it has the highest impact on your upcoming assessment.';
-  return 'Here is what I can tell you from your current Grade 10 material: this concept is covered in your syllabus and connects to topics you are already studying. Try the practice set inside <b>My Learning</b>, and if a specific part is confusing, ask me about that part directly and I will break it down step by step.';
+  return 'Here is what I can tell you from your current Class 11–12 Science material: this concept is covered in your syllabus and connects to topics you are already studying. Try the practice set inside <b>My Learning</b>, and if a specific part is confusing, ask me about that part directly and I will break it down step by step.';
 }
 
 export function openSubject(id: string): void {
@@ -3819,7 +3819,7 @@ export function studentPractice(): string {
             ` : `
               <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);margin-bottom:12px;background:rgba(255,255,255,.6);padding:6px 12px;border-radius:8px">
                 <span style="font-weight:700;color:var(--indigo)">📖 Verified Provenance:</span>
-                <span>${practiceState.lastResponse.source_document || 'STD-10 Science'} (Textbook Page ${practiceState.lastResponse.source_page || 14})</span>
+                <span>${practiceState.lastResponse.source_document || 'Class 11–12 Science'} (Textbook Page ${practiceState.lastResponse.source_page || '—'})</span>
               </div>
             `}
 
@@ -4213,7 +4213,7 @@ export function studentConstellation(): string {
   const p = progressState.data;
   const topics = p?.topics || [];
 
-  // Standard 10 Subjects and Chapters for graph grouping
+  // Class 11-12 Science Subjects and Chapters for graph grouping
   const scienceTopics = [
     { id: '5a321a44-bc06-4db4-a50f-5e53f913b612', name: 'Chemical Reactions & Equations', chap: 'Ch 1 Science', x: 20, y: 30 },
     { id: 'efee2da2-bd20-42bb-ad01-df2516530b1f', name: 'Acids, Bases and Salts', chap: 'Ch 2 Science', x: 38, y: 22 },
@@ -4239,7 +4239,7 @@ export function studentConstellation(): string {
   <div class="page">
     ${pageHead(
       'Knowledge Constellation',
-      'Interactive visual graph of your Standard 10 curriculum',
+      'Interactive visual graph of your Class 11–12 Science curriculum',
       'Explore syllabus chapters as interconnected star nodes. Node brightness and colour reflect real on-device mastery and retention health.',
       '<button class="btn btn-primary" onclick="loadAdaptivePractice()">' + icon('play') + ' Adaptive Practice</button>'
     )}
@@ -4247,7 +4247,7 @@ export function studentConstellation(): string {
     <!-- CONSTELLATION CANVAS CONTAINER -->
     <div class="card pad-lg mb-6 constellation-canvas" style="color:#fff">
       <div style="position:absolute;top:16px;left:20px;z-index:2;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span class="badge" style="background:rgba(56,189,248,.2);color:#38BDF8;font-weight:700">✦ GSEB Std 10 Curriculum Grid</span>
+        <span class="badge" style="background:rgba(56,189,248,.2);color:#38BDF8;font-weight:700">✦ Class 11–12 Science Curriculum Grid</span>
         <span style="font-size:12px;color:#94A3B8">Click any star node to inspect textbook source chunks or launch practice</span>
       </div>
 
@@ -4333,7 +4333,7 @@ export function inspectConstellationNode(topicId: string, topicName: string): vo
     <div class="grid g-3 mb-4" style="gap:12px;background:var(--surface-2);padding:12px;border-radius:10px;border:1px solid var(--border-2)">
       <div><span class="tiny muted">Accuracy</span><div style="font-weight:800;color:var(--text)">${acc}</div></div>
       <div><span class="tiny muted">Retention Risk</span><div style="font-weight:800;color:var(--text)">${risk}</div></div>
-      <div><span class="tiny muted">Textbook Provenance</span><div style="font-weight:700;color:var(--text)">GSEB Std 10 Verified</div></div>
+      <div><span class="tiny muted">Textbook Provenance</span><div style="font-weight:700;color:var(--text)">Class 11–12 Verified</div></div>
     </div>
     <div class="flex gap-2 wrap">
       <button class="btn btn-primary" onclick="loadAdaptivePractice('${topicId}')">
@@ -4404,7 +4404,7 @@ export function studentBossBattle(): string {
         <div style="font-size:18px;margin-bottom:8px">1️⃣</div>
         <h4 style="font-size:14px;font-weight:700;margin-bottom:4px">Understand Concept</h4>
         <p style="font-size:11.5px;color:var(--text-3);line-height:1.45;margin:0">
-          Review core definitions and physical textbook demonstrations from NCERT/GSEB Std 10.
+          Review core definitions and physical textbook demonstrations from Class 11–12 Science.
         </p>
       </div>
       <div class="card pad" style="border-radius:12px;border:1.5px solid var(--border)">

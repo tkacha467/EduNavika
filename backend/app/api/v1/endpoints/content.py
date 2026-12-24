@@ -9,7 +9,8 @@ from backend.app.core.security import (
     resolve_authorized_student_id,
     verify_curriculum_standard_access,
 )
-from backend.app.models import Topic, User
+from backend.app.domain.product_scope import get_active_supported_topic
+from backend.app.models import User
 from backend.app.models import LearningContent
 from backend.app.models import StudentProfile
 from backend.app.models import EventType
@@ -30,7 +31,7 @@ class TopicStudyRequest(BaseModel):
 
 @router.get("/topics/{id}/content", response_model=List[LearningContentResponse], summary="Get learning content for a topic")
 def get_topic_content(id: str, db: Session = Depends(get_db)):
-    topic = db.query(Topic).filter(Topic.id == id).first()
+    topic = get_active_supported_topic(db, id)
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     rows = db.query(LearningContent).filter(LearningContent.topic_id == id).all()
@@ -54,9 +55,9 @@ def create_content(
     current_author: User = Depends(get_current_teacher),
     db: Session = Depends(get_db),
 ):
-    topic = db.query(Topic).filter(Topic.id == payload.topic_id).first()
+    topic = get_active_supported_topic(db, payload.topic_id)
     if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced topic does not exist")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Referenced topic does not exist or is outside active Standard 11-12 scope")
     verify_curriculum_standard_access(current_author, db, chapter_id=topic.chapter_id)
     content = LearningContent(**payload.model_dump())
     db.add(content)
@@ -74,7 +75,7 @@ def record_topic_study(
 ):
     authorized_student_id = resolve_authorized_student_id(current_user, payload.student_id, db)
 
-    topic = db.query(Topic).filter(Topic.id == id).first()
+    topic = get_active_supported_topic(db, id)
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
 

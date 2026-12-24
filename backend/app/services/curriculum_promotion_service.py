@@ -221,7 +221,11 @@ class CurriculumPromotionService:
                 stats["skipped_missing_provenance"] += 1
                 continue
 
-            if str(meta.get("rights_status", "AUTHORIZED_CURRICULUM")).upper() in ("RESTRICTED", "FORBIDDEN"):
+            from backend.app.domain.pyq_identity import is_rights_cleared
+
+            # Fail closed: missing rights_status defaults to PENDING_LEGAL_REVIEW and never authorizes publication
+            rights_status = str(meta.get("rights_status") or "PENDING_LEGAL_REVIEW").strip().upper()
+            if not is_rights_cleared(rights_status):
                 stats["skipped_restricted_rights"] += 1
                 continue
 

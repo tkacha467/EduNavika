@@ -32,9 +32,13 @@ class LearningNavigatorService:
         self.exam_svc = ChapterExamService(db)
 
     def _find_any_eligible_chapter(self, allowed_grade_numbers: Sequence[int]) -> Optional[Dict[str, Any]]:
+        from backend.app.domain.product_scope import SUPPORTED_GRADES
+        scoped_grades = [g for g in allowed_grade_numbers if g in SUPPORTED_GRADES]
+        if not scoped_grades:
+            return None
         stds = (
             self.db.query(Standard)
-            .filter(Standard.grade_number.in_(list(allowed_grade_numbers)), Standard.is_active == True)
+            .filter(Standard.grade_number.in_(scoped_grades), Standard.is_active == True)
             .all()
         )
         std_ids = [s.id for s in stds]

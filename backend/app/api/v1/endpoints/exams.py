@@ -20,7 +20,7 @@ from backend.app.core.security import (
 )
 from backend.app.domain.pyq_identity import sqlalchemy_publication_eligible_filters
 from backend.app.models.core_models import StudentProfile, User
-from backend.app.models.curriculum_models import Chapter, Standard, Subject, Topic
+from backend.app.models.curriculum_models import Chapter, Standard, Subject
 from backend.app.models.competitive_models import CompetitiveAssessmentSession, Question, QuestionOption
 from backend.app.services.chapter_exam_service import ChapterExamService, InsufficientQuestionCapacityError
 from backend.app.services.learning_copilot_service import ActiveExamBlockedError, LearningCopilotService
@@ -138,12 +138,16 @@ def ask_learning_copilot(
     db: Session = Depends(get_db),
 ):
     student_id = _resolve_student_profile_id(current_user, db)
+    from backend.app.domain.product_scope import get_active_supported_chapter, get_active_supported_topic
     if payload.chapter_id:
+        if not get_active_supported_chapter(db, payload.chapter_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found or outside active Standard 11-12 scope.")
         verify_curriculum_standard_access(current_user, db, chapter_id=payload.chapter_id)
     elif payload.topic_id:
-        t = db.query(Topic).filter(Topic.id == payload.topic_id).first()
-        if t:
-            verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
+        t = get_active_supported_topic(db, payload.topic_id)
+        if not t:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found or outside active Standard 11-12 scope.")
+        verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
 
     try:
         return LearningCopilotService(db).ask(
@@ -182,10 +186,11 @@ def start_chapter_exam(
     db: Session = Depends(get_db),
 ):
     student_id = _resolve_student_profile_id(current_user, db)
+    from backend.app.domain.product_scope import get_active_supported_chapter
     for cid in payload.chapter_ids:
-        ch = db.query(Chapter).filter(Chapter.id == cid).first()
+        ch = get_active_supported_chapter(db, cid)
         if not ch:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Chapter {cid} not found.")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Chapter {cid} not found or outside active Standard 11-12 scope.")
         subj = db.query(Subject).filter(Subject.id == ch.subject_id).first()
         if subj:
             verify_curriculum_standard_access(current_user, db, standard_id=subj.standard_id)
@@ -361,9 +366,10 @@ def get_student_concept_performance_map(
             allowed_grades.append(st.grade_number)
         except HTTPException:
             continue
+    from backend.app.domain.product_scope import SUPPORTED_GRADES
     return ChapterExamService(db).get_concept_performance_map(
         student_id=student_id,
-        allowed_grade_numbers=allowed_grades or [10],
+        allowed_grade_numbers=allowed_grades or list(SUPPORTED_GRADES),
     )
 
 
@@ -420,10 +426,11 @@ def get_concept_lab_topic(
     from backend.app.models.adaptive_models import LearningEvent
     from backend.app.models.assessment_models import MCQQuestion
     from backend.app.models.competitive_models import Question
-    from backend.app.models.curriculum_models import LearningContent, Topic
+    from backend.app.models.curriculum_models import LearningContent
     from backend.app.models.textbook_models import CurriculumConcept
 
-    topic = db.query(Topic).filter(Topic.id == topic_id).first()
+    from backend.app.domain.product_scope import get_active_supported_topic
+    topic = get_active_supported_topic(db, topic_id)
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found.")
     ch = db.query(Chapter).filter(Chapter.id == topic.chapter_id).first()
@@ -526,14 +533,19 @@ def get_student_mistake_notebook(
 
 
 def _resolve_allowed_grades(current_user: User, db: Session) -> List[int]:
+    from backend.app.domain.product_scope import SUPPORTED_GRADES
     allowed_grades: List[int] = []
-    for st in db.query(Standard).filter(Standard.is_active == True).all():
+    for st in (
+        db.query(Standard)
+        .filter(Standard.is_active == True, Standard.grade_number.in_(SUPPORTED_GRADES))
+        .all()
+    ):
         try:
             verify_curriculum_standard_access(current_user, db, standard_id=st.id)
             allowed_grades.append(st.grade_number)
         except HTTPException:
             continue
-    return allowed_grades or [10]
+    return allowed_grades or list(SUPPORTED_GRADES)
 
 
 @router.get("/recommended-actions", summary="Deterministic, explainable next learning actions")
@@ -559,11 +571,16 @@ def get_learning_navigator(
 
     student_id = _resolve_student_profile_id(current_user, db)
     if chapter_id:
+        from backend.app.domain.product_scope import get_active_supported_chapter
+        if not get_active_supported_chapter(db, chapter_id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found.")
         verify_curriculum_standard_access(current_user, db, chapter_id=chapter_id)
     elif topic_id:
-        t = db.query(Topic).filter(Topic.id == topic_id).first()
-        if t:
-            verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
+        from backend.app.domain.product_scope import get_active_supported_topic
+        t = get_active_supported_topic(db, topic_id)
+        if not t:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found.")
+        verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
 
     return LearningNavigatorService(db).recommend_pathway(
         student_id=student_id,

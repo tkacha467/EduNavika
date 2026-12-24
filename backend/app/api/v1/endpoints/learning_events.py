@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.core.security import get_current_student, verify_student_ownership
 from backend.app.models import StudentProfile, User
-from backend.app.models import Topic
 from backend.app.models import LearningEvent, EventType
 from backend.app.schemas.learning_event import LearningEventCreate, LearningEventResponse
 from backend.app.schemas.common import PaginatedResponse, ResponseMetadata
@@ -33,9 +32,11 @@ def log_learning_event(
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
 
-    topic = db.query(Topic).filter(Topic.id == payload.topic_id).first()
+    from backend.app.domain.product_scope import get_active_supported_topic
+
+    topic = get_active_supported_topic(db, payload.topic_id)
     if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found or outside active Standard 11-12 scope")
 
     event = EventRecorderService.record_event(
         db=db,

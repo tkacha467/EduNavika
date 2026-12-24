@@ -167,20 +167,8 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
     currentExam = 'GENERAL';
   }
   const examMeta = getExamMetadata(currentExam);
-  const isClass10 = role === 'student' && (user.grade_number === 10 || user.grade === 'Grade 10');
-
-  let activeGroups = groups;
-  if (isClass10) {
-    activeGroups = groups.map(g => {
-      if (g.group === 'Practice and Exams') {
-        return {
-          group: 'Practice and Exams',
-          items: g.items.filter(it => it.id !== 'student/pyqs'),
-        };
-      }
-      return g;
-    });
-  }
+  const needsProfileCorrection = role === 'student' && user.grade_number !== 11 && user.grade_number !== 12;
+  const activeGroups = groups;
 
   const navHtml = activeGroups
     .map(g => {
@@ -225,7 +213,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
     </button>
     <div class="side-foot">
       <div class="av" id="sideAvatar">${escapeHtml(user.initials || 'U')}</div>
-      <div class="info"><b id="sideName">${escapeHtml(user.full_name)}</b><span id="sideMeta">${escapeHtml(user.grade || 'Grade 10')} &middot; ${role === 'student' ? (isClass10 ? 'GSEB / NCERT' : examMeta.shortLabel) : escapeHtml(user.section || 'Faculty')}</span></div>
+      <div class="info"><b id="sideName">${escapeHtml(user.full_name)}</b><span id="sideMeta">${escapeHtml(role === 'student' ? (needsProfileCorrection ? 'Setup Required' : user.grade || 'Class 11–12') : 'Faculty')} &middot; ${role === 'student' ? examMeta.shortLabel : escapeHtml(user.section || 'Science')}</span></div>
     </div>
   </aside>
 
@@ -248,16 +236,14 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
       </div>
       <div class="tb-right">
         <div class="tb-exam-wrap" style="display:inline-flex;align-items:center;margin-right:4px">
-          ${isClass10 ? `
-          <select id="topbarExamSelect" aria-label="Standard 10 Foundation Scope" class="input select" style="padding:4px 8px;font-size:11.5px;font-weight:700;border-radius:12px;background:var(--bg-2);border:1px solid var(--border-2);color:var(--text)" disabled title="Standard 10 Foundational Curriculum">
-            <option value="GENERAL" selected>Class 10 Foundation</option>
-          </select>
+          ${needsProfileCorrection ? `
+          <button type="button" class="btn btn-xs btn-outline" data-go="onboarding" style="border-radius:12px;border-color:#d97706;color:#92400e">Select Std 11/12</button>
           ` : `
           <select id="topbarExamSelect" aria-label="Target Examination Scope" class="input select" style="padding:4px 8px;font-size:11.5px;font-weight:700;border-radius:12px;background:var(--bg-2);border:1px solid var(--border-2);cursor:pointer;color:var(--text)" onchange="window.setExam ? window.setExam(this.value) : null" title="Target Examination">
-            <option value="GENERAL" ${currentExam === 'GENERAL' ? 'selected' : ''}>General School Study</option>
-            <option value="JEE_MAIN" ${currentExam === 'JEE_MAIN' ? 'selected' : ''}>JEE Main (436 Topics)</option>
-            <option value="JEE_ADVANCED" ${currentExam === 'JEE_ADVANCED' ? 'selected' : ''}>JEE Advanced (444 Topics)</option>
-            <option value="NEET_UG" ${currentExam === 'NEET_UG' ? 'selected' : ''}>NEET UG (497 Topics)</option>
+            <option value="GENERAL" ${currentExam === 'GENERAL' ? 'selected' : ''}>General Science (11–12)</option>
+            <option value="JEE_MAIN" ${currentExam === 'JEE_MAIN' ? 'selected' : ''}>JEE Main (PCM)</option>
+            <option value="JEE_ADVANCED" ${currentExam === 'JEE_ADVANCED' ? 'selected' : ''}>JEE Advanced (PCM)</option>
+            <option value="NEET_UG" ${currentExam === 'NEET_UG' ? 'selected' : ''}>NEET UG (PCB)</option>
           </select>
           `}
         </div>
@@ -285,7 +271,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
         </button>
         <button class="tb-profile" data-go="${role}/profile" title="View Profile" aria-label="View Profile">
           <div class="av sm" id="topAvatar">${escapeHtml(user.initials || 'U')}</div>
-          <div class="who"><b id="topName">${escapeHtml(user.full_name)}</b><span id="topMeta">${escapeHtml(user.grade || 'Grade 10')} &middot; ${escapeHtml(user.section || 'Science')}</span></div>
+          <div class="who"><b id="topName">${escapeHtml(user.full_name)}</b><span id="topMeta">${escapeHtml(role === 'student' ? (needsProfileCorrection ? 'Select Std 11/12' : user.grade || 'Class 11–12') : 'Faculty')} &middot; ${escapeHtml(user.section || 'Science')}</span></div>
           <svg class="ic ic-sm" style="color:var(--text-4)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <button class="tb-icon" id="btnAppLogout" title="Sign out" aria-label="Sign out" style="color:var(--coral,#ef4444);cursor:pointer">

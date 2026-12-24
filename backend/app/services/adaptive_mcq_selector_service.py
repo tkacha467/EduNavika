@@ -672,6 +672,12 @@ class AdaptiveMCQSelectorService:
             .join(Subject, Subject.id == Chapter.subject_id)
             .filter(Topic.is_active.is_(True))
         )
+        from backend.app.domain.product_scope import SUPPORTED_GRADES
+        from backend.app.models.curriculum_models import Standard
+
+        qry = qry.join(Standard, Standard.id == Subject.standard_id).filter(
+            Standard.grade_number.in_(list(SUPPORTED_GRADES))
+        )
         if subject_id:
             subj = (
                 self.db.query(Subject)
@@ -682,6 +688,9 @@ class AdaptiveMCQSelectorService:
                 raise LookupError(f"Subject '{subject_id}' not found.")
             if student.standard_id and subj.standard_id != student.standard_id:
                 raise PermissionError(f"Subject '{subject_id}' is not authorized for this student's standard.")
+            subj_std = self.db.query(Standard).filter(Standard.id == subj.standard_id).first()
+            if not subj_std or subj_std.grade_number not in SUPPORTED_GRADES:
+                raise PermissionError(f"Subject '{subject_id}' is outside supported Standard 11-12 Science scope.")
             qry = qry.filter(Subject.id == subj.id)
         elif student.standard_id:
             qry = qry.filter(Subject.standard_id == student.standard_id)

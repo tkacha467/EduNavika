@@ -1,0 +1,391 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-24T06:38:16.443595+00:00",
+  "mode": "READ_ONLY_LIVE_DB_DISPOSABLE_CLONE_DRY_RUN",
+  "runtime_db_alembic_version": [
+    "n0c1d2e3f4a5"
+  ],
+  "triggers_count": 0,
+  "triggers": [],
+  "hierarchy_indexes": {
+    "standards": [
+      {
+        "name": "ix_standards_grade_number",
+        "sql": "CREATE UNIQUE INDEX ix_standards_grade_number ON standards (grade_number)"
+      },
+      {
+        "name": "ix_standards_id",
+        "sql": "CREATE INDEX ix_standards_id ON standards (id)"
+      },
+      {
+        "name": "sqlite_autoindex_standards_1",
+        "sql": null
+      }
+    ],
+    "subjects": [
+      {
+        "name": "ix_subjects_code",
+        "sql": "CREATE INDEX ix_subjects_code ON subjects (code)"
+      },
+      {
+        "name": "ix_subjects_id",
+        "sql": "CREATE INDEX ix_subjects_id ON subjects (id)"
+      },
+      {
+        "name": "ix_subjects_standard_id",
+        "sql": "CREATE INDEX ix_subjects_standard_id ON subjects (standard_id)"
+      },
+      {
+        "name": "sqlite_autoindex_subjects_1",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_subjects_2",
+        "sql": null
+      }
+    ],
+    "chapters": [
+      {
+        "name": "ix_chapters_id",
+        "sql": "CREATE INDEX ix_chapters_id ON chapters (id)"
+      },
+      {
+        "name": "ix_chapters_subject_id",
+        "sql": "CREATE INDEX ix_chapters_subject_id ON chapters (subject_id)"
+      },
+      {
+        "name": "sqlite_autoindex_chapters_1",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_chapters_2",
+        "sql": null
+      }
+    ],
+    "topics": [
+      {
+        "name": "ix_topics_chapter_id",
+        "sql": "CREATE INDEX ix_topics_chapter_id ON topics (chapter_id)"
+      },
+      {
+        "name": "ix_topics_id",
+        "sql": "CREATE INDEX ix_topics_id ON topics (id)"
+      },
+      {
+        "name": "sqlite_autoindex_topics_1",
+        "sql": null
+      },
+      {
+        "name": "sqlite_autoindex_topics_2",
+        "sql": null
+      }
+    ]
+  },
+  "foreign_key_dependents": [
+    {
+      "child_table": "assessments",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "SET NULL",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "chapters",
+      "child_column": "subject_id",
+      "parent_table": "subjects",
+      "on_delete": "CASCADE",
+      "total_rows": 137,
+      "rows_pointing_to_std10": 38
+    },
+    {
+      "child_table": "class_sections",
+      "child_column": "standard_id",
+      "parent_table": "standards",
+      "on_delete": "RESTRICT",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "curriculum_concepts",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 464,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "exam_subjects",
+      "child_column": "subject_id",
+      "parent_table": "subjects",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "exam_topics",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "forgetting_signals",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "intervention_exposures",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "learning_contents",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 473,
+      "rows_pointing_to_std10": 473
+    },
+    {
+      "child_table": "learning_events",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "learning_quests",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "SET NULL",
+      "total_rows": 1,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "longitudinal_cycles",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 1,
+      "rows_pointing_to_std10": 1
+    },
+    {
+      "child_table": "mcq_draft_batches",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "mcq_draft_batches",
+      "child_column": "chapter_id",
+      "parent_table": "chapters",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "mcq_questions",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 146,
+      "rows_pointing_to_std10": 146
+    },
+    {
+      "child_table": "questions",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "RESTRICT",
+      "total_rows": 602,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "revision_plans",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "student_profiles",
+      "child_column": "standard_id",
+      "parent_table": "standards",
+      "on_delete": "SET NULL",
+      "total_rows": 3,
+      "rows_pointing_to_std10": 2
+    },
+    {
+      "child_table": "subjects",
+      "child_column": "standard_id",
+      "parent_table": "standards",
+      "on_delete": "CASCADE",
+      "total_rows": 17,
+      "rows_pointing_to_std10": 9
+    },
+    {
+      "child_table": "teacher_actions",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "teacher_actions",
+      "child_column": "chapter_id",
+      "parent_table": "chapters",
+      "on_delete": "SET NULL",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "teacher_actions",
+      "child_column": "subject_id",
+      "parent_table": "subjects",
+      "on_delete": "SET NULL",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "teacher_assignments",
+      "child_column": "subject_id",
+      "parent_table": "subjects",
+      "on_delete": "RESTRICT",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "textbook_pages",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "SET NULL",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "textbook_pages",
+      "child_column": "chapter_id",
+      "parent_table": "chapters",
+      "on_delete": "SET NULL",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "textbook_volumes",
+      "child_column": "subject_id",
+      "parent_table": "subjects",
+      "on_delete": "CASCADE",
+      "total_rows": 13,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "topic_performances",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 0,
+      "rows_pointing_to_std10": 0
+    },
+    {
+      "child_table": "topics",
+      "child_column": "chapter_id",
+      "parent_table": "chapters",
+      "on_delete": "CASCADE",
+      "total_rows": 511,
+      "rows_pointing_to_std10": 47
+    }
+  ],
+  "active_std10_pointers": [
+    {
+      "child_table": "chapters",
+      "child_column": "subject_id",
+      "parent_table": "subjects",
+      "on_delete": "CASCADE",
+      "total_rows": 137,
+      "rows_pointing_to_std10": 38
+    },
+    {
+      "child_table": "learning_contents",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 473,
+      "rows_pointing_to_std10": 473
+    },
+    {
+      "child_table": "longitudinal_cycles",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 1,
+      "rows_pointing_to_std10": 1
+    },
+    {
+      "child_table": "mcq_questions",
+      "child_column": "topic_id",
+      "parent_table": "topics",
+      "on_delete": "CASCADE",
+      "total_rows": 146,
+      "rows_pointing_to_std10": 146
+    },
+    {
+      "child_table": "student_profiles",
+      "child_column": "standard_id",
+      "parent_table": "standards",
+      "on_delete": "SET NULL",
+      "total_rows": 3,
+      "rows_pointing_to_std10": 2
+    },
+    {
+      "child_table": "subjects",
+      "child_column": "standard_id",
+      "parent_table": "standards",
+      "on_delete": "CASCADE",
+      "total_rows": 17,
+      "rows_pointing_to_std10": 9
+    },
+    {
+      "child_table": "topics",
+      "child_column": "chapter_id",
+      "parent_table": "chapters",
+      "on_delete": "CASCADE",
+      "total_rows": 511,
+      "rows_pointing_to_std10": 47
+    }
+  ],
+  "disposable_clone_dry_run": {
+    "archived_row_counts": {
+      "standards": 1,
+      "subjects": 9,
+      "chapters": 38,
+      "topics": 47
+    },
+    "restored_row_counts": {
+      "standards": 1,
+      "subjects": 9,
+      "chapters": 38,
+      "topics": 47
+    },
+    "reversible_exact_match": true,
+    "post_archive_integrity_check": "ok",
+    "post_archive_fk_errors": [],
+    "std11_12_unchanged_exact_sha256": true,
+    "historical_dependent_records_unchanged_exact_sha256": true
+  },
+  "database_checksums_unchanged": {
+    "historical_edunavika_db": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "runtime_edunavika_db": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A"
+  }
+}

@@ -12,6 +12,7 @@ from backend.app.core.security import (
     get_password_hash,
     get_current_user,
 )
+from backend.app.domain.product_scope import OutOfScopeGradeError, ProductScopePolicy
 from backend.app.models import User, StudentProfile, Standard, UserRole
 from backend.app.services.authentication_service import AuthenticationService
 from backend.app.core.config import settings
@@ -66,6 +67,11 @@ class RegisterRequest(BaseModel):
     name: str
     email: str
     password: str
+    grade_number: Optional[int] = None
+
+
+class UpdateStudentStandardRequest(BaseModel):
+    grade_number: int
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -127,20 +133,23 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             "name": user.name,
             "role": user_role_str,
             "initials": initials,
-            "grade": "Grade 10",
+            "grade": None,
+            "grade_number": None,
+            "in_supported_scope": True,
+            "requires_profile_correction": False,
             "section": "Science",
-            "school": "Marwadi University · GSEB Faculty",
-            "subjects": "Mathematics & Physics",
+            "school": "EduNavika Faculty Workspace",
+            "subjects": "Physics, Chemistry, Mathematics & Biology",
             "is_active": user.is_active,
         }
     else:
-        # Resolve authoritative student standard and enrollment from database
+        # Resolve authoritative student standard from database (NO Grade 10 fallback)
         profile = db.query(StudentProfile).filter(
             (StudentProfile.user_id == user.id) | (StudentProfile.id == user.id)
         ).first()
 
-        grade_num = 10
-        std_name = "Standard 10"
+        grade_num: Optional[int] = None
+        std_name: Optional[str] = None
         std_id = None
         if profile and profile.standard_id:
             std = db.query(Standard).filter(Standard.id == profile.standard_id).first()
@@ -149,6 +158,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
                 std_name = std.name or f"Standard {std.grade_number}"
                 std_id = std.id
 
+        scope_ctx = ProductScopePolicy.build_student_scope_context(grade_num)
         user_data = {
             "id": user.id,
             "email": user.email,
@@ -156,12 +166,15 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             "name": user.name,
             "role": "student",
             "initials": initials,
-            "grade": f"Grade {grade_num}",
+            "grade": f"Grade {grade_num}" if grade_num is not None else "Unassigned",
             "grade_number": grade_num,
             "standard_id": std_id,
             "standard_name": std_name,
-            "section": profile.division if profile and profile.division else "A",
-            "school": "GSEB Higher Secondary School",
+            "in_supported_scope": scope_ctx["in_supported_scope"],
+            "requires_profile_correction": scope_ctx["requires_profile_correction"],
+            "eligible_exams": scope_ctx["eligible_exams"],
+            "section": profile.division if profile and profile.division else "Science",
+            "school": "Higher Secondary Science",
             "roll": profile.enrollment_number if profile and profile.enrollment_number else f"STU-{user.id[:8]}",
             "joined": "Today",
             "streak": 0,
@@ -187,14 +200,76 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     if len(payload.name.strip()) < 2 or "@" not in email or len(payload.password) < 12:
         raise HTTPException(status_code=400, detail="Invalid registration details.")
+
+    selected_std_id = None
+    if payload.grade_number is not None:
+        try:
+            validated_grade = ProductScopePolicy.validate_supported_grade(payload.grade_number)
+        except OutOfScopeGradeError as exc:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+        std = db.query(Standard).filter(Standard.grade_number == validated_grade, Standard.is_active == True).first()
+        if not std:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Standard {validated_grade} is not active in this environment.",
+            )
+        selected_std_id = std.id
+
     lifecycle = AuthenticationService(db)
     if not lifecycle.allow("register", email):
         raise HTTPException(status_code=429, detail="Too many authentication attempts. Please try again later.")
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="Unable to create account with these details.")
     user = User(name=payload.name.strip(), email=email, hashed_password=get_password_hash(payload.password), role=UserRole.STUDENT, is_active=True)
-    db.add(user); db.flush(); db.add(StudentProfile(user_id=user.id)); db.commit()
-    return {"success": True, "message": "Account created."}
+    db.add(user)
+    db.flush()
+    db.add(StudentProfile(user_id=user.id, standard_id=selected_std_id))
+    db.commit()
+    return {
+        "success": True,
+        "message": "Account created.",
+        "requires_profile_correction": selected_std_id is None,
+    }
+
+
+@router.post("/profile/standard", summary="Explicitly assign or correct student standard (Std 11 or 12 only)")
+def update_student_standard(
+    payload: UpdateStudentStandardRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
+    if role_val.upper() != "STUDENT":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only student accounts may select an academic standard.")
+
+    try:
+        validated_grade = ProductScopePolicy.validate_supported_grade(payload.grade_number)
+    except OutOfScopeGradeError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+    std = db.query(Standard).filter(Standard.grade_number == validated_grade, Standard.is_active == True).first()
+    if not std:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Standard {validated_grade} is not active in this environment.",
+        )
+
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == current_user.id).first()
+    if not profile:
+        profile = StudentProfile(user_id=current_user.id, standard_id=std.id)
+        db.add(profile)
+    else:
+        profile.standard_id = std.id
+    db.commit()
+
+    scope_ctx = ProductScopePolicy.build_student_scope_context(validated_grade)
+    return {
+        "success": True,
+        "standard_id": std.id,
+        "standard_name": std.name or f"Standard {validated_grade}",
+        "grade_number": validated_grade,
+        **scope_ctx,
+    }
 
 @router.post("/refresh")
 def refresh(request: Request, response: Response, db: Session = Depends(get_db)):

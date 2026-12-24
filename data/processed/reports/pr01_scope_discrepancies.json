@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-23T12:28:00Z",
+  "audit_mode": "STRICTLY_READ_ONLY",
+  "intended_product_scope": "Standard 11-12 Science (JEE Main, JEE Advanced, NEET UG) ONLY. Standard 10 MUST NOT appear in active product workflows.",
+  "critical_summary": {
+    "standard_10_pdf_count_in_gseb_dataset": 0,
+    "standard_11_12_core_science_textbooks": 13,
+    "standard_11_12_runtime_learning_contents": 0,
+    "standard_11_12_staging_learning_contents": 1715,
+    "standard_10_runtime_learning_contents": 473,
+    "standard_11_12_runtime_mcq_questions": 0,
+    "standard_10_runtime_mcq_questions_draft": 146,
+    "standard_10_active_student_profiles": 2,
+    "standard_11_12_active_student_profiles": 0,
+    "pyq_total_rows_runtime": 602,
+    "pyq_rights_cleared_rows": 0,
+    "active_source_files_referencing_std10": 42
+  },
+  "discrepancies": [
+    {
+      "id": "DISC-01",
+      "severity": "P0_CRITICAL",
+      "dimension": "Product Scope & Registration/Auth Default",
+      "intended_state": "Only Standard 11 and Standard 12 Science available in registration, onboarding, auth defaults, and dashboards.",
+      "actual_state": "Standard 10 is the hardcoded default grade across auth, onboarding, AppShell, security guards, exams, and longitudinal APIs. 2/3 runtime student profiles are enrolled in Standard 10; 0/3 are in Standard 11 or 12.",
+      "evidence": [
+        "backend/app/api/v1/endpoints/auth.py:130,143",
+        "backend/app/core/security.py:557,564,586",
+        "backend/app/api/v1/endpoints/exams.py:366",
+        "backend/app/api/v1/endpoints/longitudinal.py:199",
+        "frontend/src/services/authService.ts:19-20,38",
+        "frontend/src/features/auth/Login.ts:52,172,183,190,402,415",
+        "frontend/src/features/auth/LandingView.ts:28,46,67,72",
+        "frontend/src/layouts/AppShell.ts:170,228,252,288"
+      ]
+    },
+    {
+      "id": "DISC-02",
+      "severity": "P0_CRITICAL",
+      "dimension": "Textbook-to-Runtime Content Gap (Std 11-12)",
+      "intended_state": "Std 11-12 Physics, Chemistry, Mathematics, and Biology learning content extracted, staged, reviewed, and available in runtime DB.",
+      "actual_state": "All 13 core Std 11-12 Science PDFs exist locally (2,803 pages) and are staged in data/ce3b_staging.db (1,715 learning_contents, 2,803 textbook_pages, 598 textbook_regions), BUT runtime data/edunavika_runtime.db has 0 Std 11-12 learning_contents, 0 textbook_pages, and 0 textbook_regions. All 473 runtime learning_contents belong to Standard 10.",
+      "evidence": [
+        "data/ce3b_staging.db: learning_contents=1715, textbook_pages=2803, textbook_regions=598",
+        "data/edunavika_runtime.db: Std 11-12 learning_contents=0, Std 10 learning_contents=473"
+      ]
+    },
+    {
+      "id": "DISC-03",
+      "severity": "P0_CRITICAL",
+      "dimension": "Question Bank Scope & Readiness (Std 11-12)",
+      "intended_state": "Std 11-12 Science practice MCQs and research assessment bank ready for review and activation.",
+      "actual_state": "Runtime mcq_questions has 146 rows, ALL DRAFT, ALL belonging to Standard 10. Standard 11-12 has 0 mcq_questions.",
+      "evidence": [
+        "data/edunavika_runtime.db: Std 10 DRAFT=146, Std 11=0, Std 12=0",
+        "backend/app/services/curriculum_question_bank.py (96 Std 10 refs)",
+        "backend/app/services/content_authoring_factory.py:31,33,36,82,325 (66 Ch.2 Acids/Bases/Salts Std 10 drafts)"
+      ]
+    },
+    {
+      "id": "DISC-04",
+      "severity": "P0_CRITICAL",
+      "dimension": "Five-Round Longitudinal Research Pilot Scope",
+      "intended_state": "Research pilot aligned strictly to Standard 11-12 Science (JEE/NEET) scope.",
+      "actual_state": "research_pilot_readiness_service.py defines all 5 pilot topics (330-item blueprint) as Grade 10 Science, and longitudinal.py:199 filters specifically to grade_number == 10.",
+      "evidence": [
+        "backend/app/services/research_pilot_readiness_service.py:5,502",
+        "backend/app/api/v1/endpoints/longitudinal.py:199"
+      ]
+    },
+    {
+      "id": "DISC-05",
+      "severity": "P1_HIGH",
+      "dimension": "Out-of-Scope Subjects in Runtime DB",
+      "intended_state": "Only Std 11-12 Science subjects (Physics, Chemistry, Mathematics, Biology).",
+      "actual_state": "Runtime DB contains 9 Standard 10 subjects including Shrimad Bhagwat Gita, 10 Black-Buck Supplementry Reader, Commerce & Economics, Computer Studies, English Literature & Language, Sanskrit, and duplicate Science entries (SCI-10 + science_and_technology).",
+      "evidence": [
+        "data/edunavika_runtime.db: subjects table (17 rows: 9 Std 10, 4 Std 11, 4 Std 12)"
+      ]
+    },
+    {
+      "id": "DISC-06",
+      "severity": "P1_HIGH",
+      "dimension": "PYQ Corpus Completeness, Rights & Mapping",
+      "intended_state": "2015-2026 JEE Main, JEE Advanced, and NEET UG corpus mapped to Std 11-12 topics with verified keys and cleared rights.",
+      "actual_state": "0 JEE Main PDFs/rows; 22/24 JEE Adv PDFs (missing 2026 P1/P2) with 402 rows (145 v2 + 257 legacy, 0 key-verified, 2025_2_English.pdf mislabeled P1); 9/12 NEET PDFs (missing 2015/2025/2026, typo neet-023.pdf) with 200 rows (187 key-verified). ALL 602 rows anchored to 1 fallback Physics topic, 0 solutions, 0 rights-cleared, exam_subjects=0, exam_topics=0.",
+      "evidence": [
+        "data/processed/reports/ei7a_pyq_coverage_matrix.json",
+        "data/processed/reports/pr01_dataset_inventory.json"
+      ]
+    },
+    {
+      "id": "DISC-07",
+      "severity": "P2_MEDIUM",
+      "dimension": "Dataset Hygiene & Encoding Defects",
+      "intended_state": "Clean, deduplicated, UTF-8/Unicode-extractable Std 11-12 Science files.",
+      "actual_state": "66 __MACOSX junk files (64 unreadable ._* AppleDouble pseudo-PDFs + 2 ._.DS_Store); 1 exact duplicate textbook (Std-11_Maths_EnglishMedium.pdf); 2 legacy non-Unicode Gujarati encoded lab journals (12_CHEMISTRY-JOURNAL.pdf, 12_PHYSICS-JOURNAL.pdf); 6 out-of-scope non-Science books (Economics, Hornbill, Flamingo, Kaleidoscope, Vistas); typos (Bilology, neet-023.pdf, PRACITAL REORD).",
+      "evidence": [
+        "data/processed/reports/pr01_dataset_inventory.json"
+      ]
+    },
+    {
+      "id": "DISC-08",
+      "severity": "P2_MEDIUM",
+      "dimension": "Frontend Legacy QuizRunner & Copy Contamination",
+      "intended_state": "No Standard 10 copy, quizzes, or navigation in active frontend.",
+      "actual_state": "42 active source files reference Standard 10, including QuizRunner.ts (38 refs), StudentViews.ts (28 refs), GlobalSearch.ts (6 refs), i18n.ts (5 refs), TeacherViews.ts (3 refs), and Review1Showcase.ts (2 refs).",
+      "evidence": [
+        "frontend/src/features/interactive/QuizRunner.ts",
+        "frontend/src/features/student/StudentViews.ts",
+        "frontend/src/features/search/GlobalSearch.ts",
+        "frontend/src/utils/i18n.ts"
+      ]
+    }
+  ]
+}

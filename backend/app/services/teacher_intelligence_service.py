@@ -605,8 +605,9 @@ class TeacherIntelligenceService:
         cor = data["per_student_correct"][student_id]
         acc = round((cor / att) * 100.0, 1) if att > 0 else None
 
+        from backend.app.domain.product_scope import SUPPORTED_GRADES
         std = self.db.query(Standard).filter(Standard.id == sec.standard_id).first()
-        allowed_grades = [std.grade_number] if std else [10]
+        allowed_grades = [std.grade_number] if (std and std.grade_number in SUPPORTED_GRADES) else list(SUPPORTED_GRADES)
         subject_topic_ids = set(data["topic_map"].keys())
         nav = LearningNavigatorService(self.db).recommend_pathway(
             student_id=student_id,

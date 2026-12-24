@@ -24,7 +24,7 @@ export function renderReview1Showcase(): string {
     <h1>EduNavika — Review 1 Technical &amp; Research Showcase</h1>
     <p>
       Curriculum-grounded adaptive learning, server-authoritative Computer-Based Testing (CBT), and longitudinal
-      knowledge-retention platform for GSEB Standard 10, JEE Main, JEE Advanced, and NEET UG.
+      knowledge-retention platform for Class 11–12 Science, JEE Main, JEE Advanced, and NEET UG.
     </p>
   </div>
 
@@ -46,7 +46,7 @@ export function renderReview1Showcase(): string {
       </div>
       <div class="landing-card">
         <h3>Examination Scope</h3>
-        <p>GSEB Standard 10 (foundational) separated from Class 11–12 JEE Main, JEE Advanced, and NEET UG modules.</p>
+        <p>Class 11–12 Science foundation aligned with JEE Main (PCM), JEE Advanced (PCM), and NEET UG (PCB) modules.</p>
       </div>
     </div>
   </section>

@@ -143,9 +143,7 @@ def list_student_cycles(
         .order_by(LongitudinalCycle.created_at.desc())
         .all()
     )
-    for c in cycles:
-        svc.refresh_cycle_expirations(db, c.id, now_utc=now)
-    db.commit()
+    # Read-only GET: do not mutate or commit research records during dashboard reads.
     return CycleListResponse(
         student_id=resolved_sid,
         server_utc=now if now.tzinfo else now.replace(tzinfo=timezone.utc),
@@ -168,9 +166,10 @@ def list_eligible_topics_readiness(
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="StudentProfile not found.")
 
-    if protocol_version:
-        from backend.app.models.longitudinal_models import AssessmentProtocol
+    from backend.app.domain.product_scope import SUPPORTED_GRADES
+    from backend.app.models.longitudinal_models import AssessmentProtocol
 
+    if protocol_version:
         proto = (
             db.query(AssessmentProtocol)
             .filter(AssessmentProtocol.version == protocol_version, AssessmentProtocol.is_active == True)
@@ -179,24 +178,27 @@ def list_eligible_topics_readiness(
         if not proto:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Protocol not found.")
     else:
-        proto = svc.ensure_default_protocol(db)
-        db.commit()
-
-    student_grade = 10
-    if student.standard_id:
-        std = db.query(Standard).filter(Standard.id == student.standard_id).first()
-        if std and std.grade_number:
-            student_grade = std.grade_number
+        # Read-only GET: never auto-create AssessmentProtocol rows during dashboard reads.
+        proto = (
+            db.query(AssessmentProtocol)
+            .filter(AssessmentProtocol.is_active == True)
+            .order_by(AssessmentProtocol.created_at.desc())
+            .first()
+        )
+        if not proto:
+            return LongitudinalTopicsResponse(
+                student_id=resolved_sid,
+                protocol_version="NOT_CONFIGURED",
+                topics=[],
+            )
 
     query = (
         db.query(Topic, Chapter, Subject, Standard)
         .join(Chapter, Topic.chapter_id == Chapter.id)
         .join(Subject, Chapter.subject_id == Subject.id)
         .join(Standard, Subject.standard_id == Standard.id)
+        .filter(Standard.grade_number.in_(list(SUPPORTED_GRADES)))
     )
-    role_val = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
-    if role_val.upper() == "STUDENT" and student_grade == 10:
-        query = query.filter(Standard.grade_number == 10)
 
     active_cycles = (
         db.query(LongitudinalCycle)

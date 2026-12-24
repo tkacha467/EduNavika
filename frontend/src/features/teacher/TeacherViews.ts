@@ -628,7 +628,7 @@ export function teacherSubjects(): string {
 
   return `
   <div class="page">
-    ${pageHead('Subjects', 'Subjects you teach', 'Mathematics and Physics · Grade 10 · Science stream.')}
+    ${pageHead('Subjects', 'Subjects you teach', 'Physics, Chemistry, Mathematics & Biology · Class 11–12 Science stream.')}
     <div class="grid g-2">
       ${subjects.map(s => `
         <div class="card pad-lg">
@@ -888,7 +888,7 @@ export function teacherProfile(): string {
           <div class="av xl" style="background:linear-gradient(135deg,var(--violet),var(--indigo))">${u.initials}</div>
           <div style="flex:1;min-width:220px">
             <h1 class="h1 mb-2">${u.name}</h1>
-            <p class="body mb-3">${u.subjects || 'Science & Mathematics'} · Grade 10 · Science stream</p>
+            <p class="body mb-3">${u.subjects || 'Physics, Chemistry, Mathematics & Biology'} · Class 11–12 · Science stream</p>
             <div class="flex gap-2 wrap">
               <span class="badge indigo">${u.school}</span>
               <span class="badge grey">${u.email}</span>
@@ -906,7 +906,7 @@ export function teacherProfile(): string {
             ['Email', u.email],
             ['Department', 'Science'],
             ['Subjects', u.subjects || 'Mathematics, Physics'],
-            ['Classes', 'Grade 10 · Science'],
+            ['Classes', 'Class 11–12 · Science'],
             ['Status', 'Active Faculty'],
           ].map(([k, v]) => `
             <div class="flex-b" style="padding:11px 0;border-bottom:1px solid var(--border-2);font-size:13px">

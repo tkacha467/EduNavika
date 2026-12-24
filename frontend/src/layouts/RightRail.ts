@@ -34,8 +34,8 @@ export function renderRightRail(): string {
         <div class="card-h" style="padding-bottom:12px"><h3 style="font-size:13.5px">Diagnostic Assessment</h3></div>
         <div class="card-b" style="padding-top:0">
           <div class="flex-b mb-2">
-            <span class="badge indigo">Standard 10</span>
-            <span class="tiny">GSEB</span>
+            <span class="badge indigo">Class 11–12</span>
+            <span class="tiny">Science</span>
           </div>
           <div style="font-size:14px;font-weight:700;margin-bottom:2px">Baseline Knowledge Check</div>
           <div class="small mb-3">Mathematics & Science · 10 MCQs</div>

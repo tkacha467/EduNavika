@@ -25,7 +25,7 @@ export function renderLanding(): string {
   <section class="landing-hero">
     <div class="landing-hero-in">
       <div>
-        <div class="landing-kicker">GSEB Standard 10 · JEE Main · JEE Advanced · NEET UG</div>
+        <div class="landing-kicker">Class 11–12 Science · JEE Main · JEE Advanced · NEET UG</div>
         <h1>Learn Smarter. Remember Longer. Perform Better.</h1>
         <p>
           EduNavika is a curriculum-grounded adaptive learning and Computer-Based Testing (CBT) platform.
@@ -43,7 +43,7 @@ export function renderLanding(): string {
         <h3>End-to-End Learning Workflow</h3>
         <div class="landing-step">
           <div class="landing-step-num">1</div>
-          <div><b>Enroll &amp; Scope Curriculum</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Select Standard 10 (GSEB) or Class 11–12 competitive tracks (JEE Main, JEE Advanced, NEET UG).</div></div>
+          <div><b>Enroll &amp; Scope Curriculum</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Select Standard 11 or Standard 12 Science and your target competitive exam (JEE Main, JEE Advanced, or NEET UG).</div></div>
         </div>
         <div class="landing-step">
           <div class="landing-step-num">2</div>
@@ -64,13 +64,13 @@ export function renderLanding(): string {
   <section class="landing-sec">
     <div class="landing-sec-head">
       <h2>Supported Examinations &amp; Curriculum Boundaries</h2>
-      <p>Strict standard isolation ensures Standard 10 learners focus on foundational board topics while Class 11–12 students unlock competitive entrance tracks.</p>
+      <p>EduNavika exclusively serves Standard 11–12 Science students preparing for JEE Main (PCM), JEE Advanced (PCM), and NEET UG (PCB).</p>
     </div>
     <div class="landing-grid-4">
       <div class="landing-card">
-        <span class="badge teal mb-2">Foundational</span>
-        <h3>GSEB Standard 10</h3>
-        <p>Mathematics, Science, Biology, Physics, Chemistry, English, and Social Studies with multilingual support (EN, HI, GU).</p>
+        <span class="badge teal mb-2">Core Foundation</span>
+        <h3>Class 11–12 Science</h3>
+        <p>Physics, Chemistry, Mathematics, and Biology anchored to NCERT/GSEB Science syllabus with multilingual support (EN, HI, GU).</p>
       </div>
       <div class="landing-card">
         <span class="badge indigo mb-2">NTA Pattern</span>

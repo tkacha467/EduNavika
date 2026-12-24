@@ -152,7 +152,7 @@ export class CurriculumService {
     try {
       return await api.get<Standard[]>('/curriculum/standards');
     } catch {
-      return [{ id: 'std-10', grade_number: 10, curriculum_framework: 'GSEB', academic_year: '2026-2027' }];
+      return [];
     }
   }
 

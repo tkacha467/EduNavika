@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-23T14:35:00Z",
+  "audit_mode": "STRICTLY_READ_ONLY_DISPOSABLE_CLONE",
+  "intended_scope": "Standard 11-12 Science (JEE Main, JEE Advanced, NEET UG) ONLY.",
+  "screenshots_dir": "data/processed/reports/pr02_screenshots/",
+  "runtime_db_checksum_diff_investigation": {
+    "ei7b3_sha256": "282FBB2D7AC7B26E50D611B9A3010607B7FC62C6E4F1554CDCDA9E3AF0E4CB04",
+    "pr01_sha256": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A",
+    "backup_compared": "backups/edunavika_runtime_pre_ei6m_20261223_060900.db",
+    "alembic_backup_to_current": "m9b0c1d2e3f4 -> n0c1d2e3f4a5 (authorized EI-6M)",
+    "expected_changes": [
+      "users: 2 demo accounts password-rotated (token_version 1 -> 2)",
+      "auth_sessions: 19 -> 24 (+5 login sessions)",
+      "auth_rate_limits: 9 -> 14 (+5 rate-limit rows)",
+      "password_reset_tokens: 0 -> 1 (+1 token)"
+    ],
+    "notable_side_effect_changes": [
+      "assessment_protocols: 1 -> 2 (+1)",
+      "longitudinal_cycles: 0 -> 1 (+1)",
+      "longitudinal_round_records: 0 -> 5 (+5)"
+    ],
+    "curriculum_or_content_tables_changed": false
+  },
+  "feature_acceptance_matrix": [
+    {
+      "feature": "Landing Page",
+      "route": "#/landing",
+      "status": "OUT_OF_SCOPE",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/01_landing.png",
+      "notes": "Prominently advertises 'GSEB Standard 10' alongside JEE/NEET."
+    },
+    {
+      "feature": "Registration",
+      "route": "#/register",
+      "status": "FUNCTIONAL",
+      "std10_visible": false,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/02_register.png",
+      "notes": "Renders cleanly with no Standard 10 text on initial form; post-registration defaults still fall back to Grade 10 in backend/frontend."
+    },
+    {
+      "feature": "Login",
+      "route": "#/login",
+      "status": "PARTIAL",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/03_login.png",
+      "notes": "Auth works after run_edunavika.bat SECRET_KEY quote fix; copy mentions 'Standard 10 vs Class 11-12 boundaries'."
+    },
+    {
+      "feature": "Student Onboarding",
+      "route": "#/onboarding",
+      "status": "OUT_OF_SCOPE",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/04_onboarding.png",
+      "notes": "Defaults new/demo student to Standard 10 (GSEB) and displays Class 10 option."
+    },
+    {
+      "feature": "Student Dashboard",
+      "route": "#/student/dashboard",
+      "status": "PARTIAL",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/05_student_dashboard.png",
+      "notes": "Loads cleanly with zero HTTP errors; displays Grade 10 / Class 10 metadata because demo student profile is enrolled in Standard 10."
+    },
+    {
+      "feature": "Curriculum / Subjects Navigation",
+      "route": "#/student/subjects",
+      "status": "DATA_BLOCKED",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/06_student_subjects.png",
+      "notes": "Shows Grade 10 / Class 10 scope; runtime DB contains 9 Std 10 subjects (incl. Gita/Commerce/Sanskrit) and 0 promoted Std 11-12 learning contents."
+    },
+    {
+      "feature": "Textbook Learning",
+      "route": "#/student/learning",
+      "status": "DATA_BLOCKED",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/07_student_learning.png",
+      "notes": "0 Std 11-12 learning_contents, 0 textbook_pages, 0 textbook_regions in runtime DB (1,715 remain unpromoted in ce3b_staging.db)."
+    },
+    {
+      "feature": "Chapter Tests & Competitive CBT",
+      "route": "#/student/exams",
+      "status": "DATA_BLOCKED",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/08_student_exams.png",
+      "notes": "0 approved Std 11-12 MCQs and 0 rights-cleared PYQs in runtime DB; engine/policy code exists and passed isolated unit tests."
+    },
+    {
+      "feature": "PYQ Archive & Catalogue",
+      "route": "#/student/pyqs",
+      "status": "PARTIAL",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/09_student_pyqs_redirect.png",
+      "notes": "Silently redirected demo student to #/student/dashboard because router.ts:204-208 blocks Class 10 from student/pyqs."
+    },
+    {
+      "feature": "Concept Lab",
+      "route": "#/student/concept-lab",
+      "status": "PARTIAL",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/10_student_concept_lab.png",
+      "notes": "Renders shell with Grade 10 / Class 10 badge; approved concept content is empty for Std 11-12."
+    },
+    {
+      "feature": "Knowledge Checkpoints (5-Round Longitudinal)",
+      "route": "#/student/checkpoints",
+      "status": "OUT_OF_SCOPE",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/11_student_checkpoints.png",
+      "notes": "Backend research_pilot_readiness_service.py and longitudinal.py:199 lock pilot topics to Grade 10 Science; overview also triggered DB writes (+1 protocol, +1 cycle, +5 rounds)."
+    },
+    {
+      "feature": "Revision Planner",
+      "route": "#/student/revision",
+      "status": "PARTIAL",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/12_student_revision.png",
+      "notes": "Loads cleanly with Grade 10 / Standard 10 labels; zero real learning events exist in runtime DB."
+    },
+    {
+      "feature": "Practice (Adaptive / MCQ)",
+      "route": "#/student/practice",
+      "status": "DATA_BLOCKED",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/13_student_practice.png",
+      "notes": "0 approved Std 11-12 MCQs in runtime DB (146 drafts are all Standard 10)."
+    },
+    {
+      "feature": "AI Learning Copilot",
+      "route": "Drawer / /api/v1/exams/copilot/ask",
+      "status": "NOT_TESTED",
+      "std10_visible": null,
+      "http_errors": 0,
+      "screenshot": null,
+      "notes": "Not exercised in live inference during PR-02 (bounded audit, Ollama not started)."
+    },
+    {
+      "feature": "Teacher Dashboard",
+      "route": "#/teacher/dashboard",
+      "status": "PARTIAL",
+      "std10_visible": true,
+      "http_errors": 0,
+      "screenshot": "data/processed/reports/pr02_screenshots/14_teacher_dashboard.png",
+      "notes": "Loads cleanly with zero HTTP errors; displays Grade 10 metadata."
+    },
+    {
+      "feature": "Academic Review Portal",
+      "route": "#/teacher/review",
+      "status": "BROKEN",
+      "std10_visible": true,
+      "http_errors": 72,
+      "screenshot": "data/processed/reports/pr02_screenshots/15_teacher_review.png",
+      "notes": "CRITICAL BUG: TEACHER login triggers an infinite 403 retry loop against GET /api/v1/academic-review/queue (72 calls in <1s!)."
+    },
+    {
+      "feature": "Admin Portal",
+      "route": "admin/*",
+      "status": "NOT_TESTED",
+      "std10_visible": null,
+      "http_errors": 0,
+      "screenshot": null,
+      "notes": "No admin/* routes exist in frontend/src/routes/router.ts and 0 ADMIN/REVIEWER users exist in data/edunavika_runtime.db."
+    }
+  ]
+}

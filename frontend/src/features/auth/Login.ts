@@ -49,7 +49,7 @@ export function renderLogin(currentRole: Role = 'student'): string {
         </div>
         <div class="login-feat">
           <div class="fic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></div>
-          <div><b>Curriculum-Grounded Explanations</b><span>Textbook-anchored explanations with strict Standard 10 vs. Class 11–12 boundaries.</span></div>
+          <div><b>Curriculum-Grounded Explanations</b><span>Textbook-anchored explanations scoped strictly to Class 11–12 Science (JEE &amp; NEET).</span></div>
         </div>
       </div>
     </div>
@@ -169,7 +169,8 @@ export function renderRegister(): string {
 
 export function renderOnboarding(): string {
   const user = getCurrentUser();
-  const currentGrade = user.grade_number === 11 || user.grade_number === 12 ? user.grade_number : 10;
+  const isLegacyOutOfScope = user.grade_number !== 11 && user.grade_number !== 12;
+  const currentGrade = user.grade_number === 12 ? 12 : user.grade_number === 11 ? 11 : null;
 
   return `
 <div class="onboard-wrap" id="onboardingPage">
@@ -179,28 +180,37 @@ export function renderOnboarding(): string {
       <span class="tiny" style="color:var(--text-3)">Signed in as <b>${escapeHtml(user.full_name || user.name)}</b></span>
     </div>
     <h1 class="h1 mb-2">Choose Your Standard &amp; Eligible Examination</h1>
+    ${
+      isLegacyOutOfScope
+        ? `<div class="card pad mb-4" role="alert" style="border-left:4px solid #d97706;background:#fffbeb;color:#92400e;font-size:13px">
+            <b>Profile Correction Required:</b> EduNavika now exclusively serves <b>Standard 11–12 Science</b> students preparing for JEE Main, JEE Advanced, and NEET UG.
+            Any historical academic records remain safely preserved and are never silently reassigned.
+          </div>`
+        : ''
+    }
     <p class="body mb-4">
-      EduNavika enforces strict curriculum boundaries. Standard 10 students follow the GSEB foundational track;
-      Class 11–12 students may unlock JEE Main, JEE Advanced, or NEET UG scopes.
+      Select your active Science standard (11 or 12) and target examination track.
     </p>
 
-    <h3 class="mb-1">Step 1: Academic Standard</h3>
+    <div id="onboardAlertBox" role="alert" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:13px"></div>
+
+    <h3 class="mb-1">Step 1: Academic Standard (Required)</h3>
     <div class="onboard-opts" id="onboardStandardGroup">
-      <button type="button" class="onboard-opt ${currentGrade === 10 ? 'selected' : ''}" data-std="10">
-        <b>Standard 10 (GSEB)</b>
-        <div class="tiny mt-1" style="color:var(--text-2)">Foundational Science, Mathematics, Biology, English &amp; Social Studies.</div>
+      <button type="button" class="onboard-opt ${currentGrade === 11 ? 'selected' : ''}" data-std="11">
+        <b>Standard 11 (Science)</b>
+        <div class="tiny mt-1" style="color:var(--text-2)">Physics, Chemistry, Mathematics &amp; Biology foundations for JEE &amp; NEET.</div>
       </button>
-      <button type="button" class="onboard-opt ${currentGrade !== 10 ? 'selected' : ''}" data-std="11">
-        <b>Class 11–12 (Competitive)</b>
-        <div class="tiny mt-1" style="color:var(--text-2)">Unlocks JEE Main, JEE Advanced, and NEET UG PYQ &amp; CBT modules.</div>
+      <button type="button" class="onboard-opt ${currentGrade === 12 ? 'selected' : ''}" data-std="12">
+        <b>Standard 12 (Science)</b>
+        <div class="tiny mt-1" style="color:var(--text-2)">Class 12 Science board syllabus &amp; full JEE Main, JEE Advanced, and NEET UG preparation.</div>
       </button>
     </div>
 
-    <h3 class="mb-1">Step 2: Eligible Examination Scope</h3>
+    <h3 class="mb-1">Step 2: Target Examination Track</h3>
     <div id="onboardExamContainer" class="onboard-opts"></div>
 
     <div class="flex justify-end gap-2 mt-4">
-      <button type="button" class="btn btn-primary" id="btnFinishOnboarding">Continue to Dashboard &rarr;</button>
+      <button type="button" class="btn btn-primary" id="btnFinishOnboarding">Save &amp; Continue to Dashboard &rarr;</button>
     </div>
   </div>
 </div>`;
@@ -399,64 +409,83 @@ export function bindRegisterEvents(): void {
 
 export function bindOnboardingEvents(): void {
   const user = getCurrentUser();
-  let chosenGrade: number = user.grade_number === 11 || user.grade_number === 12 ? user.grade_number : 10;
+  let chosenGrade: number | null = user.grade_number === 11 || user.grade_number === 12 ? user.grade_number : null;
   let chosenExam: ExamSelection = 'GENERAL';
 
   const stdButtons = document.querySelectorAll('#onboardStandardGroup [data-std]');
   const examContainer = document.getElementById('onboardExamContainer');
+  const alertBox = document.getElementById('onboardAlertBox');
 
   const renderExamChoices = () => {
     if (!examContainer) return;
-    if (chosenGrade === 10) {
-      chosenExam = 'GENERAL';
-      examContainer.innerHTML = `
-        <button type="button" class="onboard-opt selected" data-exam="GENERAL">
-          <b>Class 10 Foundation (GSEB / NCERT)</b>
-          <div class="tiny mt-1" style="color:var(--text-2)">Standard 10 students are scoped strictly to foundational board curriculum.</div>
-        </button>`;
-    } else {
-      const choices: Array<{ code: ExamSelection; title: string; desc: string }> = [
-        { code: 'GENERAL', title: 'General School Study', desc: 'Complete Class 11–12 school syllabus.' },
-        { code: 'JEE_MAIN', title: 'JEE Main (NTA)', desc: 'Physics, Chemistry & Mathematics (+4/-1 CBT).' },
-        { code: 'JEE_ADVANCED', title: 'JEE Advanced (IIT)', desc: 'Advanced PCM with partial-credit marking.' },
-        { code: 'NEET_UG', title: 'NEET UG (NMC)', desc: 'Physics, Chemistry & Biology medical entrance.' },
-      ];
-      examContainer.innerHTML = choices
-        .map(
-          c => `
-        <button type="button" class="onboard-opt ${chosenExam === c.code ? 'selected' : ''}" data-exam="${c.code}">
-          <b>${c.title}</b>
-          <div class="tiny mt-1" style="color:var(--text-2)">${c.desc}</div>
-        </button>`
-        )
-        .join('');
-      examContainer.querySelectorAll('[data-exam]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          chosenExam = btn.getAttribute('data-exam') as ExamSelection;
-          renderExamChoices();
-        });
+    const choices: Array<{ code: ExamSelection; title: string; desc: string }> = [
+      { code: 'GENERAL', title: 'General School Study (PCM / PCB)', desc: 'Complete Class 11–12 Science syllabus.' },
+      { code: 'JEE_MAIN', title: 'JEE Main (NTA)', desc: 'Physics, Chemistry & Mathematics (+4/-1 CBT).' },
+      { code: 'JEE_ADVANCED', title: 'JEE Advanced (IIT)', desc: 'Advanced PCM with partial-credit marking.' },
+      { code: 'NEET_UG', title: 'NEET UG (NMC)', desc: 'Physics, Chemistry & Biology medical entrance.' },
+    ];
+    examContainer.innerHTML = choices
+      .map(
+        c => `
+      <button type="button" class="onboard-opt ${chosenExam === c.code ? 'selected' : ''}" data-exam="${c.code}">
+        <b>${c.title}</b>
+        <div class="tiny mt-1" style="color:var(--text-2)">${c.desc}</div>
+      </button>`
+      )
+      .join('');
+    examContainer.querySelectorAll('[data-exam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chosenExam = btn.getAttribute('data-exam') as ExamSelection;
+        renderExamChoices();
       });
-    }
+    });
   };
 
   stdButtons.forEach(btn => {
     btn.addEventListener('click', () => {
-      chosenGrade = Number(btn.getAttribute('data-std')) || 10;
-      stdButtons.forEach(b => b.classList.toggle('selected', b === btn));
+      const val = Number(btn.getAttribute('data-std'));
+      if (val === 11 || val === 12) {
+        chosenGrade = val;
+        stdButtons.forEach(b => b.classList.toggle('selected', b === btn));
+        if (alertBox) alertBox.style.display = 'none';
+      }
       renderExamChoices();
     });
   });
 
   renderExamChoices();
 
-  document.getElementById('btnFinishOnboarding')?.addEventListener('click', () => {
-    authService.updateUserContext({
-      grade_number: chosenGrade,
-      grade: `Grade ${chosenGrade}`,
-    });
-    setSelectedExam(chosenGrade === 10 ? 'GENERAL' : chosenExam);
-    authService.setOnboardingPending(false);
-    navigate('student/dashboard');
+  document.getElementById('btnFinishOnboarding')?.addEventListener('click', async () => {
+    if (chosenGrade !== 11 && chosenGrade !== 12) {
+      if (alertBox) {
+        alertBox.textContent = 'Please select Standard 11 or Standard 12 Science to continue.';
+        alertBox.style.display = 'block';
+      }
+      return;
+    }
+    try {
+      const { request } = await import('../../services/api');
+      const res = await request<any>('/auth/profile/standard', {
+        method: 'POST',
+        body: JSON.stringify({ grade_number: chosenGrade }),
+      });
+      authService.updateUserContext({
+        grade_number: chosenGrade,
+        grade: `Grade ${chosenGrade}`,
+        standard_id: res?.standard_id,
+        standard_name: res?.standard_name,
+        in_supported_scope: true,
+        requires_profile_correction: false,
+      });
+      setSelectedExam(chosenExam);
+      authService.setOnboardingPending(false);
+      navigate('student/dashboard');
+    } catch (err: any) {
+      if (alertBox) {
+        alertBox.textContent = err?.message || 'Unable to save standard selection.';
+        alertBox.style.display = 'block';
+      }
+    }
   });
 }
 

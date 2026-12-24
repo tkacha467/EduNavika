@@ -83,8 +83,9 @@ popd
 echo [OK] Frontend dependencies installed.
 
 :FRONTEND_READY
-:: 4. Prepare isolated synthetic runtime SQLite DB (never copies real student PII from edunavika.db)
+:: 4. Prepare isolated runtime SQLite DB (never touches protected edunavika.db)
 if not exist "%~dp0data" mkdir "%~dp0data"
+if not exist "%~dp0backups" mkdir "%~dp0backups"
 set "RUNTIME_DB=%~dp0data\edunavika_runtime.db"
 set "DATABASE_URL=sqlite:///%RUNTIME_DB:\=/%"
 if "%ENV%"=="" set "ENV=development"
@@ -94,19 +95,51 @@ if /I "%ENV%"=="production" if "%SECRET_KEY%"=="" (
     exit /b 1
 )
 if "%SECRET_KEY%"=="" (
-    for /f "delims=" %%k in ('"%PYTHON_EXE%" -c "import secrets; print(secrets.token_hex(32))"') do set "SECRET_KEY=%%k"
+    for /f "delims=" %%k in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"') do set "SECRET_KEY=%%k"
+)
+if "!SECRET_KEY!"=="" (
+    echo [ERROR] Failed to generate SECRET_KEY for local development.
+    pause
+    exit /b 1
 )
 
-echo [*] Ensuring Alembic migrations on runtime database: %RUNTIME_DB%
+echo [*] Checking Alembic revision on runtime database: %RUNTIME_DB%
+set "CURRENT_REV=NONE"
+set "HEAD_REV=UNKNOWN"
+if exist "%RUNTIME_DB%" (
+    for /f "delims=" %%r in ('.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect(r'data\edunavika_runtime.db'); rows=c.execute('SELECT version_num FROM alembic_version').fetchall(); print(rows[0][0] if rows else 'NONE'); c.close()" 2^>nul') do set "CURRENT_REV=%%r"
+)
+for /f "tokens=1" %%h in ('.venv\Scripts\alembic.exe -c backend\alembic.ini heads 2^>nul') do set "HEAD_REV=%%h"
+echo [OK] Runtime DB revision: !CURRENT_REV! (head: !HEAD_REV!)
+
+if /I "!CURRENT_REV!"=="!HEAD_REV!" goto :DB_READY
+if exist "%RUNTIME_DB%" (
+    echo [*] Pending migration detected. Creating safety backup in backups\ before upgrade...
+    "%PYTHON_EXE%" -c "import sqlite3, datetime; ts=datetime.datetime.now().strftime('%%Y%%m%%d_%%H%%M%%S'); s=sqlite3.connect(r'%RUNTIME_DB%'); d=sqlite3.connect(r'%~dp0backups\edunavika_runtime_pre_launch_' + ts + '.db'); s.backup(d); d.close(); s.close()"
+    if errorlevel 1 (
+        echo [ERROR] Failed to create pre-migration backup. Aborting startup.
+        pause
+        exit /b 1
+    )
+)
+echo [*] Applying Alembic upgrade head on runtime database...
 "%~dp0.venv\Scripts\alembic.exe" -c "%~dp0backend\alembic.ini" upgrade head
 if errorlevel 1 (
     echo [ERROR] Alembic migration failed on runtime database.
     pause
     exit /b 1
 )
+:DB_READY
 echo [OK] Runtime database ready: %RUNTIME_DB%
 
-:: 5. Configurable isolated EduNavika ports (default 8001 backend, 3000 frontend)
+:: 5. Optional read-only check for local Ollama runtime (Copilot fallback stays active if offline)
+set "OLLAMA_STATUS=OFFLINE (using DETERMINISTIC_GROUNDED fallback)"
+"%PYTHON_EXE%" -c "import urllib.request, sys; r=urllib.request.urlopen('http://127.0.0.1:11434/api/tags', timeout=1); sys.exit(0 if r.status==200 else 1)" >nul 2>&1
+if not errorlevel 1 set "OLLAMA_STATUS=ONLINE (http://127.0.0.1:11434)"
+echo [OK] Local AI (Ollama): !OLLAMA_STATUS!
+
+:: 6. Configurable isolated EduNavika ports (default 8001 backend, 3000 frontend)
+::    Avoids 8000 (ChurnLens), 5173 (NastaGhar), and 5174.
 if "%EDUNAVIKA_BACKEND_PORT%"=="" set "EDUNAVIKA_BACKEND_PORT=8001"
 if "%EDUNAVIKA_FRONTEND_PORT%"=="" set "EDUNAVIKA_FRONTEND_PORT=3000"
 set "VITE_API_PROXY_TARGET=http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%"
@@ -121,22 +154,22 @@ echo  Starting Backend and Frontend Services...
 echo =====================================================================
 echo.
 
-:: 6. Launch Backend & Frontend in separate windows without broken nested quotes
-start "EduNavika Backend" /D "%~dp0" cmd /k ""%PYTHON_EXE%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port %EDUNAVIKA_BACKEND_PORT%"
+:: 7. Launch Backend & Frontend in separate windows
+start "EduNavika Backend" /D "%~dp0" cmd /k ".venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port %EDUNAVIKA_BACKEND_PORT%"
 start "EduNavika Frontend" /D "%~dp0frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port %EDUNAVIKA_FRONTEND_PORT%"
 
-:: 7. Poll backend /health until ready (up to 20s)
+:: 8. Poll backend /health until ready (up to 25s)
 echo [*] Waiting for backend health check at http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%/health ...
 set /a TRIES=0
 :WAIT_HEALTH
 set /a TRIES+=1
 "%PYTHON_EXE%" -c "import urllib.request, sys; r=urllib.request.urlopen('http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%/health', timeout=1); sys.exit(0 if r.status==200 else 1)" >nul 2>&1
 if not errorlevel 1 goto :HEALTH_OK
-if %TRIES% GEQ 20 (
-    echo [WARN] Backend did not respond within 20 seconds; check the EduNavika Backend window.
+if !TRIES! GEQ 25 (
+    echo [WARN] Backend did not respond within 25 seconds; check the EduNavika Backend window.
     goto :OPEN_BROWSER
 )
-timeout /t 1 /nobreak >nul
+ping 127.0.0.1 -n 2 >nul
 goto :WAIT_HEALTH
 
 :HEALTH_OK
@@ -153,6 +186,7 @@ echo =====================================================================
 echo   * Frontend Web App:     http://127.0.0.1:%EDUNAVIKA_FRONTEND_PORT%
 echo   * Backend REST API:     http://127.0.0.1:%EDUNAVIKA_BACKEND_PORT%/docs
 echo   * Runtime Database:     %RUNTIME_DB%
+echo   * Local AI (Ollama):    !OLLAMA_STATUS!
 echo.
 echo  Keep this window open. Press any key to stop all EduNavika services.
 echo =====================================================================

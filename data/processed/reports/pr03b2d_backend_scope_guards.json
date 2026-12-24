@@ -1,0 +1,94 @@
+{
+  "task": "PR-03B.2D",
+  "title": "Backend Standard 10 Legacy-Access Guard Remediation",
+  "timestamp_utc": "2026-12-24T07:06:00Z",
+  "authoritative_scope": {
+    "supported_grades": [11, 12],
+    "retired_grades": [10]
+  },
+  "modified_files": [
+    "backend/app/domain/product_scope.py",
+    "backend/app/api/v1/endpoints/curriculum.py",
+    "backend/app/api/v1/endpoints/content.py",
+    "backend/app/api/v1/endpoints/exams.py",
+    "backend/app/api/v1/endpoints/competitive.py",
+    "backend/app/api/v1/endpoints/forgetting_signals.py",
+    "backend/app/api/v1/endpoints/learning_events.py",
+    "backend/app/services/topic_resolver.py",
+    "backend/app/services/teacher_intervention_service.py",
+    "backend/tests/test_pr03b2d_backend_scope_guards.py"
+  ],
+  "remediated_guards": [
+    {
+      "file": "backend/app/domain/product_scope.py",
+      "change": "Added centralized get_active_supported_standard, get_active_supported_subject, get_active_supported_chapter, and get_active_supported_topic helpers requiring is_active == True across the full hierarchy and Standard.grade_number in (11, 12)."
+    },
+    {
+      "file": "backend/app/api/v1/endpoints/curriculum.py",
+      "change": "Guarded get_standards, get_subjects_by_standard, get_chapters_by_subject, get_topics_by_chapter, get_topic, get_curriculum_hierarchy (default 10->11, 404 on unsupported grade), get_curriculum_diagnostic (subject lookups scoped to active Std 11-12), and get_chapter_workspace."
+    },
+    {
+      "file": "backend/app/api/v1/endpoints/content.py",
+      "change": "Guarded get_topic_content, create_content, and record_topic_study with get_active_supported_topic."
+    },
+    {
+      "file": "backend/app/api/v1/endpoints/exams.py",
+      "change": "Guarded ask_learning_copilot, start_chapter_exam, get_concept_lab_topic, _resolve_allowed_grades (removed fallback to [10] and filtered Standard.grade_number.in_(SUPPORTED_GRADES)), and get_learning_navigator (topic_id and chapter_id). Removed unused Topic imports."
+    },
+    {
+      "file": "backend/app/api/v1/endpoints/competitive.py",
+      "change": "Guarded get_chapter_questions with get_active_supported_chapter and applied sqlalchemy_publication_eligible_filters(Question)."
+    },
+    {
+      "file": "backend/app/api/v1/endpoints/forgetting_signals.py",
+      "change": "Guarded create_forgetting_signal with get_active_supported_topic and removed unused Topic import."
+    },
+    {
+      "file": "backend/app/api/v1/endpoints/learning_events.py",
+      "change": "Guarded log_learning_event with get_active_supported_topic and removed unused Topic import."
+    },
+    {
+      "file": "backend/app/services/topic_resolver.py",
+      "change": "Removed all hardcoded Standard 10 UUIDs and legacy mappings; scoped resolve_topic lookups to active Standard 11-12 (returning None on miss); replaced grade_number == 10 fallback in resolve_or_provision_student with active supported grades ordered ascending."
+    },
+    {
+      "file": "backend/app/services/teacher_intervention_service.py",
+      "change": "Updated _validate_target_content to use get_active_supported_topic and get_active_supported_chapter."
+    }
+  ],
+  "remaining_unguarded_queries": [
+    {
+      "location": "backend/app/api/v1/endpoints/curriculum.py:53,90,115,151",
+      "justification": "Admin-only POST creation endpoints (get_current_admin) checking uniqueness/parent existence by ID or grade_number."
+    },
+    {
+      "location": "backend/app/api/v1/endpoints/curriculum.py:180-207,364-368,386-387,408-412,506-556,664-672",
+      "justification": "Child/parent traversal performed only after parent Standard/Subject/Chapter/Topic has already passed active Standard 11-12 scope validation."
+    },
+    {
+      "location": "backend/app/api/v1/endpoints/exams.py:194,363,436-437",
+      "justification": "Line 194/436-437 traverse parent Subject/Chapter after chapter/topic passed get_active_supported_* validation. Line 363 iterates active standards filtered through verify_curriculum_standard_access (which rejects unsupported grades via ProductScopePolicy)."
+    },
+    {
+      "location": "backend/app/api/v1/endpoints/competitive.py:211",
+      "justification": "Queries active child topics only after chapter_id has passed get_active_supported_chapter."
+    },
+    {
+      "location": "backend/app/services/teacher_intervention_service.py:416-417,429-430,440-441,529-530,642-643,655-656",
+      "justification": "Read-only historical metadata enrichment on already-authorized TeacherAction records (no new active access granted)."
+    }
+  ],
+  "verification": {
+    "pytest_command": ".venv\\Scripts\\python.exe -m pytest backend/tests/test_pr03b2d_backend_scope_guards.py backend/tests/test_pr03b2a_legacy_scope_isolation.py backend/tests/test_pr03a_product_scope_and_auth.py --tb=short -v",
+    "pytest_result": "8 passed, 9 warnings in 23.03s (exit code 0)",
+    "ruff_new_errors": 0,
+    "ruff_preexisting_errors": 14,
+    "ruff_note": "Pre-existing F401/B904 errors remain only in competitive.py (13), learning_events.py:2 (1 List), and topic_resolver.py:7 (1 List) - 15 reported before removing exams.py:23; exams.py now has 0 errors."
+  },
+  "database_checksums_sha256": {
+    "edunavika.db": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "data/edunavika_runtime.db": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A",
+    "data/ce3b_staging.db": "84831B7BC910C052AA2C15D68F57D8803949A0F370238888B7D438774CE701B1"
+  },
+  "live_db_modified": false
+}

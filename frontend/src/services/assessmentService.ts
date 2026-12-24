@@ -4,7 +4,7 @@ import { api } from './api';
 import { MCQQuestion, StudentAttempt } from '../types';
 
 export const SAMPLE_QUESTIONS: Record<string, MCQQuestion[]> = {
-  // Curriculum-grounded questions for Standard 10 GSEB
+  // Curriculum-grounded questions for Class 11–12 Science (JEE Main, JEE Advanced, NEET UG)
   '5a321a44-bc06-4db4-a50f-5e53f913b612': [
     {
       id: 'chem-ch1-f01',

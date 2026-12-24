@@ -50,7 +50,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'Mass can neither be created nor destroyed in a chemical reaction (Textbook Page 16).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 16,
       difficulty: 'FOUNDATIONAL',
     },
@@ -64,7 +64,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 1,
       e: 'When two or more substances combine to form a single product, it is called a combination reaction (Textbook Page 19).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 19,
       difficulty: 'GUIDED',
     },
@@ -78,7 +78,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'Iron is more reactive than copper and displaces it from CuSO4 to form green FeSO4 (Textbook Page 24).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 24,
       difficulty: 'APPLICATION',
     },
@@ -94,7 +94,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'Mass can neither be created nor destroyed in a chemical reaction (Textbook Page 16).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 16,
       difficulty: 'FOUNDATIONAL',
     },
@@ -108,7 +108,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 1,
       e: 'When two or more substances combine to form a single product, it is called a combination reaction (Textbook Page 19).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 19,
       difficulty: 'GUIDED',
     },
@@ -122,7 +122,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'Iron is more reactive than copper and displaces it from CuSO4 to form green FeSO4 (Textbook Page 24).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 24,
       difficulty: 'APPLICATION',
     },
@@ -138,7 +138,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 1,
       e: 'All acids generate H+(aq) ions and all bases generate OH-(aq) ions in solution (Textbook Page 37).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 37,
       difficulty: 'FOUNDATIONAL',
     },
@@ -152,7 +152,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'A pH of 7 represents a neutral solution. Values below 7 are acidic, while 7 to 14 are alkaline (Textbook Page 38).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 38,
       difficulty: 'GUIDED',
     },
@@ -166,7 +166,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'Electric current is carried through acidic solution by free ions; glucose and alcohol do not dissociate into ions (Textbook Page 36).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 36,
       difficulty: 'APPLICATION',
     },
@@ -182,7 +182,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 1,
       e: 'All acids generate H+(aq) ions and all bases generate OH-(aq) ions in solution (Textbook Page 37).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 37,
       difficulty: 'FOUNDATIONAL',
     },
@@ -196,7 +196,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'A pH of 7 represents a neutral solution. Values below 7 are acidic, while 7 to 14 are alkaline (Textbook Page 38).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 38,
       difficulty: 'GUIDED',
     },
@@ -210,7 +210,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'Electric current is carried through acidic solution by free ions; glucose and alcohol do not dissociate into ions (Textbook Page 36).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 36,
       difficulty: 'APPLICATION',
     },
@@ -221,7 +221,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['H = IRt', 'H = I²Rt', 'H = I²R / t', 'H = V / (IRt)'],
       a: 1,
       e: "Joule's law states heat generated is H = I²Rt (Textbook Page 202).",
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 202,
       difficulty: 'FOUNDATIONAL',
     },
@@ -230,7 +230,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['Copper', 'Aluminium', 'Tungsten', 'Lead'],
       a: 2,
       e: 'Tungsten has an extremely high melting point of 3380 °C (Textbook Page 203).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 203,
       difficulty: 'GUIDED',
     },
@@ -239,7 +239,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['3.6 × 10⁶ Joules', '3.6 × 10⁵ Joules', '1.0 × 10³ Joules', '7.2 × 10⁶ Joules'],
       a: 0,
       e: '1 kWh = 1000 W × 3600 s = 3.6 × 10⁶ J (Textbook Page 204).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 204,
       difficulty: 'APPLICATION',
     },
@@ -250,7 +250,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['H = IRt', 'H = I²Rt', 'H = I²R / t', 'H = V / (IRt)'],
       a: 1,
       e: "Joule's law states heat generated is H = I²Rt (Textbook Page 202).",
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 202,
       difficulty: 'FOUNDATIONAL',
     },
@@ -259,7 +259,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['Copper', 'Aluminium', 'Tungsten', 'Lead'],
       a: 2,
       e: 'Tungsten has an extremely high melting point of 3380 °C (Textbook Page 203).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 203,
       difficulty: 'GUIDED',
     },
@@ -268,7 +268,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['3.6 × 10⁶ Joules', '3.6 × 10⁵ Joules', '1.0 × 10³ Joules', '7.2 × 10⁶ Joules'],
       a: 0,
       e: '1 kWh = 1000 W × 3600 s = 3.6 × 10⁶ J (Textbook Page 204).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 204,
       difficulty: 'APPLICATION',
     },
@@ -284,7 +284,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 1,
       e: 'A quadratic equation in variable x is of the form ax² + bx + c = 0, where a, b, c are real numbers and a ≠ 0 (Textbook Page 53).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 53,
       difficulty: 'FOUNDATIONAL',
     },
@@ -298,7 +298,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'The quadratic formula gives roots x = (-b ± √(b² - 4ac)) / (2a) provided b² - 4ac ≥ 0 (Textbook Page 53).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 53,
       difficulty: 'GUIDED',
     },
@@ -312,7 +312,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'Two distinct real roots exist if and only if the discriminant b² - 4ac > 0 (Textbook Page 54).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 54,
       difficulty: 'APPLICATION',
     },
@@ -328,7 +328,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'Every composite number can be uniquely expressed as a product of primes up to the order of factors (Textbook Page 18).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 18,
       difficulty: 'FOUNDATIONAL',
     },
@@ -342,7 +342,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'For any two positive integers a and b, HCF(a, b) × LCM(a, b) = a × b (Textbook Page 20).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 20,
       difficulty: 'GUIDED',
     },
@@ -351,7 +351,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['2', '4', '8', '12'],
       a: 1,
       e: 'HCF is the product of smallest power of each common prime factor: 2² = 4 (Textbook Page 20).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 20,
       difficulty: 'APPLICATION',
     },
@@ -367,7 +367,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 2,
       e: 'Every composite number can be uniquely expressed as a product of primes up to the order of factors (Textbook Page 18).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 18,
       difficulty: 'FOUNDATIONAL',
     },
@@ -381,7 +381,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'For any two positive integers a and b, HCF(a, b) × LCM(a, b) = a × b (Textbook Page 20).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 20,
       difficulty: 'GUIDED',
     },
@@ -390,7 +390,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['2', '4', '8', '12'],
       a: 1,
       e: 'HCF is the product of smallest power of each common prime factor: 2² = 4 (Textbook Page 20).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 20,
       difficulty: 'APPLICATION',
     },
@@ -401,7 +401,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['4/5', '3/5', '5/4', '3/4'],
       a: 0,
       e: 'If tan A = opposite/adjacent = 4/3, then hypotenuse = √(4² + 3²) = 5, so sin A = opposite/hypotenuse = 4/5 (Textbook Page 175).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 175,
       difficulty: 'FOUNDATIONAL',
     },
@@ -410,7 +410,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['1', '1/2', '√3/2', '2'],
       a: 0,
       e: 'sin 30° = 1/2 and cos 60° = 1/2, so 1/2 + 1/2 = 1 (Textbook Page 185).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 185,
       difficulty: 'GUIDED',
     },
@@ -421,7 +421,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['5 units', '7 units', '4 units', '3 units'],
       a: 0,
       e: 'Distance from origin = √(x² + y²) = √(3² + 4²) = √25 = 5 units (Textbook Page 157).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 157,
       difficulty: 'FOUNDATIONAL',
     },
@@ -432,7 +432,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['1/2', '1/6', '1/3', '2/3'],
       a: 0,
       e: 'Favorable outcomes are {2, 4, 6} (3 out of 6 possible): P = 3/6 = 1/2 (Textbook Page 232).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 232,
       difficulty: 'APPLICATION',
     },
@@ -448,7 +448,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'Class mark represents the midpoint of the class interval (Textbook Page 189).',
-      source_document: 'STD-10/Std-10_Maths_EnglishMedium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 189,
       difficulty: 'FOUNDATIONAL',
     },
@@ -464,7 +464,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       ],
       a: 0,
       e: 'The angle of incidence is equal to the angle of reflection (Textbook Page 148).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 148,
       difficulty: 'FOUNDATIONAL',
     },
@@ -475,7 +475,7 @@ const DEFAULT_QUIZ_BANK: Record<string, QuizQuestion[]> = {
       o: ['Cytoplasm', 'Mitochondrial matrix', 'Nucleus', 'Endoplasmic reticulum'],
       a: 0,
       e: 'The breakdown of glucose into pyruvate occurs in the cytoplasm (Textbook Page 102).',
-      source_document: 'STD-10/Std-10_Science_English Medium.pdf',
+      source_document: 'LEGACY_SAMPLE_UNVERIFIED',
       source_page: 102,
       difficulty: 'FOUNDATIONAL',
     },
@@ -573,7 +573,7 @@ export async function startQuiz(topic: string, topicId?: string, onFinishNavigat
       } else {
         // Safe curriculum boundary: Never generate generic questions
         if (CURRENT_QUIZ && CURRENT_QUIZ.topicId === effectiveTopicId) {
-          CURRENT_QUIZ.emptyMessage = resp?.message || 'This topic is not currently included in the verified offline Standard 10 curriculum available on this device. Please select from the supported syllabus topics (such as Chemical Reactions and Equations, Acids, Bases and Salts, or Electricity).';
+          CURRENT_QUIZ.emptyMessage = resp?.message || 'No approved Standard 11–12 Science questions are available for this topic yet.';
         }
       }
     }
@@ -588,7 +588,7 @@ export async function startQuiz(topic: string, topicId?: string, onFinishNavigat
       }
     } else {
       if (CURRENT_QUIZ && CURRENT_QUIZ.topicId === effectiveTopicId) {
-        CURRENT_QUIZ.emptyMessage = 'This topic is not currently included in the verified offline Standard 10 curriculum available on this device. Please select from the supported syllabus topics (such as Chemical Reactions and Equations, Acids, Bases and Salts, or Electricity).';
+        CURRENT_QUIZ.emptyMessage = 'No approved Standard 11–12 Science questions are available for this topic yet.';
       }
     }
   }
@@ -610,7 +610,7 @@ export function renderQuizModal(onFinishNavigate?: (route: string) => void) {
 
   // If no curriculum questions exist, show safe state
   if (CURRENT_QUIZ.emptyMessage || (CURRENT_QUIZ.questions.length === 0 && !CURRENT_QUIZ.startTime)) {
-    const emptyMsg = CURRENT_QUIZ.emptyMessage || 'This topic is not currently included in the verified offline Standard 10 curriculum available on this device.';
+    const emptyMsg = CURRENT_QUIZ.emptyMessage || 'No approved Standard 11–12 Science questions are available for this topic yet.';
     const modalEl = openModal(
       `
       <div class="modal-h">
@@ -681,7 +681,7 @@ export function renderQuizModal(onFinishNavigate?: (route: string) => void) {
 
   const provenanceBadge = q.source_page ? `
     <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px;background:rgba(46,155,104,.08);border:1px solid rgba(46,155,104,.2);border-radius:6px;font-size:11px;color:var(--green);font-weight:600;margin-bottom:12px">
-      <span>📖 Curriculum-grounded · GSEB Std 10 · Page ${q.source_page}</span>
+      <span>📖 Curriculum-grounded · Class 11–12 Science · Page ${q.source_page}</span>
       ${q.difficulty ? `<span style="opacity:.7">(${q.difficulty})</span>` : ''}
     </div>` : '';
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at_utc": "2026-12-24T06:33:00Z",
+  "audit_mode": "CODE_CLEANUP_AND_VERIFICATION",
+  "authoritative_scope": "Standard 11-12 Science (JEE Main, JEE Advanced, NEET UG) ONLY.",
+  "remaining_active_frontend_std10_hits": 0,
+  "files_cleaned": [
+    "frontend/src/features/interactive/QuizRunner.ts",
+    "frontend/src/features/student/StudentViews.ts",
+    "frontend/src/features/search/GlobalSearch.ts",
+    "frontend/src/utils/i18n.ts",
+    "frontend/src/features/teacher/TeacherViews.ts",
+    "frontend/src/features/showcase/Review1Showcase.ts",
+    "frontend/src/layouts/RightRail.ts",
+    "frontend/src/services/curriculumService.ts",
+    "frontend/src/services/assessmentService.ts",
+    "frontend/src/features/interactive/AssessmentBuilder.ts",
+    "frontend/src/features/student/studentData.ts",
+    "backend/app/services/research_pilot_readiness_service.py"
+  ],
+  "research_pilot_status": {
+    "active_pilot_topics_count": 0,
+    "legacy_grade10_pilot_topics_archived_constant": "LEGACY_GRADE10_PILOT_TOPICS (5 topics, not used by active defaults)",
+    "auto_enrollment_enabled": false
+  },
+  "exam_subject_eligibility": {
+    "JEE_MAIN": ["Physics", "Chemistry", "Mathematics"],
+    "JEE_ADVANCED": ["Physics", "Chemistry", "Mathematics"],
+    "NEET_UG": ["Physics", "Chemistry", "Biology"]
+  },
+  "verification_evidence": {
+    "typescript_tsc": "0 errors",
+    "vitest": "3/3 files, 12/12 tests passed (4.80s)",
+    "ruff_research_pilot": "All checks passed!"
+  },
+  "database_checksums_untouched": {
+    "historical_edunavika_db": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "runtime_edunavika_db": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A"
+  }
+}

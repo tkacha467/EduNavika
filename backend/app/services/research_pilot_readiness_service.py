@@ -2,8 +2,9 @@
 Research Pilot Readiness & Representative Candidate Bank Service (Sprint 5 — Batch 5).
 
 Establishes:
-1. Honest inventory of the 5 Grade 10 Science pilot topics against the 330-item plan
-   (10 R1 + 15 R2 + 10 R3 + 10 R4 + 10 R5 + 11 Reserve = 66/topic).
+1. Honest inventory of active Standard 11-12 Science pilot topics against the target plan.
+   (Legacy Grade 10 Science pilot topics are retired from active defaults and preserved
+   only as LEGACY_GRADE10_PILOT_TOPICS for historical audit traceability.)
 2. Representative pilot candidate-bank preparation (66 DRAFT items partitioned cleanly
    into disjoint R1/R2/R3/R4/R5/RESERVE slots) without fabricating reviewer approvals.
 3. Assessment-form quality & disjointness audit (distinguishing author-estimated
@@ -48,13 +49,17 @@ class PilotTopicSpec:
         return (self.target_formal_per_round * 4) + self.target_r2_practice + self.target_reserve
 
 
-PILOT_TOPICS: List[PilotTopicSpec] = [
+# Retired Grade 10 pilot specifications retained ONLY for historical audit traceability.
+LEGACY_GRADE10_PILOT_TOPICS: List[PilotTopicSpec] = [
     PilotTopicSpec("5a321a44-bc06-4db4-a50f-5e53f913b612", "Chemical Reactions and Equations", "Ch. 1"),
     PilotTopicSpec("efee2da2-bd20-42bb-ad01-df2516530b1f", "Acids, Bases and Salts", "Ch. 2"),
     PilotTopicSpec("0a40d615-e590-4088-bbb5-3ab26de1c1e4", "Metals and Non-metals", "Ch. 3"),
     PilotTopicSpec("9b029f78-a6e2-4776-93a1-0af927cfea40", "Carbon and its Compounds", "Ch. 4"),
     PilotTopicSpec("ea3cb4fd-f34d-409b-b0f6-d69b70db05b0", "Electricity", "Ch. 11"),
 ]
+
+# Active pilot topics must be explicitly configured from Standard 11-12 Science (PR-03B.2B).
+PILOT_TOPICS: List[PilotTopicSpec] = []
 
 SLOT_QUOTAS = {
     "R1_DIAGNOSTIC": 10,
@@ -499,7 +504,7 @@ class ResearchPilotReadinessService:
         }
 
     def get_pilot_topic_blueprints(self) -> Dict[str, Any]:
-        """Return structured 330-item authoring blueprints across all 5 Grade 10 Science pilot topics."""
+        """Return structured authoring blueprints across active Standard 11-12 Science pilot topics."""
         blueprints: List[Dict[str, Any]] = []
         for spec in PILOT_TOPICS:
             lc_cnt = self.db.query(LearningContent).filter(LearningContent.topic_id == spec.topic_id).count()

@@ -201,15 +201,23 @@ def get_chapter_questions(
     limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db)
 ):
-    topics = db.query(Topic).filter(Topic.chapter_id == chapter_id).all()
+    from backend.app.domain.product_scope import get_active_supported_chapter
+    from backend.app.domain.pyq_identity import sqlalchemy_publication_eligible_filters
+
+    chapter = get_active_supported_chapter(db, chapter_id)
+    if not chapter:
+        raise HTTPException(status_code=404, detail="Chapter not found or outside active Standard 11-12 scope")
+
+    topics = db.query(Topic).filter(Topic.chapter_id == chapter_id, Topic.is_active == True).all()
     topic_ids = [t.id for t in topics]
+    if not topic_ids:
+        return []
 
     questions = (
         db.query(Question)
         .filter(
             Question.topic_id.in_(topic_ids),
-            Question.quarantine_status == "CLEAN",
-            Question.publish_permission != "FORBIDDEN",
+            *sqlalchemy_publication_eligible_filters(Question),
         )
         .limit(limit)
         .all()

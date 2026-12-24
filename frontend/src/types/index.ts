@@ -13,6 +13,9 @@ export interface User {
   grade?: string;
   grade_number?: number;
   standard_id?: string;
+  standard_name?: string;
+  in_supported_scope?: boolean;
+  requires_profile_correction?: boolean;
   section?: string;
   school?: string;
   streak?: number;

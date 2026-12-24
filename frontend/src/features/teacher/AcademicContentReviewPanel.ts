@@ -69,13 +69,26 @@ export const academicReviewState = {
 };
 
 let acLoadedOnce = false;
+let acAccessDenied = false;
+
+export function resetAcademicReviewCache(): void {
+  acLoadedOnce = false;
+  acAccessDenied = false;
+  academicReviewState.loading = false;
+  academicReviewState.error = null;
+  academicReviewState.items = [];
+  academicReviewState.total = 0;
+  academicReviewState.selectedId = null;
+}
 
 export async function loadAcademicReviewQueue(force = false): Promise<void> {
   if (academicReviewState.loading) return;
-  if (acLoadedOnce && !force && academicReviewState.items.length > 0) return;
+  if (acAccessDenied && !force) return;
+  if (acLoadedOnce && !force && (academicReviewState.items.length > 0 || academicReviewState.error)) return;
 
   academicReviewState.loading = true;
   academicReviewState.error = null;
+  acAccessDenied = false;
   try {
     const params: string[] = [
       `limit=${academicReviewState.limit}`,
@@ -151,7 +164,13 @@ export async function loadAcademicReviewQueue(force = false): Promise<void> {
     }
     acLoadedOnce = true;
   } catch (err: any) {
-    academicReviewState.error = err?.message || 'Unable to load academic content review queue.';
+    // Mark terminal load attempt so unauthorized (403) or failed calls NEVER loop infinitely
+    acLoadedOnce = true;
+    const msg = String(err?.message || 'Unable to load academic content review queue.');
+    if (err?.status === 403 || /403|forbidden|not authorized|permission|reviewer/i.test(msg)) {
+      acAccessDenied = true;
+    }
+    academicReviewState.error = msg;
   } finally {
     academicReviewState.loading = false;
   }
@@ -755,7 +774,7 @@ export function renderAcademicContentReviewPanel(): string {
 export function bindAcademicContentReviewEvents(rerender: () => void): void {
   if (!document.getElementById('academicContentReviewPanel')) return;
 
-  if (!acLoadedOnce && !academicReviewState.loading) {
+  if (!acLoadedOnce && !acAccessDenied && !academicReviewState.loading) {
     loadAcademicReviewQueue().then(() => rerender());
     return;
   }

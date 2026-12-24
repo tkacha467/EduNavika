@@ -1,0 +1,586 @@
+[
+  {
+    "screen": "Landing",
+    "requested_route": "landing",
+    "actual_hash": "#/landing",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Standard 10",
+      "GSEB Standard 10"
+    ],
+    "text_length": 2740,
+    "snippet": "E EduNavika Adaptive Learning & Exam Preparation Review 1 Showcase Sign In Student Registration GSEB Standard 10 \u00b7 JEE Main \u00b7 JEE Advanced \u00b7 NEET UG Learn Smarter. Remember Longer. Perform Better. EduNavika is a curriculum-grounded adaptive",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/01_landing.png"
+  },
+  {
+    "screen": "Register",
+    "requested_route": "register",
+    "actual_hash": "#/register",
+    "redirected": false,
+    "std10_visible_terms": [],
+    "text_length": 457,
+    "snippet": "E EduNavika STUDENT ONBOARDING Start Your Structured Prep. Create your student account in three steps: Registration \u2192 Standard Selection \u2192 Eligible Exam Scope. \u00a9 2026 EduNavika \u00b7 GSEB & Competitive Exam Platform \u2190 Back to Home Already regis",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/02_register.png"
+  },
+  {
+    "screen": "Login",
+    "requested_route": "login",
+    "actual_hash": "#/login",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Standard 10"
+    ],
+    "text_length": 881,
+    "snippet": "E EduNavika ADAPTIVE LEARNING & EXAM PLATFORM Learn Smarter. Remember Longer. Curriculum-grounded adaptive practice, timed JEE/NEET/GSEB CBT assessments, and rule-based spaced revision. Topic Mastery Tracking Empirical rule-based mastery ti",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/03_login.png"
+  },
+  {
+    "screen": "Student Onboarding",
+    "requested_route": "onboarding",
+    "actual_hash": "#/onboarding",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Standard 10",
+      "Class 10"
+    ],
+    "text_length": 644,
+    "snippet": "Student Onboarding Signed in as Demo Student Choose Your Standard & Eligible Examination EduNavika enforces strict curriculum boundaries. Standard 10 students follow the GSEB foundational track; Class 11\u201312 students may unlock JEE Main, JEE",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/04_onboarding.png"
+  },
+  {
+    "screen": "Student Dashboard",
+    "requested_route": "student/dashboard",
+    "actual_hash": "#/student/dashboard",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 11723,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/05_student_dashboard.png"
+  },
+  {
+    "screen": "Curriculum / Subjects",
+    "requested_route": "student/subjects",
+    "actual_hash": "#/student/subjects",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 1132,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/06_student_subjects.png"
+  },
+  {
+    "screen": "Textbook Learning",
+    "requested_route": "student/learning",
+    "actual_hash": "#/student/learning",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 2029,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/07_student_learning.png"
+  },
+  {
+    "screen": "Chapter / CBT Exams",
+    "requested_route": "student/exams",
+    "actual_hash": "#/student/exams",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Standard 10",
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 1546,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/08_student_exams.png"
+  },
+  {
+    "screen": "PYQ Archive (as Std 10 demo)",
+    "requested_route": "student/pyqs",
+    "actual_hash": "#/student/dashboard",
+    "redirected": true,
+    "std10_visible_terms": [
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 11723,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/09_student_pyqs_redirect.png"
+  },
+  {
+    "screen": "Concept Lab",
+    "requested_route": "student/concept-lab",
+    "actual_hash": "#/student/concept-lab",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 4634,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/10_student_concept_lab.png"
+  },
+  {
+    "screen": "Knowledge Checkpoints",
+    "requested_route": "student/checkpoints",
+    "actual_hash": "#/student/checkpoints",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 4209,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/11_student_checkpoints.png"
+  },
+  {
+    "screen": "Revision Planner",
+    "requested_route": "student/revision",
+    "actual_hash": "#/student/revision",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Standard 10",
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 1441,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/12_student_revision.png"
+  },
+  {
+    "screen": "Practice",
+    "requested_route": "student/practice",
+    "actual_hash": "#/student/practice",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Standard 10",
+      "Grade 10",
+      "Class 10"
+    ],
+    "text_length": 789,
+    "snippet": "E EduNavika Adaptive Learning Platform HOME Dashboard LEARN My Learning Concept Lab Knowledge Checkpoints PRACTICE AND EXAMS Adaptive Practice Mock Tests MY INTELLIGENCE Learning Progress Mistake Notebook Knowledge Health REVISION Revision ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/13_student_practice.png"
+  },
+  {
+    "screen": "Teacher Dashboard",
+    "requested_route": "teacher/dashboard",
+    "actual_hash": "#/teacher/dashboard",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10"
+    ],
+    "text_length": 1244,
+    "snippet": "E EduNavika Adaptive Learning Platform MAIN Dashboard My Classes Students Subjects TEACHING Assessments Question Review Assignments Attendance Content INSIGHTS Learning Progress Revision Plan SUPPORT Notifications Profile Review 1 Showcase ",
+    "http_errors": [],
+    "console_errors": [],
+    "screenshot": "data/processed/reports/pr02_screenshots/14_teacher_dashboard.png"
+  },
+  {
+    "screen": "Academic Review Portal",
+    "requested_route": "teacher/review",
+    "actual_hash": "#/teacher/review",
+    "redirected": false,
+    "std10_visible_terms": [
+      "Grade 10"
+    ],
+    "text_length": 2712,
+    "snippet": "E EduNavika Adaptive Learning Platform MAIN Dashboard My Classes Students Subjects TEACHING Assessments Question Review Assignments Attendance Content INSIGHTS Learning Progress Revision Plan SUPPORT Notifications Profile Review 1 Showcase ",
+    "http_errors": [
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      },
+      {
+        "path": "/api/v1/academic-review/queue",
+        "status": 403
+      }
+    ],
+    "console_errors": [
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    ],
+    "screenshot": "data/processed/reports/pr02_screenshots/15_teacher_review.png"
+  }
+]

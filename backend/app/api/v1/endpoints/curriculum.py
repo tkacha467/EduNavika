@@ -2,6 +2,13 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
+from backend.app.domain.product_scope import (
+    SUPPORTED_GRADES,
+    get_active_supported_chapter,
+    get_active_supported_standard,
+    get_active_supported_subject,
+    get_active_supported_topic,
+)
 from backend.app.models import (
     Chapter,
     ExamTopic,
@@ -34,7 +41,13 @@ router = APIRouter()
 # Standards
 @router.get("/standards", response_model=List[StandardResponse], summary="List all active standards")
 def get_standards(db: Session = Depends(get_db)):
-    return db.query(Standard).filter(Standard.is_active == True).order_by(Standard.grade_number).all()
+    from backend.app.domain.product_scope import SUPPORTED_GRADES
+    return (
+        db.query(Standard)
+        .filter(Standard.is_active == True, Standard.grade_number.in_(SUPPORTED_GRADES))
+        .order_by(Standard.grade_number)
+        .all()
+    )
 
 
 @router.post("/standards", response_model=StandardResponse, status_code=status.HTTP_201_CREATED, summary="Create a new standard")
@@ -62,7 +75,7 @@ def get_subjects_by_standard(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security_bearer),
     db: Session = Depends(get_db)
 ):
-    standard = db.query(Standard).filter(Standard.id == id).first()
+    standard = get_active_supported_standard(db, id)
     if not standard:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Standard not found")
 
@@ -92,7 +105,7 @@ def create_subject(
 
 @router.get("/subjects/{id}/chapters", response_model=List[ChapterResponse], summary="List chapters for a subject")
 def get_chapters_by_subject(id: str, db: Session = Depends(get_db)):
-    subject = db.query(Subject).filter(Subject.id == id).first()
+    subject = get_active_supported_subject(db, id)
     if not subject:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subject not found")
     return db.query(Chapter).filter(Chapter.subject_id == id, Chapter.is_active == True).order_by(Chapter.chapter_number).all()
@@ -121,7 +134,7 @@ def get_topics_by_chapter(
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
     db: Session = Depends(get_db)
 ):
-    chapter = db.query(Chapter).filter(Chapter.id == id).first()
+    chapter = get_active_supported_chapter(db, id)
     if not chapter:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Chapter not found")
     
@@ -153,7 +166,7 @@ def create_topic(
 
 @router.get("/topics/{id}", response_model=TopicResponse, summary="Get topic by ID")
 def get_topic(id: str, db: Session = Depends(get_db)):
-    topic = db.query(Topic).filter(Topic.id == id).first()
+    topic = get_active_supported_topic(db, id)
     if not topic:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     return topic
@@ -161,10 +174,15 @@ def get_topic(id: str, db: Session = Depends(get_db)):
 
 @router.get("/curriculum/hierarchy", summary="Retrieve complete offline curriculum hierarchy with content & practice availability")
 def get_curriculum_hierarchy(
-    grade: int = Query(10, description="Standard grade number"),
+    grade: int = Query(11, description="Standard grade number (11 or 12 only)"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
     db: Session = Depends(get_db)
 ):
+    if int(grade) not in SUPPORTED_GRADES:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Standard {grade} is outside active Standard 11-12 Science scope.",
+        )
     standard = db.query(Standard).filter(Standard.grade_number == grade, Standard.is_active == True).first()
     if not standard:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Standard {grade} not found")
@@ -343,11 +361,19 @@ def get_curriculum_diagnostic(
     from backend.app.services.curriculum_question_bank import CANONICAL_CURRICULUM_BANK
     from backend.app.models import LearningContent, Subject, Chapter, Topic
 
-    # Check exact subject match first
-    subj_exact = db.query(Subject).filter(
-        (Subject.name.ilike(subject_or_topic)) | (Subject.code.ilike(subject_or_topic)),
-        Subject.is_active == True
-    ).first()
+    # Check exact subject match first (active supported Standard 11-12 only)
+    from backend.app.domain.product_scope import SUPPORTED_GRADES
+    subj_exact = (
+        db.query(Subject)
+        .join(Standard, Subject.standard_id == Standard.id)
+        .filter(
+            (Subject.name.ilike(subject_or_topic)) | (Subject.code.ilike(subject_or_topic)),
+            Subject.is_active == True,
+            Standard.is_active == True,
+            Standard.grade_number.in_(SUPPORTED_GRADES),
+        )
+        .first()
+    )
     if subj_exact:
         chapters = db.query(Chapter).filter(Chapter.subject_id == subj_exact.id, Chapter.is_active == True).all()
         topic_count = sum(len(db.query(Topic).filter(Topic.chapter_id == c.id).all()) for c in chapters)
@@ -390,8 +416,18 @@ def get_curriculum_diagnostic(
             "recovery_guidance": "All local curriculum content and question banks are verified and available offline." if (chunks and practice_qs) else "Run curriculum package import or ingestion to index local textbook content."
         }
 
-    # Try resolving subject
-    subj = db.query(Subject).filter(Subject.name.ilike(f"%{subject_or_topic}%"), Subject.is_active == True).first()
+    # Try resolving subject (active supported Standard 11-12 only)
+    subj = (
+        db.query(Subject)
+        .join(Standard, Subject.standard_id == Standard.id)
+        .filter(
+            Subject.name.ilike(f"%{subject_or_topic}%"),
+            Subject.is_active == True,
+            Standard.is_active == True,
+            Standard.grade_number.in_(SUPPORTED_GRADES),
+        )
+        .first()
+    )
     if subj:
         chapters = db.query(Chapter).filter(Chapter.subject_id == subj.id, Chapter.is_active == True).all()
         topic_count = sum(len(db.query(Topic).filter(Topic.chapter_id == c.id).all()) for c in chapters)
@@ -482,6 +518,7 @@ def get_student_curriculum_catalog(
     from backend.app.models.assessment_models import MCQQuestion
     from backend.app.models.curriculum_models import LearningContent
     from backend.app.domain.enums import QuestionStatus
+    from backend.app.domain.product_scope import SUPPORTED_GRADES
     from backend.app.services.content_authoring_factory import CurriculumMappingRegistry
     from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
 
@@ -490,11 +527,16 @@ def get_student_curriculum_catalog(
         "pendulum", "wave", "optic", "light", "reflection", "refraction", "acid", "base", "ph",
     )
 
-    stds_q = db.query(Standard).filter(Standard.is_active == True)
+    stds_q = db.query(Standard).filter(
+        Standard.is_active == True,
+        Standard.grade_number.in_(list(SUPPORTED_GRADES)),
+    )
     if standard_id:
         stds_q = stds_q.filter(Standard.id == standard_id)
         verify_curriculum_standard_access(current_user, db, standard_id=standard_id)
     if grade is not None:
+        if int(grade) not in SUPPORTED_GRADES:
+            return {"standards": [], "governance_note": "Only Standard 11-12 Science is in active product scope."}
         stds_q = stds_q.filter(Standard.grade_number == grade)
     standards = stds_q.order_by(Standard.grade_number.asc()).all()
 
@@ -505,7 +547,7 @@ def get_student_curriculum_catalog(
         except HTTPException:
             continue
 
-        stream_label = "GSEB Secondary" if st.grade_number == 10 else "Science (Class 11-12)"
+        stream_label = "Science (Class 11-12)"
         subjects_out = []
         subjs = (
             db.query(Subject)
@@ -640,7 +682,8 @@ def get_chapter_learning_workspace(
     from backend.app.services.curriculum_promotion_service import CurriculumPromotionService
     from backend.app.services.textbook_rag_service import TextbookRAGService
 
-    ch = db.query(Chapter).filter(Chapter.id == chapter_id, Chapter.is_active == True).first()
+    from backend.app.domain.product_scope import get_active_supported_chapter
+    ch = get_active_supported_chapter(db, chapter_id)
     if not ch:
         raise HTTPException(status_code=404, detail="Chapter not found")
     subj = db.query(Subject).filter(Subject.id == ch.subject_id).first()

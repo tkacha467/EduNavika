@@ -547,6 +547,7 @@ def verify_curriculum_standard_access(
     if role_val.upper() in ("TEACHER", "ADMIN", "REVIEWER"):
         return
 
+    from backend.app.domain.product_scope import ProductScopePolicy
     from backend.app.models.core_models import StudentProfile
     from backend.app.models.curriculum_models import Standard, Chapter, Subject
 
@@ -554,25 +555,31 @@ def verify_curriculum_standard_access(
         (StudentProfile.user_id == current_user.id) | (StudentProfile.id == current_user.id)
     ).first()
 
-    grade_number = 10
+    grade_number = None
     if profile and profile.standard_id:
         std = db.query(Standard).filter(Standard.id == profile.standard_id).first()
         if std and std.grade_number:
             grade_number = std.grade_number
 
-    # Class 10 strict restrictions
-    if grade_number == 10:
+    # Reject out-of-scope / legacy Class 10 / unassigned profiles from active competitive/Std 11-12 workflows
+    if not ProductScopePolicy.is_supported_grade(grade_number):
         if exam_code and exam_code.upper() in ("JEE_MAIN", "JEE_ADVANCED", "NEET_UG"):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Access denied: Competitive exam module '{exam_code}' is restricted to Standards 11 and 12.",
+                detail=(
+                    f"Profile correction required: '{exam_code}' is restricted to Standards 11 and 12 Science. "
+                    "Please update your academic standard in onboarding."
+                ),
             )
         if standard_id:
             target_std = db.query(Standard).filter(Standard.id == standard_id).first()
             if target_std and target_std.grade_number in (11, 12):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Access denied: Class 10 students are not permitted to access Standard {target_std.grade_number} curriculum.",
+                    detail=(
+                        f"Profile correction required: update your academic standard to Standard 11 or 12 "
+                        f"before accessing Standard {target_std.grade_number} curriculum."
+                    ),
                 )
         if chapter_id:
             chap = db.query(Chapter).filter(Chapter.id == chapter_id).first()
@@ -583,5 +590,8 @@ def verify_curriculum_standard_access(
                     if c_std and c_std.grade_number in (11, 12):
                         raise HTTPException(
                             status_code=status.HTTP_403_FORBIDDEN,
-                            detail=f"Access denied: Chapter belongs to Standard {c_std.grade_number} curriculum, restricted for Class 10.",
+                            detail=(
+                                f"Profile correction required: update your academic standard to Standard 11 or 12 "
+                                f"before accessing Standard {c_std.grade_number} chapters."
+                            ),
                         )
