@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-27T06:22:49.054258+00:00",
+  "viewports": {
+    "360x800": {
+      "scroll_width": 360,
+      "inner_width": 360,
+      "no_horizontal_overflow": true
+    },
+    "390x844": {
+      "scroll_width": 390,
+      "inner_width": 390,
+      "no_horizontal_overflow": true
+    },
+    "768x1024": {
+      "scroll_width": 768,
+      "inner_width": 768,
+      "no_horizontal_overflow": true
+    },
+    "1024x768": {
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "no_horizontal_overflow": true
+    },
+    "1440x900": {
+      "scroll_width": 1440,
+      "inner_width": 1440,
+      "no_horizontal_overflow": true
+    }
+  },
+  "all_zero_horizontal_overflow": true
+}

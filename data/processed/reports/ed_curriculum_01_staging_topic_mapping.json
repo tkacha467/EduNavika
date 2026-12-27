@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-27T05:04:27.986420+00:00",
+  "staging_source_db": "data/staging/ed_content_02_staging.db",
+  "total_staging_topics": 365,
+  "mapping_counts": {
+    "SOURCE_POSITION_VERIFIED_MAPPING": 171,
+    "AMBIGUOUS_MAPPING": 137,
+    "UNMAPPED": 57
+  }
+}

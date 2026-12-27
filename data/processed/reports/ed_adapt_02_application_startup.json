@@ -1,0 +1,8 @@
+{
+  "phase": "ED-ADAPT-02",
+  "backend_url": "http://127.0.0.1:8001",
+  "database_url": "sqlite:///./data/demo/edunavika_demo.db",
+  "health_status": 200,
+  "startup_verified": true,
+  "graceful_shutdown": true
+}

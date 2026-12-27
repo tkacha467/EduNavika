@@ -1,0 +1,9 @@
+{
+  "phase": "ED-CONTENT-02",
+  "package_path": "data/staging/ed_content_02_review_package.json",
+  "sections": 8,
+  "learning_content_candidates": 24,
+  "assessment_candidates": 80,
+  "human_approvals_present": 0,
+  "reviewer_signatures_fabricated": 0
+}

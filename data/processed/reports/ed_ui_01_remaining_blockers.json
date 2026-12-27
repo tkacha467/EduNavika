@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-27T06:22:49.054258+00:00",
+  "blockers": [
+    "Human academic review required (0 approved items)",
+    "Publication rights clearance required (GSSTB restricted, NEET 2021 FORBIDDEN)",
+    "95 historical/baseline backend failures + 1 excluded PyMuPDF-native file remain",
+    "Live curriculum migration & production ML activation remain gated"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "generated_at": "2026-12-27T06:22:49.054258+00:00",
+  "frontend_vitest": {
+    "passed": 84,
+    "failed": 0
+  },
+  "frontend_typecheck_errors": 0,
+  "frontend_build": "PASS",
+  "ed_series_backend": {
+    "passed": 45,
+    "failed": 0
+  },
+  "full_backend_baseline": {
+    "executed": 876,
+    "passed": 761,
+    "failed": 95,
+    "skipped": 20,
+    "excluded": [
+      "backend/tests/test_vector_diagram_extractor.py"
+    ]
+  },
+  "pip_check": "No broken requirements found."
+}

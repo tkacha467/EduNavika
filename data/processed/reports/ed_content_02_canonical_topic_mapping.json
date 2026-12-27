@@ -1,0 +1,14 @@
+{
+  "phase": "ED-CONTENT-02",
+  "total_staging_topics": 365,
+  "total_canonical_topics": 624,
+  "mapping_status_counts": {
+    "EXACT_VERIFIED_MAPPING": 0,
+    "VERIFIED_ALIAS_MAPPING": 0,
+    "AMBIGUOUS_MAPPING": 308,
+    "UNMAPPED": 57,
+    "RETIRED_SCOPE_REJECTED": 0
+  },
+  "distinct_canonical_topics_mapped": 0,
+  "note": "308 staging topics map to canonical chapters with multiple canonical Topic 1..N entries (AMBIGUOUS_MAPPING, routed to academic review without fuzzy auto-approval); 57 have chapter-title differences (UNMAPPED)."
+}

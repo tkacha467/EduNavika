@@ -1,0 +1,38 @@
+{
+  "registration": {
+    "status": 201,
+    "role": null,
+    "has_token": false
+  },
+  "student_practice": {
+    "hier_status": 200,
+    "subjects": 4,
+    "next_status": 200,
+    "next_body": null,
+    "has_question": true,
+    "sub1_status": 200,
+    "sub1_correct": true,
+    "sub1_body": null,
+    "sub2_status": 200,
+    "prof_status": 200,
+    "kp_status": 200
+  },
+  "persisted_events": 1,
+  "persisted_topic_performances": 1,
+  "teacher": {
+    "cohorts_status": 200,
+    "reviewer_queue_forbidden_status": 403
+  },
+  "reviewer": {
+    "queue_status": 200
+  },
+  "console_errors": [],
+  "network_failures": [],
+  "screenshots": [
+    "01_landing_login.png",
+    "02_student_dashboard.png",
+    "03_student_mobile.png",
+    "04_teacher_dashboard.png",
+    "05_reviewer_dashboard.png"
+  ]
+}

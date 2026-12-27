@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:3013",
+        "http://127.0.0.1:3013",
+        "http://localhost:3014",
+        "http://127.0.0.1:3014",
+        "http://localhost:3015",
+        "http://127.0.0.1:3015",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:8000",
@@ -84,6 +90,10 @@ class Settings(BaseSettings):
         default=False,
         description="Feature flag for gated research-only adaptive revision endpoints (disabled by default; never enabled for student production)."
     )
+    ALLOW_DEV_DEMO_FIXTURES: bool = Field(
+        default=False,
+        description="Strictly isolated demo flag allowing tagged development-only fixtures in non-runtime demo DBs only."
+    )
     
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -109,6 +119,12 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires an environment-supplied SECRET_KEY of at least 32 characters")
             if backend_name != "postgresql":
                 raise ValueError("Production requires an explicitly configured PostgreSQL DATABASE_URL")
+
+        if self.ALLOW_DEV_DEMO_FIXTURES:
+            if self.ENV.lower() not in {"development", "demo"}:
+                raise ValueError("ALLOW_DEV_DEMO_FIXTURES is forbidden outside development/demo environments")
+            if "edunavika_runtime.db" in raw_url.lower() or raw_url.lower().endswith("/edunavika.db"):
+                raise ValueError("ALLOW_DEV_DEMO_FIXTURES cannot target protected runtime or historical databases")
         return self
 
 

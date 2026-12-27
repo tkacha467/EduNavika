@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "browser": "msedge_headless",
+  "cbt": {
+    "avail_status": 200,
+    "start_status": 200,
+    "question_count": 2,
+    "save1_status": 200,
+    "resume_status": 200,
+    "sub1_status": 200,
+    "sub2_status": 200,
+    "total_score": 4,
+    "results_status": 200,
+    "late_save_rejected_status": 409,
+    "mistake_notebook_status": 200,
+    "recommended_actions_status": 200
+  },
+  "console_errors": [
+    "Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ],
+  "network_failures": [
+    "409 http://127.0.0.1:3014/api/v1/exams/d5a9e010-2ea9-474f-9778-7582ef22fd73/save"
+  ],
+  "screenshots": [
+    "01_exam_workspace.png",
+    "02_exam_refreshed_desktop.png",
+    "03_exam_mobile.png"
+  ]
+}

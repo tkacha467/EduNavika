@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-27T05:59:22.008710+00:00",
+  "services": [
+    "marking_policies.py",
+    "competitive_assessment_service.py",
+    "chapter_exam_service.py",
+    "exams.py",
+    "competitive.py",
+    "ExamWorkspace.ts"
+  ],
+  "status": "VERIFIED_IN_ISOLATED_RC"
+}

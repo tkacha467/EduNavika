@@ -1,0 +1,7 @@
+{
+  "generated_at": "2026-12-27T05:40:24.488187+00:00",
+  "persisted_events": 1,
+  "persisted_topic_performances": 1,
+  "duplicate_submission_idempotent": true,
+  "heuristic_only": true
+}

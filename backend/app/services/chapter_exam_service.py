@@ -183,12 +183,24 @@ class ChapterExamService:
                 }
             )
 
-        # 2. Approved/Published MCQQuestion records
+        # 2. Approved/Published MCQQuestion records (or isolated dev-demo fixture when explicitly enabled)
+        from sqlalchemy import or_, and_
+        from backend.app.core.config import settings as _app_settings
+
+        mcq_status_cond = MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED])
+        if _app_settings.ALLOW_DEV_DEMO_FIXTURES:
+            mcq_status_cond = or_(
+                mcq_status_cond,
+                and_(
+                    MCQQuestion.status == QuestionStatus.DRAFT,
+                    MCQQuestion.generation_version == "dev-demo-fixture-v1",
+                ),
+            )
         mcq_qs = (
             self.db.query(MCQQuestion)
             .filter(
                 MCQQuestion.topic_id.in_(topic_ids),
-                MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+                mcq_status_cond,
             )
             .order_by(MCQQuestion.created_at.asc(), MCQQuestion.id.asc())
             .all()

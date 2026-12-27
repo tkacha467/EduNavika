@@ -1,0 +1,11 @@
+{
+  "phase": "ED-CONTENT-02",
+  "negative_cases_verified": [
+    "SymPy non-equivalent expressions and parse errors",
+    "Unbalanced chemical stoichiometry and empty atom dicts",
+    "Invalid physical units",
+    "Missing required biological terminology",
+    "Non-numeric NUMERICAL answer and negative tolerance",
+    "Duplicate MCQ options, empty options, invalid SCQ answer, retired grade 9/10, empty topic_id"
+  ]
+}

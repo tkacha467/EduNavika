@@ -582,14 +582,31 @@ def get_student_curriculum_catalog(
                         .order_by(Topic.topic_order.asc())
                         .all()
                     )
+                    from backend.app.core.config import settings as _app_settings
+                    from sqlalchemy import or_, and_
+
                     for t in t_rows:
                         lcs = db.query(LearningContent).filter(LearningContent.topic_id == t.id).all()
-                        t_lc_ok = sum(1 for lc in lcs if CurriculumPromotionService.is_learning_content_approved(lc))
+                        t_lc_ok = sum(
+                            1
+                            for lc in lcs
+                            if CurriculumPromotionService.is_learning_content_approved(lc)
+                            or (_app_settings.ALLOW_DEV_DEMO_FIXTURES and bool((lc.content_metadata or {}).get("dev_demo_fixture")))
+                        )
+                        mcq_cond = MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED])
+                        if _app_settings.ALLOW_DEV_DEMO_FIXTURES:
+                            mcq_cond = or_(
+                                mcq_cond,
+                                and_(
+                                    MCQQuestion.status == QuestionStatus.DRAFT,
+                                    MCQQuestion.generation_version == "dev-demo-fixture-v1",
+                                ),
+                            )
                         t_mcq_ok = (
                             db.query(MCQQuestion)
                             .filter(
                                 MCQQuestion.topic_id == t.id,
-                                MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+                                mcq_cond,
                             )
                             .count()
                         )

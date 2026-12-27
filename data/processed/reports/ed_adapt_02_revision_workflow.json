@@ -1,0 +1,7 @@
+{
+  "phase": "ED-ADAPT-02",
+  "mode": "HEURISTIC_ONLY",
+  "revision_plan_endpoint_status": 200,
+  "persisted_revision_plans_after_2_mcqs": 0,
+  "note": "Empty queue safely handled (HTTP 200 []); heuristic scheduler remains production default."
+}

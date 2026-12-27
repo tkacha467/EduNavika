@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-27T05:59:22.008710+00:00",
+  "states": [
+    "CREATED",
+    "IN_PROGRESS",
+    "SUBMITTED",
+    "EXPIRED"
+  ],
+  "immutable_policy_snapshot": true,
+  "late_save_rejected_status": 409
+}

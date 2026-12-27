@@ -1,0 +1,8 @@
+{
+  "phase": "ED-CONTENT-01",
+  "service": "backend/app/services/academic_review_service.py",
+  "valid_decisions": ["APPROVE", "REJECT", "REQUEST_CORRECTION"],
+  "reviewer_queue_http_status_verified_in_demo": 200,
+  "student_blocked_http_status": 403,
+  "scientific_approval_separated_from_rights": true
+}

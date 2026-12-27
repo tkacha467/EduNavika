@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "coverage_by_grade_subject": {
+    "Std_11_Biology": {
+      "total_in_manifest": 117,
+      "student_visible": 101,
+      "canonical_verified": 0,
+      "placeholder_reassigned": 85,
+      "new_semantic_topics": 16,
+      "retired_placeholders": 16,
+      "student_visible_placeholders": 0
+    },
+    "Std_11_Chemistry": {
+      "total_in_manifest": 338,
+      "student_visible": 338,
+      "canonical_verified": 1,
+      "placeholder_reassigned": 73,
+      "new_semantic_topics": 264,
+      "retired_placeholders": 0,
+      "student_visible_placeholders": 0
+    },
+    "Std_11_Mathematics": {
+      "total_in_manifest": 73,
+      "student_visible": 66,
+      "canonical_verified": 1,
+      "placeholder_reassigned": 55,
+      "new_semantic_topics": 10,
+      "retired_placeholders": 7,
+      "student_visible_placeholders": 0
+    },
+    "Std_11_Physics": {
+      "total_in_manifest": 193,
+      "student_visible": 189,
+      "canonical_verified": 4,
+      "placeholder_reassigned": 91,
+      "new_semantic_topics": 94,
+      "retired_placeholders": 4,
+      "student_visible_placeholders": 0
+    },
+    "Std_12_Biology": {
+      "total_in_manifest": 86,
+      "student_visible": 71,
+      "canonical_verified": 0,
+      "placeholder_reassigned": 61,
+      "new_semantic_topics": 10,
+      "retired_placeholders": 15,
+      "student_visible_placeholders": 0
+    },
+    "Std_12_Chemistry": {
+      "total_in_manifest": 249,
+      "student_visible": 249,
+      "canonical_verified": 0,
+      "placeholder_reassigned": 69,
+      "new_semantic_topics": 180,
+      "retired_placeholders": 0,
+      "student_visible_placeholders": 0
+    },
+    "Std_12_Mathematics": {
+      "total_in_manifest": 69,
+      "student_visible": 39,
+      "canonical_verified": 5,
+      "placeholder_reassigned": 25,
+      "new_semantic_topics": 9,
+      "retired_placeholders": 30,
+      "student_visible_placeholders": 0
+    },
+    "Std_12_Physics": {
+      "total_in_manifest": 170,
+      "student_visible": 170,
+      "canonical_verified": 0,
+      "placeholder_reassigned": 82,
+      "new_semantic_topics": 88,
+      "retired_placeholders": 0,
+      "student_visible_placeholders": 0
+    }
+  }
+}

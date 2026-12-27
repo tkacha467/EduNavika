@@ -1,0 +1,7 @@
+{
+  "phase": "ED-CONTENT-02",
+  "service": "backend/app/services/academic_review_service.py",
+  "decisions": ["APPROVE", "REJECT", "REQUEST_CORRECTION"],
+  "scientific_approval_separated_from_rights": true,
+  "human_approvals_fabricated": 0
+}

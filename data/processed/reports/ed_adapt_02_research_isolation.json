@@ -1,0 +1,6 @@
+{
+  "phase": "ED-ADAPT-02",
+  "enable_research_adaptive_api_default": false,
+  "student_research_api_status_when_disabled": 404,
+  "frontend_route_guard": "teacher/research-adaptive restricted to ADMIN and REVIEWER only in frontend/src/routes/router.ts"
+}

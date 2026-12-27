@@ -23,8 +23,12 @@ import re
 import hashlib
 import json
 from dataclasses import dataclass, asdict, field
-from typing import List, Dict, Optional, Tuple, Any
-import pymupdf
+from typing import TYPE_CHECKING, List, Dict, Optional, Tuple, Any
+
+from backend.app.core.optional_deps import require_pymupdf
+
+if TYPE_CHECKING:
+    import pymupdf
 
 
 # ==============================================================================
@@ -183,6 +187,7 @@ class VectorDiagramExtractor:
             )
 
         try:
+            pymupdf = require_pymupdf()
             doc = pymupdf.open(pdf_path)
         except Exception as e:
             raise PDFSourceError(f"Failed to open PDF document: {e}") from e
@@ -317,6 +322,7 @@ class VectorDiagramExtractor:
         if min_y0 == max_y1:
             max_y1 += 1.0
 
+        pymupdf = require_pymupdf()
         return pymupdf.Rect(min_x0, min_y0, max_x1, max_y1)
 
     # --------------------------------------------------------------------------
@@ -462,6 +468,7 @@ class VectorDiagramExtractor:
         col_x0, col_x1 = self.get_column_boundaries(column)
 
         # Apply padding and clamp
+        pymupdf = require_pymupdf()
         padded = pymupdf.Rect(
             max(col_x0, bbox.x0 - self.padding_pts),
             max(0.0, bbox.y0 - self.padding_pts),
@@ -589,6 +596,7 @@ class VectorDiagramExtractor:
                     bbox = self.extract_stem_bbox(page, q, col, q_y0, next_q_y, col_words)
                     dims, size_b, img_hash = self.rasterize_bbox(page, bbox, rel_path, col, overwrite)
 
+                    pymupdf = require_pymupdf()
                     padded = pymupdf.Rect(
                         max(self.get_column_boundaries(col)[0], bbox.x0 - self.padding_pts),
                         max(0.0, bbox.y0 - self.padding_pts),
@@ -648,6 +656,7 @@ class VectorDiagramExtractor:
                         rel_path = os.path.join(self.output_base_dir, filename).replace("\\", "/")
 
                         dims, size_b, img_hash = self.rasterize_bbox(page, bbox, rel_path, col, overwrite)
+                        pymupdf = require_pymupdf()
                         padded = pymupdf.Rect(
                             max(self.get_column_boundaries(col)[0], bbox.x0 - self.padding_pts),
                             max(0.0, bbox.y0 - self.padding_pts),

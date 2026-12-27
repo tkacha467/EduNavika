@@ -116,6 +116,19 @@ MARKING_POLICY_REGISTRY: Dict[str, MarkingPolicy] = {
         official_source_reference=None,
         notes="Awaiting verified official NTA NEET UG 2025/2026 Information Bulletin binding.",
     ),
+    "NEET_UG_2025_V1": MarkingPolicy(
+        policy_id="NEET_UG_2025_V1",
+        exam_code="NEET_UG",
+        year_from=2025,
+        year_to=2026,
+        question_types=("SCQ",),
+        scq_correct=4.0,
+        scq_incorrect=-1.0,
+        unattempted=0.0,
+        verified=True,
+        official_source_reference="NTA/NMC NEET (UG) 2025 Official Information Bulletin (180 compulsory SCQs, Pen-and-Paper OMR)",
+        notes="180 mandatory SCQs (45 Physics + 45 Chemistry + 90 Biology), 720 max marks, 180 min, offline Pen-and-Paper OMR.",
+    ),
     # --- JEE MAIN ---
     "JEE_MAIN_2015_2019_V1": MarkingPolicy(
         policy_id="JEE_MAIN_2015_2019_V1",

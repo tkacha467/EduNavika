@@ -1,0 +1,21 @@
+{
+  "phase": "ED-ADAPT-02",
+  "demo_db": "data/demo/edunavika_demo.db",
+  "seeded_test_only_mcqs": 8,
+  "lifecycle_steps": {
+    "retired_grade10_rejected": 422,
+    "student_register": 201,
+    "student_login": 200,
+    "auth_me": 200,
+    "curriculum_grade_11": 200,
+    "curriculum_grade_12": 200,
+    "mcq_next1": 200,
+    "mcq_submit1_incorrect": {"status": 200, "is_correct": false},
+    "mcq_submit1_replay": 200,
+    "mcq_next2": 200,
+    "mcq_submit2_correct": {"status": 200, "is_correct": true},
+    "persisted_learning_events": 2,
+    "persisted_topic_performance": {"total_attempts": 2, "correct_attempts": 1, "accuracy": 50.0},
+    "logout": 200
+  }
+}

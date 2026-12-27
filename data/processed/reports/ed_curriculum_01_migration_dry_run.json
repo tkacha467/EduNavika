@@ -1,0 +1,7 @@
+{
+  "generated_at": "2026-12-27T05:04:27.986420+00:00",
+  "module": "backend/app/domain/curriculum/curriculum_migration.py",
+  "plan_function": "plan_curriculum_migration",
+  "disposable_apply_function": "apply_curriculum_migration_disposable",
+  "live_runtime_modified": false
+}

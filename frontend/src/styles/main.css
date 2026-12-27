@@ -57,6 +57,11 @@
   --sidebar-w-collapsed:68px;
   --topbar-h:62px;
   --rail-w:320px;
+
+  /* Motion */
+  --motion-fast:150ms;
+  --motion-base:220ms;
+  --ease-standard:cubic-bezier(.2,.9,.3,1);
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -973,6 +978,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .status-pill.pending{background:var(--amber-50);color:#9A5B00}
 .status-pill.unavailable{background:var(--border-2);color:var(--text-2)}
 .status-pill.restricted{background:var(--coral-50);color:#9B2C2C}
+
+/* Accessible skip-link & 360px/390px compact mobile safety */
+.skip-link{
+  position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;
+  z-index:10000;background:var(--indigo);color:#fff;padding:10px 16px;
+  border-radius:var(--r-sm);font-weight:700;font-size:13px;
+}
+.skip-link:focus{
+  position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;
+  box-shadow:var(--sh-lg);
+}
+@media (max-width: 400px){
+  .topbar{padding:0 10px;gap:6px}
+  .tb-offline-pill,.tb-lang-wrap{display:none !important}
+  .main{padding:14px 10px 76px}
+  .card{padding:14px}
+  .btn,.qa-tile{min-height:40px}
+}
 
 /* Accessible animations & reduced motion preference */
 @media (prefers-reduced-motion: reduce){

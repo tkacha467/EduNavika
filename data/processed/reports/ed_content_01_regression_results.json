@@ -1,0 +1,22 @@
+{
+  "phase": "ED-CONTENT-01",
+  "targeted_backend_passed": 42,
+  "targeted_backend_failed": 0,
+  "frontend_tsc_exit_code": 0,
+  "frontend_vitest_files_passed": 15,
+  "frontend_vitest_tests_passed": 84,
+  "frontend_build_exit_code": 0,
+  "pip_check_exit_code": 0,
+  "full_backend_unblocked_baseline": "720 passed, 96 failed, 13 skipped (8 PyMuPDF files blocked by AppControl)",
+  "protected_db_verification": {
+    "edunavika_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "runtime_db_sha256": "ee75e6aa414411403ee0f8f199a2860d97c2df369acbab29bb33097fe083a12b",
+    "orig_staging_db_sha256": "8ed58431a8e3a0ee146aae558c39a7375f28161cb3e0bb86e72979fdd8d03ce2",
+    "runtime_db_integrity": "ok",
+    "runtime_db_fk_violations": 0,
+    "runtime_db_chapters": 106,
+    "runtime_db_topics": 624,
+    "runtime_db_mcqs": 0,
+    "runtime_db_learning_contents": 0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "phase": "ED-CONTENT-01",
+  "staging_file": "data/staging/ed_content_01_candidates.json",
+  "total_candidates": 80,
+  "delayed_retention_pairs": 8,
+  "per_grade_subject": 10,
+  "human_reviewed": 0,
+  "rights_cleared": 0,
+  "publication_eligible": 0,
+  "pyq_mislabeling": false
+}

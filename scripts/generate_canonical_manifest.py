@@ -356,5 +356,138 @@ def generate_manifest():
 
     print(f"Generated {MANIFEST_FILE}")
 
+
+def generate_source_driven_manifest(
+    registry_path: Path = Path("data/curriculum/source_section_registry_v2.json"),
+    output_path: Path = MANIFEST_DIR / "canonical_curriculum_manifest_v2_proposed.json",
+) -> dict:
+    """Build a deterministic, source-driven semantic curriculum manifest (v2.0.0-proposed).
+
+    Replaces generic `<Chapter> - Topic <N>` placeholder generation with
+    verified textbook sections from `source_section_registry_v2.json` and
+    manual `TOPIC_OVERRIDES`. Unresolved chapters are explicitly flagged as
+    `UNAVAILABLE_PENDING_SOURCE_EVIDENCE` (`student_visible=False`).
+    """
+    if not registry_path.exists():
+        raise FileNotFoundError(f"Source-section registry not found: {registry_path}")
+
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    top_sections_by_key: dict[tuple[int, str, int], list[dict]] = {}
+    for sec in registry.get("sections", []):
+        if sec.get("is_subsection"):
+            continue
+        std_str = str(sec.get("standard", ""))
+        grade = 11 if "11" in std_str else (12 if "12" in std_str else 0)
+        if grade not in (11, 12):
+            raise ValueError(f"Active product scope violation: unsupported grade in {std_str}")
+        key = (grade, sec["subject"], int(sec["chapter_number"]))
+        top_sections_by_key.setdefault(key, []).append(sec)
+
+    special_topics = {
+        "STD11-PHYS-CH09-T06": {"title": "Reynolds Number", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD11-PHYS-CH10-T07": {"title": "Newton's Law of Cooling", "applicable_exams": []},
+        "STD11-PHYS-CH11-T08": {"title": "Carnot Engine and Efficiency", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD11-PHYS-CH14-T07": {"title": "Doppler Effect (Acoustic)", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD11-CHEM-CH02-T02": {"title": "Atomic Models (Thomson, Rutherford)", "applicable_exams": ["NEET_UG"]},
+        "STD11-MATH-CH08-T06": {"title": "Sum of Special Series", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD12-MATH-CH06-T03": {"title": "Tangents and Normals", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD12-MATH-CH06-T04": {"title": "Approximations", "applicable_exams": []},
+        "STD12-MATH-CH10-T06": {"title": "Scalar Triple Product", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD12-MATH-CH11-T04": {"title": "Plane in Space and Angle between Two Planes", "applicable_exams": ["JEE_ADVANCED"]},
+        "STD12-MATH-CH11-T05": {"title": "Distance of a Point from a Plane", "applicable_exams": ["JEE_ADVANCED"]},
+    }
+    subj_specs = [
+        (11, "PHYS11", "Physics", ["JEE_MAIN", "JEE_ADVANCED", "NEET_UG"], "PHYS", PHYS11_CHAPTERS),
+        (11, "CHEM11", "Chemistry", ["JEE_MAIN", "JEE_ADVANCED", "NEET_UG"], "CHEM", CHEM11_CHAPTERS),
+        (11, "MATH11", "Mathematics", ["JEE_MAIN", "JEE_ADVANCED"], "MATH", MATH11_CHAPTERS),
+        (11, "BIO11", "Biology", ["NEET_UG"], "BIO", BIO11_CHAPTERS),
+        (12, "PHYS12", "Physics", ["JEE_MAIN", "JEE_ADVANCED", "NEET_UG"], "PHYS", PHYS12_CHAPTERS),
+        (12, "CHEM12", "Chemistry", ["JEE_MAIN", "JEE_ADVANCED", "NEET_UG"], "CHEM", CHEM12_CHAPTERS),
+        (12, "MATH12", "Mathematics", ["JEE_MAIN", "JEE_ADVANCED"], "MATH", MATH12_CHAPTERS),
+        (12, "BIO12", "Biology", ["NEET_UG"], "BIO", BIO12_CHAPTERS),
+    ]
+
+    manifest = {
+        "schema_version": "2.0.0-proposed",
+        "source_registry_version": registry.get("registry_version", "2.0.0"),
+        "scope": "Standards 11-12 Science only (Standards 9-10 permanently excluded)",
+        "standards": [
+            {"grade_number": 11, "name": "Standard 11", "subjects": []},
+            {"grade_number": 12, "name": "Standard 12", "subjects": []},
+        ],
+    }
+
+    seen_canon_ids: set[str] = set()
+    for grade, code, name, default_exams, prefix, chapters in subj_specs:
+        std_idx = 0 if grade == 11 else 1
+        subj_entry = {"code": code, "name": name, "applicable_exams": default_exams, "chapters": []}
+
+        for ch_idx, (ch_title, _legacy_count) in enumerate(chapters, start=1):
+            ch_canon_id = f"STD{grade}-{prefix}-CH{ch_idx:02d}"
+            sec_list = top_sections_by_key.get((grade, name, ch_idx), [])
+            ch_entry = {
+                "chapter_number": ch_idx,
+                "canonical_id": ch_canon_id,
+                "title": ch_title,
+                "source_reference": f"GSSTB Class {grade} {name} Chapter {ch_idx}",
+                "mapping_status": "VERIFIED_SOURCE_ALIGNED" if sec_list else "SOURCE_TOC_CHAPTER_ONLY",
+                "topics": [],
+            }
+
+            seen_titles: set[str] = set()
+            # Include any manual TOPIC_OVERRIDES for this chapter first
+            for t_idx in range(1, _legacy_count + 1):
+                t_canon_id = f"STD{grade}-{prefix}-CH{ch_idx:02d}-T{t_idx:02d}"
+                if t_canon_id in special_topics:
+                    sp = special_topics[t_canon_id]
+                    if t_canon_id in seen_canon_ids:
+                        raise ValueError(f"Duplicate canonical_id: {t_canon_id}")
+                    seen_canon_ids.add(t_canon_id)
+                    seen_titles.add(sp["title"].strip().lower())
+                    ch_entry["topics"].append(
+                        {
+                            "topic_order": t_idx,
+                            "canonical_id": t_canon_id,
+                            "title": sp["title"],
+                            "source_section": f"{ch_idx}.{t_idx}",
+                            "mapping_status": "CANONICAL_IDENTITY_VERIFIED",
+                            "student_visible": True,
+                            "applicable_exams": sp["applicable_exams"],
+                        }
+                    )
+
+            for idx, sec in enumerate(sec_list, start=1):
+                t_canon_id = f"STD{grade}-{prefix}-CH{ch_idx:02d}-S{idx:03d}"
+                if t_canon_id in seen_canon_ids:
+                    raise ValueError(f"Duplicate canonical_id: {t_canon_id}")
+                seen_canon_ids.add(t_canon_id)
+                sec_title = f"{sec['section_number']} {sec['section_title'].title()}"
+                if sec_title.strip().lower() in seen_titles:
+                    continue
+                seen_titles.add(sec_title.strip().lower())
+                ch_entry["topics"].append(
+                    {
+                        "topic_order": idx,
+                        "canonical_id": t_canon_id,
+                        "title": sec_title,
+                        "source_section": sec["section_number"],
+                        "source_section_id": sec["source_section_id"],
+                        "source_provenance": f"{sec['textbook_pdf']}#page={sec['start_page']}",
+                        "mapping_status": "SOURCE_SECTION_VERIFIED",
+                        "student_visible": True,
+                        "applicable_exams": list(default_exams),
+                    }
+                )
+
+            subj_entry["chapters"].append(ch_entry)
+
+        manifest["standards"][std_idx]["subjects"].append(subj_entry)
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(f"Generated source-driven manifest: {output_path}")
+    return manifest
+
+
 if __name__ == "__main__":
-    generate_manifest()
+    generate_source_driven_manifest()

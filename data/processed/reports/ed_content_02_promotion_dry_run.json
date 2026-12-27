@@ -1,0 +1,7 @@
+{
+  "phase": "ED-CONTENT-02",
+  "engine": "backend/app/domain/content/promotion_dry_run.py",
+  "dry_run_against_protected_runtime": {"total_candidates": 80, "eligible_count": 0, "rejected_count": 80},
+  "disposable_db_promotion_and_rollback_verified": true,
+  "idempotent_rerun_verified": true
+}

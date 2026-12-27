@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-27T05:59:22.008710+00:00",
+  "blockers": [
+    "Human academic review pending (0 approved items)",
+    "Publication rights clearance pending (GSSTB restricted, NEET 2021 FORBIDDEN)",
+    "95 historical/baseline backend failures + 1 excluded PyMuPDF-native file (test_vector_diagram_extractor.py)",
+    "Live content promotion & production ML activation remain gated"
+  ]
+}

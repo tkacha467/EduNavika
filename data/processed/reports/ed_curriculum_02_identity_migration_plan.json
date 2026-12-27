@@ -1,0 +1,8 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "runtime_learner_history": {
+    "learning_events": 0,
+    "topic_performances": 0
+  },
+  "uuid_policy": "Preserve verified/reassigned UUIDs; retire unmapped placeholders; mint new UUIDs for excess verified sections"
+}

@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-12-27T05:04:27.986420+00:00",
+  "coverage": {
+    "Std_11_Biology": {
+      "chapters": 19,
+      "topics": 101,
+      "meaningful_before": 0,
+      "proposed_semantic": 46,
+      "retained_placeholder": 55
+    },
+    "Std_11_Chemistry": {
+      "chapters": 9,
+      "topics": 74,
+      "meaningful_before": 1,
+      "proposed_semantic": 21,
+      "retained_placeholder": 52
+    },
+    "Std_11_Mathematics": {
+      "chapters": 14,
+      "topics": 63,
+      "meaningful_before": 1,
+      "proposed_semantic": 28,
+      "retained_placeholder": 34
+    },
+    "Std_11_Physics": {
+      "chapters": 14,
+      "topics": 99,
+      "meaningful_before": 4,
+      "proposed_semantic": 4,
+      "retained_placeholder": 91
+    },
+    "Std_12_Biology": {
+      "chapters": 13,
+      "topics": 76,
+      "meaningful_before": 0,
+      "proposed_semantic": 30,
+      "retained_placeholder": 46
+    },
+    "Std_12_Chemistry": {
+      "chapters": 10,
+      "topics": 69,
+      "meaningful_before": 0,
+      "proposed_semantic": 0,
+      "retained_placeholder": 69
+    },
+    "Std_12_Mathematics": {
+      "chapters": 13,
+      "topics": 60,
+      "meaningful_before": 5,
+      "proposed_semantic": 21,
+      "retained_placeholder": 34
+    },
+    "Std_12_Physics": {
+      "chapters": 14,
+      "topics": 82,
+      "meaningful_before": 0,
+      "proposed_semantic": 21,
+      "retained_placeholder": 61
+    }
+  }
+}

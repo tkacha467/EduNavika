@@ -1,0 +1,9 @@
+{
+  "phase": "ED-CONTENT-01",
+  "blockers": [
+    "Human academic review count = 0 (all 24 LC candidates and 80 MCQ candidates remain REVIEW_PENDING).",
+    "Staging topic_id reconciliation required: ce3b_staging_reconstructed.db uses 365 staging topic UUIDs vs 624 canonical runtime topic UUIDs.",
+    "NEET 2021 publish_permission=FORBIDDEN and GSSTB textbook republication rights remain restricted.",
+    "Windows Smart App Control blocks pymupdf._extra (8 PyMuPDF-native test files), sklearn.ensemble._binning, and faiss._swigfaiss."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "targeted_backend_pytest": {
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0
+  },
+  "reduced_scope_full_backend_baseline": {
+    "passed": 720,
+    "failed": 96,
+    "skipped": 13,
+    "excluded_pymupdf_files": 8
+  },
+  "frontend_vitest": {
+    "passed": 84,
+    "failed": 0
+  },
+  "frontend_typecheck_errors": 0,
+  "frontend_build": "PASS",
+  "pip_check": "No broken requirements found."
+}

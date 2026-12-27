@@ -1,0 +1,16 @@
+{
+  "phase": "ED-CONTENT-01",
+  "total_evaluated": 80,
+  "automated_validation_passed": 78,
+  "quarantined_by_duplicate_option_gate": 2,
+  "subject_checks": {
+    "sympy_checks": 4,
+    "sympy_passed": 4,
+    "stoich_checks": 20,
+    "stoich_passed": 20,
+    "physics_unit_checks": 20,
+    "physics_unit_passed": 20,
+    "bio_term_checks": 20,
+    "bio_term_passed": 20
+  }
+}

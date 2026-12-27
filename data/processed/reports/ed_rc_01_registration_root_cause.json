@@ -1,0 +1,7 @@
+{
+  "generated_at": "2026-12-27T05:40:24.488187+00:00",
+  "previous_status": 422,
+  "root_cause": "Test payload sent full_name instead of required RegisterRequest.name",
+  "resolved_status": 201,
+  "validation_preserved": true
+}

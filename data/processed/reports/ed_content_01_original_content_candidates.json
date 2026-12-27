@@ -1,0 +1,10 @@
+{
+  "phase": "ED-CONTENT-01",
+  "staging_file": "data/staging/ed_content_01_candidates.json",
+  "total_candidates": 24,
+  "per_grade_subject": 3,
+  "automated_validation_passed": 24,
+  "human_reviewed": 0,
+  "rights_cleared": 0,
+  "publication_eligible": 0
+}

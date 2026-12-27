@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-27T06:22:49.054258+00:00",
+  "shell_checks": {
+    "has_skip_link": true,
+    "has_main_landmark": true,
+    "has_aria_current_page": true,
+    "has_heading": true
+  },
+  "skip_link_added": true,
+  "focus_visible_enabled": true,
+  "reduced_motion_enabled": true
+}

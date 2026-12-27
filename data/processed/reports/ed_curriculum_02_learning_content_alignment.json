@@ -1,0 +1,10 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "total_staged_lcs": 1498,
+  "alignment": {
+    "VERIFIED_CONTENT_MAPPING": 1303,
+    "PROVISIONAL_MAPPING": 49,
+    "AMBIGUOUS_MAPPING": 0,
+    "UNMAPPED": 146
+  }
+}

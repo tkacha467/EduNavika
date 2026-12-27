@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-27T05:04:27.986420+00:00",
+  "root_cause_file": "scripts/generate_canonical_manifest.py",
+  "mechanism": "Integer topic_count tuples per chapter auto-generate <Chapter> - Topic 1..N with 11 manual TOPIC_OVERRIDES",
+  "total_canonical_topics": 624,
+  "placeholder_topics_before": 613,
+  "meaningful_topics_before": 11,
+  "missing_descriptions": 0
+}

@@ -1,0 +1,16 @@
+{
+  "phase": "ED-CONTENT-01",
+  "live_content_promotion_readiness": "BLOCKED",
+  "counts": {
+    "draft_learning_content_candidates": 24,
+    "draft_assessment_candidates": 80,
+    "delayed_retention_pairs": 8,
+    "automatically_validated_lc": 24,
+    "automatically_validated_mcq": 78,
+    "quarantined_mcq": 2,
+    "scientifically_reviewed_by_human": 0,
+    "human_approved": 0,
+    "rights_cleared": 0,
+    "publication_eligible": 0
+  }
+}

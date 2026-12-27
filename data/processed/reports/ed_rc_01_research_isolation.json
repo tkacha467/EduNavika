@@ -1,0 +1,8 @@
+{
+  "generated_at": "2026-12-27T05:40:24.488187+00:00",
+  "ENABLE_RESEARCH_ADAPTIVE_API": false,
+  "ALLOW_DEV_DEMO_FIXTURES_default": false,
+  "production_mode": "HEURISTIC_ONLY",
+  "model_a_roc_auc": 0.6913,
+  "model_b_roc_auc": 0.6998
+}

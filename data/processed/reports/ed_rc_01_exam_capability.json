@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-27T05:40:24.488187+00:00",
+  "supported_exams": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "NEET_UG"
+  ],
+  "neet_2021_publish_permission": "FORBIDDEN",
+  "dev_demo_mcqs": 80,
+  "formal_assessment_eligible": 0
+}

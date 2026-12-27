@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "total_sections": 1723,
+  "top_level_sections": 1215,
+  "methods": [
+    "pypdfium2_native_text",
+    "pypdfium2_rapidocr_toc"
+  ]
+}

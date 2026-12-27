@@ -1,0 +1,9 @@
+{
+  "phase": "ED-ADAPT-02",
+  "blockers": [
+    "Zero live MCQs and zero live learning_contents in data/edunavika_runtime.db (1,498 staged contents awaiting human review & rights clearance).",
+    "Windows Smart App Control blocks pymupdf._extra (8 PyMuPDF-native test files), sklearn.ensemble._hist_gradient_boosting._binning, and faiss._swigfaiss.",
+    "96 backend failures in unblocked run (predominantly retired Std 10/unseeded content fixtures, hardcoded prior Alembic revision l8a9b0c1d2e3, and empty live retrieval corpus).",
+    "Production ML activation blocked pending real EduNavika Std 11-12 learner observations and prospective validation."
+  ]
+}

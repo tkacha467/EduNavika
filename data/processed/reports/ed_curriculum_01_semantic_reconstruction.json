@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-27T05:04:27.986420+00:00",
+  "disposable_db": "data/staging/ed_curriculum_01_reconstructed.db",
+  "manifest": "data/staging/ed_curriculum_01_manifest.json",
+  "semantic_status_counts": {
+    "SOURCE_SECTION_PROPOSED": 171,
+    "UNMAPPED_PLACEHOLDER_RETAINED": 442,
+    "EXISTING_MEANINGFUL_PRESERVED": 11
+  },
+  "uuid_preserved_count": 624
+}

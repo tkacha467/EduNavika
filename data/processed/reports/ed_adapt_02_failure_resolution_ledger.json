@@ -1,0 +1,16 @@
+{
+  "phase": "ED-ADAPT-02",
+  "total_failures_in_unblocked_run": 96,
+  "ignored_pymupdf_collection_files": 8,
+  "resolved_in_ed_adapt_02": [
+    "Lazy optional PyMuPDF boundary added to scientific_recovery_service.py, textbook_pilot_service.py, and vector_diagram_extractor.py (unblocking test_phase_ce2_batch2_batch3_pilot.py collection)",
+    "Explicit role guard added to frontend/src/routes/router.ts for teacher/research-adaptive (ADMIN/REVIEWER only, blocking ordinary TEACHER and STUDENT)"
+  ],
+  "remaining_failure_categories": {
+    "retired_std10_or_empty_live_content_fixtures": ["test_explanation.py (9)", "test_misconception_remediation.py (4)", "test_multilingual_learning.py (4)", "test_curriculum_assessment.py (3)", "test_closed_loop_personalization.py (2)"],
+    "hardcoded_prior_alembic_revision_or_db_hash": ["test_phase_1_2_migration_integrity.py (5)", "test_database_isolation.py (2)", "test_sprint5_batch5_pilot_readiness.py (2)", "test_sprint6a/6b/6c"],
+    "pymupdf_appcontrol_blocks": ["test_sprint5_batch2_multimodal_pyq.py (3)", "test_sprint1_batch4_pyq_manifest.py (1)"],
+    "empty_live_retrieval_corpus": ["test_retrieval.py (4)"],
+    "other_legacy_or_audit_mismatches": ["test_audit_repairs.py (6)", "test_curriculum_coverage_and_runtime.py (3)", "test_persistent_competitive_assessment_sessions.py (3)", "test_phase_c1r_schema_parity_and_workflows.py (3)"]
+  }
+}

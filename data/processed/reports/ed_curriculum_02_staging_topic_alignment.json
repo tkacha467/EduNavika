@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "total_staging_topics": 365,
+  "alignment": {
+    "VERIFIED_SOURCE_MATCH": 312,
+    "PROVISIONAL_CHAPTER_MATCH": 26,
+    "UNMAPPED": 27
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "phase": "ED-CONTENT-02",
+  "due_revision_queue_and_completion_verified": true,
+  "duplicate_completion_idempotent": true,
+  "production_mode": "HEURISTIC_ONLY"
+}

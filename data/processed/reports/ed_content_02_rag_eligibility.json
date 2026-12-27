@@ -1,0 +1,6 @@
+{
+  "phase": "ED-CONTENT-02",
+  "rag_eligibility_enforced": true,
+  "filters_verified": ["grade", "quarantined=False"],
+  "unapproved_or_restricted_passages_excluded": true
+}

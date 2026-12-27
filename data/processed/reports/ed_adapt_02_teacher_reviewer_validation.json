@@ -1,0 +1,7 @@
+{
+  "phase": "ED-ADAPT-02",
+  "student_blocked_from_academic_review": 403,
+  "reviewer_academic_queue_status": 200,
+  "teacher_cohorts_status_without_cohort_assignment": 403,
+  "note": "Teacher cohort endpoints enforce explicit cohort/profile authorization."
+}

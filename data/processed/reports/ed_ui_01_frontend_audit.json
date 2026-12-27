@@ -1,0 +1,7 @@
+{
+  "generated_at": "2026-12-27T06:22:49.054258+00:00",
+  "framework": "Vanilla TypeScript + Vite 6 + Vitest",
+  "router": "frontend/src/routes/router.ts",
+  "shell": "frontend/src/layouts/AppShell.ts",
+  "css": "frontend/src/styles/main.css"
+}

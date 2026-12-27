@@ -1,0 +1,9 @@
+{
+  "phase": "ED-CONTENT-02",
+  "blockers": [
+    "Human academic review = 0 (all 24 LC and 80 MCQ candidates remain REVIEW_PENDING).",
+    "Canonical topic mapping has 308 AMBIGUOUS_MAPPING and 57 UNMAPPED staging topics requiring human curriculum resolution.",
+    "NEET 2021 publish_permission=FORBIDDEN and GSSTB textbooks remain RESTRICTED_INTERNAL_PROCESSING_ONLY.",
+    "8 PyMuPDF-native backend test files blocked by Windows Smart App Control on pymupdf._extra."
+  ]
+}

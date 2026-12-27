@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-27T06:22:49.054258+00:00",
+  "tokens": [
+    "--indigo",
+    "--teal",
+    "--green",
+    "--amber",
+    "--coral",
+    "--violet",
+    "--bg",
+    "--surface",
+    "--text",
+    "--border",
+    "--sh-*",
+    "--r-*",
+    "--s1..--s9",
+    "--motion-fast",
+    "--motion-base",
+    "--ease-standard"
+  ],
+  "prefers_reduced_motion": true
+}

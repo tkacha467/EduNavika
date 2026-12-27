@@ -196,6 +196,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
 
   return `
 <div id="app" class="app">
+  <a href="#main" class="skip-link">Skip to main content</a>
   <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
     <div class="side-head">
       <div class="side-mark">E</div>
@@ -280,7 +281,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
       </div>
     </header>
 
-    <main class="main edu-fade-in" id="main">${pageHtml}</main>
+    <main class="main edu-fade-in" id="main" tabindex="-1">${pageHtml}</main>
     ${role === 'student' ? `
     <nav class="mobile-bottom-nav" aria-label="Quick mobile navigation">
       <button type="button" class="mobile-nav-item ${currentRoute === 'student/dashboard' ? 'on' : ''}" data-go="student/dashboard" aria-label="Home">

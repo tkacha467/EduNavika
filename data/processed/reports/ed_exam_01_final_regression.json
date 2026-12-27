@@ -1,0 +1,27 @@
+{
+  "generated_at": "2026-12-27T05:59:22.008710+00:00",
+  "full_suite_baseline": {
+    "collected": 875,
+    "passed": 761,
+    "failed": 95,
+    "skipped": 20,
+    "excluded_files": [
+      "backend/tests/test_vector_diagram_extractor.py"
+    ]
+  },
+  "ed_exam_01_targeted": {
+    "passed": 3,
+    "failed": 0
+  },
+  "ed_series_targeted": {
+    "passed": 42,
+    "failed": 0
+  },
+  "frontend_vitest": {
+    "passed": 84,
+    "failed": 0
+  },
+  "frontend_typecheck_errors": 0,
+  "frontend_build": "PASS",
+  "pip_check": "No broken requirements found."
+}

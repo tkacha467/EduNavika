@@ -1,0 +1,27 @@
+{
+  "phase": "ED-ADAPT-02",
+  "initial_run": {
+    "status": "INTERRUPTED_BY_9_PYMUPDF_COLLECTION_ERRORS",
+    "collection_errors": 9,
+    "skipped": 1,
+    "blocked_files": [
+      "backend/tests/test_neet_2021_quality_audit.py",
+      "backend/tests/test_phase_ce2_batch2_batch3_pilot.py",
+      "backend/tests/test_phase_ce2r_recovery_and_safety.py",
+      "backend/tests/test_phase_ce3a_batch1_safety.py",
+      "backend/tests/test_phase_ce3a_batch2_formula_recognition.py",
+      "backend/tests/test_phase_ce3a_batch3_staging.py",
+      "backend/tests/test_phase_ce3b_batch3_resume.py",
+      "backend/tests/test_targeted_math_pipeline.py",
+      "backend/tests/test_vector_diagram_extractor.py"
+    ],
+    "cause": "Windows Smart App Control blocks pymupdf._extra"
+  },
+  "after_optional_pymupdf_boundary": {
+    "passed": 720,
+    "failed": 96,
+    "skipped": 13,
+    "ignored_pymupdf_files": 8,
+    "duration_sec": 561.0
+  }
+}

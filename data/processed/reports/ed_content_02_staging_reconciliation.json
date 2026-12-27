@@ -1,0 +1,15 @@
+{
+  "phase": "ED-CONTENT-02",
+  "orig_staging_db": "data/recovery/validated/nl03r/ce3b_staging_reconstructed.db",
+  "orig_staging_sha256": "8ed58431a8e3a0ee146aae558c39a7375f28161cb3e0bb86e72979fdd8d03ce2",
+  "work_staging_db": "data/recovery/validated/nl_validate/ce3b_staging_work.db",
+  "work_staging_sha256": "815147ad5b17f5f916c73b4647404fe622714aac52782991eb19b4564ce6df5a",
+  "reconciled_staging_db": "data/staging/ed_content_02_staging.db",
+  "reconciled_regions_count": 196,
+  "final_region_statuses": {
+    "AUTOMATICALLY_VALIDATED": 110,
+    "RECOVERED_UNVERIFIED": 1564,
+    "QUARANTINED": 1604,
+    "FAILED": 8
+  }
+}

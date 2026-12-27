@@ -1,0 +1,11 @@
+{
+  "phase": "ED-CONTENT-01",
+  "reconciled_staging_region_statuses": {
+    "AUTOMATICALLY_VALIDATED": 110,
+    "RECOVERED_UNVERIFIED": 1368,
+    "QUARANTINED": 1604,
+    "FAILED": 204
+  },
+  "working_staging_db": "data/staging/ed_content_01_staging.db",
+  "note": "Ambiguous/quarantined regions preserved separately without guessing missing formulas or diagrams."
+}

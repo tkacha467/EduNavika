@@ -1,0 +1,16 @@
+{
+  "phase": "ED-CONTENT-01",
+  "demo_db": "data/demo/edunavika_demo.db",
+  "verified_http_lifecycle": {
+    "register_201": true,
+    "login_200": true,
+    "grade_11_12_hierarchy_200": true,
+    "mcq_next_and_submit_200": true,
+    "idempotent_replay_200_no_duplicate": true,
+    "persisted_learning_events": 2,
+    "persisted_topic_performance": [2, 1, 50.0],
+    "learning_profile_200": true,
+    "revision_plan_200": true,
+    "logout_200": true
+  }
+}

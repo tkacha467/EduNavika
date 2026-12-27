@@ -11,11 +11,14 @@ from __future__ import annotations
 from collections import Counter
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 import uuid
 
-import pymupdf
+from backend.app.core.optional_deps import require_pymupdf
 from sqlalchemy.orm import Session
+
+if TYPE_CHECKING:
+    import pymupdf
 
 from backend.app.ingestion.content_eligibility import (
     ContentEligibilityPolicy,
@@ -45,6 +48,7 @@ _COLLAPSED_FRAC_RE = re.compile(r"\b\d+\s+\d+\s+[a-zA-Z]\b")
 
 def spatial_reconstruct_bbox(page: pymupdf.Page, bbox: tuple[float, float, float, float]) -> str:
     """Reconstruct superscripts and subscripts from PyMuPDF span baseline y-coordinates."""
+    pymupdf = require_pymupdf()
     clip = pymupdf.Rect(bbox)
     d = page.get_text("dict", clip=clip)
     tokens: List[str] = []
@@ -260,6 +264,7 @@ class ScientificRecoveryService:
                 "region_status_counts": {},
             }
 
+        pymupdf = require_pymupdf()
         doc = pymupdf.open(str(pdf_path))
         detector = MathRegionDetector(min_confidence=0.35)
         normalizer = CanonicalLaTeXNormalizer()
@@ -467,6 +472,7 @@ class ScientificRecoveryService:
             return {"sampled": 0, "promoted_to_recovered_unverified": 0, "remained_quarantined": 0, "details": []}
 
         rec_provider = provider or RapidLaTeXOCRProvider()
+        pymupdf = require_pymupdf()
         doc = pymupdf.open(str(pdf_path))
         promoted = 0
         remained = 0

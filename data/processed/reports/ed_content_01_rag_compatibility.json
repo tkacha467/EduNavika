@@ -1,0 +1,7 @@
+{
+  "phase": "ED-CONTENT-01",
+  "isolated_rag_verified": true,
+  "retriever": "DenseRetriever(LocalHashEmbeddingModel, NumpyVectorStore)",
+  "enforces_grade_and_quarantine_filter": true,
+  "unapproved_candidates_exposed_to_students": false
+}

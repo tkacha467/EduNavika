@@ -1,0 +1,16 @@
+{
+  "phase": "ED-ADAPT-02",
+  "full_backend_unblocked_run": {
+    "passed": 720,
+    "failed": 96,
+    "skipped": 13,
+    "ignored_pymupdf_collection_files": 8,
+    "duration_sec": 561.0
+  },
+  "targeted_learning_scope_research_suite": {
+    "passed": 38,
+    "failed": 0,
+    "duration_sec": 23.61
+  },
+  "comparison_to_historical_731_95_20": "720 passed, 96 failed, 13 skipped (plus 8 PyMuPDF collection files blocked by Windows Smart App Control on pymupdf._extra)."
+}

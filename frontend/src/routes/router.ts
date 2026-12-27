@@ -202,11 +202,16 @@ export function navigate(route: string): void {
   const role = getRole();
 
   // Role protection
+  const cleanPreGuard = target.split('?')[0];
   if (role === 'student' && target.startsWith('teacher/')) {
     target = 'student/dashboard';
-  } else if (role === 'teacher' && target.startsWith('student/')) {
+  } else if (role === 'teacher' && (target.startsWith('student/') || cleanPreGuard === 'teacher/research-adaptive')) {
     target = 'teacher/dashboard';
-  } else if ((role as string) === 'reviewer' && !target.startsWith('teacher/review')) {
+  } else if (
+    (role as string) === 'reviewer' &&
+    !target.startsWith('teacher/review') &&
+    cleanPreGuard !== 'teacher/research-adaptive'
+  ) {
     target = 'teacher/review';
   }
 

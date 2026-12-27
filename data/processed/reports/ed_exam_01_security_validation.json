@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-27T05:59:22.008710+00:00",
+  "ALLOW_DEV_DEMO_FIXTURES_default": false,
+  "production_rejected": true,
+  "unknown_env_rejected": true,
+  "protected_runtime_rejected": true,
+  "historical_db_rejected": true,
+  "ed_exam_01_tests": {
+    "passed": 3,
+    "failed": 0
+  }
+}

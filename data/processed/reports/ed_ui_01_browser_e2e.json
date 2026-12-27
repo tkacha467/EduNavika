@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "browser": "msedge_headless",
+  "accessibility_shell_checks": {
+    "has_skip_link": true,
+    "has_main_landmark": true,
+    "has_aria_current_page": true,
+    "has_heading": true
+  },
+  "responsive_viewports": {
+    "360x800": {
+      "scroll_width": 360,
+      "inner_width": 360,
+      "no_horizontal_overflow": true
+    },
+    "390x844": {
+      "scroll_width": 390,
+      "inner_width": 390,
+      "no_horizontal_overflow": true
+    },
+    "768x1024": {
+      "scroll_width": 768,
+      "inner_width": 768,
+      "no_horizontal_overflow": true
+    },
+    "1024x768": {
+      "scroll_width": 1024,
+      "inner_width": 1024,
+      "no_horizontal_overflow": true
+    },
+    "1440x900": {
+      "scroll_width": 1440,
+      "inner_width": 1440,
+      "no_horizontal_overflow": true
+    }
+  },
+  "console_errors": [],
+  "network_failures": [],
+  "screenshots": [
+    "01_landing.png",
+    "02_login.png",
+    "03_student_dashboard.png",
+    "04_learning_workspace.png",
+    "05_adaptive_practice.png",
+    "06_exam_workspace.png",
+    "07_revision_planner.png",
+    "08_knowledge_profile.png",
+    "09_mobile_390_dashboard.png",
+    "10_mobile_390_exam.png",
+    "11_teacher_dashboard.png",
+    "12_reviewer_workspace.png"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "phase": "ED-CONTENT-01",
+  "total_staged_learning_contents": 1498,
+  "clean_text_candidate": 1460,
+  "short_or_empty_text": 37,
+  "ocr_or_formula_flagged": 1,
+  "duplicate_text_lcs": 7,
+  "has_math_or_formula": 931,
+  "mentions_diagram_or_figure": 569,
+  "human_reviewed": 0,
+  "rights_cleared": 0,
+  "publication_eligible": 0
+}

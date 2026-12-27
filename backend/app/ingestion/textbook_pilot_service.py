@@ -15,7 +15,7 @@ import re
 from typing import Any, Dict, List, Optional
 import uuid
 
-import pymupdf
+from backend.app.core.optional_deps import require_pymupdf
 import pypdfium2  # noqa: F401
 from sqlalchemy.orm import Session
 
@@ -179,6 +179,7 @@ class TextbookPilotIngestor:
         topic_pages: Dict[str, List[int]] = {}
         topic_figs: Dict[str, List[str]] = {}
 
+        pymupdf = require_pymupdf()
         doc_fitz = pymupdf.open(str(pdf_path))
         for raw_p, clean_p in zip(pages, cleaned_pages, strict=True):
             pnum = raw_p.pdf_page_number

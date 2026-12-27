@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-12-27T05:04:27.986420+00:00",
+  "targeted_backend_pytest": {
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0
+  },
+  "frontend_vitest": {
+    "passed": 84,
+    "failed": 0
+  },
+  "frontend_typecheck_errors": 0,
+  "frontend_build": "PASS",
+  "pip_check": "No broken requirements found."
+}

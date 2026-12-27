@@ -242,12 +242,24 @@ class AdaptiveMCQSelectorService:
         if reserved_ids:
             reason_codes.append("RESERVED_FORMAL_ITEMS_EXCLUDED")
 
-        # Gate 4: Approved/Published MCQQuestion pool only (NEVER DRAFT/REJECTED/QUARANTINED)
+        # Gate 4: Approved/Published MCQQuestion pool only (or isolated dev-demo fixture when explicitly enabled)
+        from sqlalchemy import or_, and_
+        from backend.app.core.config import settings as _app_settings
+
+        status_cond = MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED])
+        if _app_settings.ALLOW_DEV_DEMO_FIXTURES:
+            status_cond = or_(
+                status_cond,
+                and_(
+                    MCQQuestion.status == QuestionStatus.DRAFT,
+                    MCQQuestion.generation_version == "dev-demo-fixture-v1",
+                ),
+            )
         pool = (
             self.db.query(MCQQuestion)
             .filter(
                 MCQQuestion.topic_id == topic.id,
-                MCQQuestion.status.in_([QuestionStatus.APPROVED, QuestionStatus.PUBLISHED]),
+                status_cond,
             )
             .order_by(MCQQuestion.id.asc())
             .all()
@@ -347,7 +359,13 @@ class AdaptiveMCQSelectorService:
         q = self.db.query(MCQQuestion).filter(MCQQuestion.id == question_id).first()
         if not q:
             raise LookupError(f"MCQQuestion '{question_id}' not found.")
-        if q.status not in (QuestionStatus.APPROVED, QuestionStatus.PUBLISHED):
+        from backend.app.core.config import settings as _app_settings
+        is_demo_ok = (
+            _app_settings.ALLOW_DEV_DEMO_FIXTURES
+            and q.status == QuestionStatus.DRAFT
+            and q.generation_version == "dev-demo-fixture-v1"
+        )
+        if q.status not in (QuestionStatus.APPROVED, QuestionStatus.PUBLISHED) and not is_demo_ok:
             raise PermissionError("QUESTION_NO_LONGER_APPROVED")
         if q.topic_id != topic_id:
             raise PermissionError("QUESTION_TOPIC_MISMATCH")

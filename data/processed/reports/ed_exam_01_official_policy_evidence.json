@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-27T05:59:22.008710+00:00",
+  "policies": {
+    "JEE_MAIN_2025_V1": {
+      "mode": "CBT",
+      "duration_min": 180,
+      "max_marks": 300,
+      "scq": "+4/-1",
+      "numerical": "+4/-1",
+      "source": "NTA JEE Main Official Information Bulletin"
+    },
+    "JEE_ADV_2015_2025": {
+      "mode": "CBT",
+      "papers": 2,
+      "duration_min_per_paper": 180,
+      "scq": "+3/-1",
+      "mcq_multi": "+4/+3/+2/+1/0/-2",
+      "numerical": "+3 or +4 / 0",
+      "source": "IIT JAB JEE Advanced Official Paper Instructions"
+    },
+    "NEET_UG_2025_V1": {
+      "mode": "PEN_AND_PAPER_OMR",
+      "duration_min": 180,
+      "total_questions": 180,
+      "max_marks": 720,
+      "scq": "+4/-1",
+      "source": "NTA/NMC NEET UG 2025 Official Information Bulletin"
+    }
+  }
+}

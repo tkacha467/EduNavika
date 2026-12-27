@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-27T05:19:54.818467+00:00",
+  "disposable_db": "data/staging/ed_curriculum_02_proposed.db",
+  "applied_count": 1284,
+  "idempotent_rerun_skipped": 1284,
+  "integrity_check": "ok",
+  "foreign_key_check_violations": 0,
+  "active_topics": 1223,
+  "retired_topics": 72,
+  "active_placeholders": 0
+}

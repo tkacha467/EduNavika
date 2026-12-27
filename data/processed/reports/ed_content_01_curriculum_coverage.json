@@ -1,0 +1,21 @@
+{
+  "phase": "ED-CONTENT-01",
+  "active_canonical_topics": 624,
+  "active_chapters": 106,
+  "live_runtime_mcqs": 0,
+  "live_runtime_learning_contents": 0,
+  "staging_db_topics": 365,
+  "staging_db_chapters": 95,
+  "staging_db_learning_contents": 1498,
+  "topic_id_reconciliation_finding": "ce3b_staging_reconstructed.db uses 365 staging topic UUIDs that do not directly match the 624 canonical runtime topic UUIDs; title/chapter/subject alignment is required before promotion.",
+  "canonical_topics_by_grade_subject": {
+    "Std_11_Biology": 101,
+    "Std_11_Chemistry": 74,
+    "Std_11_Mathematics": 63,
+    "Std_11_Physics": 99,
+    "Std_12_Biology": 76,
+    "Std_12_Chemistry": 69,
+    "Std_12_Mathematics": 60,
+    "Std_12_Physics": 82
+  }
+}
