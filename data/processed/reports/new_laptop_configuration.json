@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-24T15:57:00+05:30",
+  "repository": {
+    "root": "D:\\EduNavika",
+    "remote": "https://github.com/tkacha467/EduNavika.git",
+    "branch": "feat/longitudinal-assessment-engine",
+    "commit": "6d7915d"
+  },
+  "verdicts": {
+    "ENVIRONMENT_READINESS": "PASS",
+    "DATABASE_READINESS": "PASS",
+    "DATASET_READINESS": "PARTIAL",
+    "FRONTEND_READINESS": "PASS",
+    "BACKEND_READINESS": "PARTIAL",
+    "LOCAL_AI_READINESS": "PASS",
+    "RETRIEVAL_READINESS": "PARTIAL",
+    "DEVELOPMENT_READINESS": "PASS",
+    "ORIGINAL_MACHINE_PARITY": "PARTIAL"
+  },
+  "dependencies": {
+    "pip_check": "No broken requirements found",
+    "python": "3.11.9",
+    "node": "v24.19.0",
+    "npm": "11.17.0",
+    "git": "2.56.0.windows.2"
+  },
+  "database": {
+    "runtime_db": "data/edunavika_runtime.db",
+    "integrity_check": "ok",
+    "foreign_key_check": [],
+    "alembic_revision": "n0c1d2e3f4a5",
+    "standards_seeded": [11, 12],
+    "subjects_active": 8,
+    "examinations_active": ["JEE_ADVANCED", "JEE_MAIN", "NEET_UG"],
+    "chapters_count": 0,
+    "topics_count": 0,
+    "mcq_questions_count": 0,
+    "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "historical_db_modified": false,
+    "postgresql_17_running": true
+  },
+  "datasets_and_ai": {
+    "gseb_std11_files": 31,
+    "gseb_std12_files": 32,
+    "gguf_model": "models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "gguf_size_bytes": 491400032,
+    "llama_cpp": "OK",
+    "rank_bm25": "OK",
+    "pymupdf_fitz": "OK",
+    "pypdfium2": "OK",
+    "rapidocr_onnxruntime": "OK",
+    "faiss_cpu": "BLOCKED_BY_WINDOWS_APPLICATION_CONTROL",
+    "rapid_latex_ocr": "BLOCKED_BY_WINDOWS_APPLICATION_CONTROL",
+    "sentence_transformers": "NOT_INSTALLED"
+  },
+  "tests": {
+    "frontend_typecheck": "PASS",
+    "frontend_vitest": "82 passed, 0 failed",
+    "frontend_build": "PASS",
+    "backend_pr03_llm_embeddings": "18 passed, 1 skipped"
+  }
+}

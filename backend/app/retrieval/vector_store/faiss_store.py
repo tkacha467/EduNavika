@@ -1,12 +1,24 @@
 import os
-import faiss
-import numpy as np
 import json
 from typing import List, Dict, Any, Optional
+import numpy as np
 from backend.app.retrieval.vector_store.base import VectorStore
+
+
+def _require_faiss():
+    """Import faiss lazily so non-FAISS retrieval (e.g. BM25) works if FAISS DLL is unavailable."""
+    try:
+        import faiss
+        return faiss
+    except (ImportError, OSError) as exc:
+        raise RuntimeError(
+            f"FAISS vector store is unavailable in this environment: {exc}"
+        ) from exc
+
 
 class FAISSStore(VectorStore):
     def __init__(self, dimension: int, use_cosine_similarity: bool = True):
+        faiss = _require_faiss()
         self.dimension = dimension
         self.use_cosine_similarity = use_cosine_similarity
         
@@ -74,12 +86,14 @@ class FAISSStore(VectorStore):
         return results
 
     def save(self, path: str) -> None:
+        faiss = _require_faiss()
         os.makedirs(path, exist_ok=True)
         faiss.write_index(self.index, os.path.join(path, "index.faiss"))
         with open(os.path.join(path, "metadata.json"), "w") as f:
             json.dump(self.metadata, f)
 
     def load(self, path: str) -> None:
+        faiss = _require_faiss()
         self.index = faiss.read_index(os.path.join(path, "index.faiss"))
         with open(os.path.join(path, "metadata.json"), "r") as f:
             self.metadata = json.load(f)

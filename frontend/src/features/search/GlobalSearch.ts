@@ -1,5 +1,7 @@
 // Global Search & Command Palette Feature — EduNavika
 import { curriculumService, CurriculumHierarchyResponse, APPROVED_SUBJECTS } from '../../services/curriculumService';
+import { authService } from '../../services/authService';
+import { resolveActiveGrade } from '../../utils/productScope';
 import { navigate } from '../../routes/router';
 import { icon } from '../../utils/icons';
 
@@ -174,7 +176,7 @@ async function loadHierarchyOnce(): Promise<void> {
   if (hierarchyLoadAttempted) return;
   hierarchyLoadAttempted = true;
   try {
-    cachedHierarchy = await curriculumService.getHierarchy(10);
+    cachedHierarchy = await curriculumService.getHierarchy(resolveActiveGrade(authService.getUser()));
   } catch (err) {
     console.debug('GlobalSearch: hierarchy load fallback to static subjects:', err);
   }

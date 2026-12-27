@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-24T16:54:00+05:30",
+  "venv": "%TEMP%\\nl04a1_ocr_venv (rapid_latex_ocr 0.0.9, tokenizers 0.23.3, chardet 5.2.0)",
+  "samples_attempted": 6,
+  "samples_succeeded": 6,
+  "repeated_inference_succeeded": true,
+  "exact_matches_on_plain_arial_renders": 0,
+  "results": [
+    {"sample": "exponent_sum", "expected": "x^2 + y^2 = r^2", "predicted": "\\times^{\\Lambda}2+y^{\\Lambda}2=\\Gamma^{\\Lambda}2", "elapsed_sec": 0.459},
+    {"sample": "fraction", "expected": "a/b + c", "predicted": "\\ a\\,/\\,\\mathrm{lo}+\\,\\mathrm{G}", "elapsed_sec": 0.316},
+    {"sample": "physics_newton", "expected": "F = ma", "predicted": "\\mathbf{f}=\\mathbf{m}\\ \\mathbf{a}", "elapsed_sec": 0.34},
+    {"sample": "subscript_vel", "expected": "v_0 + at", "predicted": "\\vee_{-}0+\\alpha:", "elapsed_sec": 0.147},
+    {"sample": "chem_water", "expected": "H_2O", "predicted": "\\Pi_{-}2\\,\\mathrm{O}", "elapsed_sec": 0.18},
+    {"sample": "multi_term", "expected": "E = mc^2", "predicted": "\\mathbf{E}=m\\,\\mathbf{c}^{n}\\mathbf{2}", "elapsed_sec": 0.262}
+  ]
+}

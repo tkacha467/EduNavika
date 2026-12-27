@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-24T16:15:00+05:30",
+  "neet_2021_booklet_m4": {
+    "source": "data/processed/neet_2021_quality_audit.json",
+    "total_records": 200,
+    "subjects": {"Physics": 50, "Chemistry": 50, "Botany": 50, "Zoology": 50},
+    "duplicate_question_numbers": 0,
+    "classifications": {
+      "VERIFIED_AND_RESTORABLE": 0,
+      "VERIFIED_BUT_MAPPING_REQUIRED": 187,
+      "MISSING_REQUIRED_DIAGRAM": 4,
+      "INCOMPLETE_SOURCE": 9
+    },
+    "blocking_gaps": [
+      "No canonical Std 11-12 chapter_id or topic_id present in neet_2021_quality_audit.json",
+      "No explicit publication/copyright clearance metadata present in neet_2021_quality_audit.json"
+    ]
+  },
+  "retired_standard_10_bank": {
+    "source": "backend/app/services/curriculum_question_bank.py (CANONICAL_CURRICULUM_BANK)",
+    "topics": 45,
+    "items": 188,
+    "std11_12_topic_matches": 0,
+    "classification": "OUT_OF_SCOPE"
+  }
+}

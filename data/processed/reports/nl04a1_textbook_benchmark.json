@@ -1,0 +1,5 @@
+{
+  "generated_at": "2026-12-24T16:54:00+05:30",
+  "status": "BLOCKED",
+  "reason": "All 13 Standard 11-12 Science textbook PDFs are missing on disk (never tracked in Git due to .gitignore:55 *.pdf)."
+}

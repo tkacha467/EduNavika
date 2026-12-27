@@ -1,0 +1,10 @@
+{
+  "phase": "NL-FINALIZE",
+  "generated_at": "2026-12-25T13:33:54.593567+00:00",
+  "production_service": "backend/app/services/learning_copilot_service.py",
+  "rag_guard_module": "backend/app/retrieval/rag_guard.py",
+  "tests": {
+    "test_rag_sufficiency_and_citations": "3 passed",
+    "test_rag_api_integration": "1 passed"
+  }
+}

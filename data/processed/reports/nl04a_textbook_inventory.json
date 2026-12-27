@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-24T16:48:00+05:30",
+  "gseb_dataset_std11_present": false,
+  "gseb_dataset_std12_present": false,
+  "gseb_dataset_manifest_present": false,
+  "ce3a_13_textbooks_staging_manifest_present": false,
+  "exam_pdfs_present": {
+    "jee_advanced_pdfs": 52,
+    "neet_ug_pdfs": 12,
+    "gitignore_rule": ".gitignore:55:*.pdf"
+  }
+}

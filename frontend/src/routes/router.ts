@@ -76,6 +76,7 @@ import {
   bindTeacherDashboardEvents,
 } from '../features/teacher/TeacherViews';
 import { teacherReviewerView } from '../features/teacher/ReviewerView';
+import { researchAdaptiveView } from '../features/research/ResearchAdaptiveDashboard';
 import { startQuiz } from '../features/interactive/QuizRunner';
 import { openBuilder } from '../features/interactive/AssessmentBuilder';
 import { setLanguage, getLanguage } from '../utils/i18n';
@@ -129,6 +130,7 @@ export const ROUTES: Record<string, ViewRenderer> = {
   'teacher/notifications': teacherNotifications,
   'teacher/profile': teacherProfile,
   'teacher/review': teacherReviewerView,
+  'teacher/research-adaptive': researchAdaptiveView,
 };
 
 let currentRoute = 'student/dashboard';

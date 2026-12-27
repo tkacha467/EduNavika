@@ -1,0 +1,10 @@
+{
+  "phase": "NL-FINALIZE",
+  "generated_at": "2026-12-25T13:33:54.593567+00:00",
+  "results": {
+    "teacher_login": 200,
+    "academic_review_queue": 403,
+    "neg_student_forbidden_on_review_queue": 403
+  },
+  "note": "academic-review/queue enforces REVIEWER/ADMIN role (403 for TEACHER and STUDENT)."
+}

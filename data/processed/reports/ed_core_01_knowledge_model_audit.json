@@ -1,0 +1,7 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "service": "backend/app/services/knowledge_model.py",
+  "classification": "HEURISTIC_BASED (rule-based thresholds; not trained ML)",
+  "test_suite": "backend/tests/test_knowledge_profile.py (PASSED)"
+}

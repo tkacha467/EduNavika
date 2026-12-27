@@ -212,7 +212,7 @@ describe('Review 1 Transformation — Landing, Auth, Showcase & Security', () =>
     const { renderLanding } = await import('../features/auth/LandingView');
     const html = renderLanding();
     expect(html).toContain('Learn Smarter. Remember Longer. Perform Better.');
-    expect(html).toContain('GSEB Standard 10');
+    expect(html).toContain('Class 11–12 Science');
     expect(html).toContain('JEE Main');
     expect(html).toContain('JEE Advanced');
     expect(html).toContain('NEET UG');
@@ -243,6 +243,15 @@ describe('Review 1 Transformation — Landing, Auth, Showcase & Security', () =>
   it('should escape HTML special characters safely via escapeHtml', async () => {
     const { escapeHtml } = await import('../utils/sanitize');
     expect(escapeHtml('<script>alert("xss")</script>')).toBe('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
+  });
+
+  it('should resolve active student grade dynamically for Grade 11, Grade 12, and fallback safely', async () => {
+    const { resolveActiveGrade } = await import('../utils/productScope');
+    expect(resolveActiveGrade({ grade_number: 11 })).toBe(11);
+    expect(resolveActiveGrade({ grade_number: 12 })).toBe(12);
+    expect(resolveActiveGrade({ grade_number: 10 })).toBe(11);
+    expect(resolveActiveGrade(null)).toBe(11);
+    expect(resolveActiveGrade(undefined)).toBe(11);
   });
 });
 

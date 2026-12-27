@@ -1,0 +1,23 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "model": "models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "cases": [
+    {
+      "case": "supported_factual",
+      "hits": 1,
+      "response": "Gauss law relates electric flux through a closed surface to enclosed charge divided by epsilon_0."
+    },
+    {
+      "case": "out_of_scope",
+      "hits": 2,
+      "response": "[chunk_id]p8[/chunk_id]"
+    },
+    {
+      "case": "cross_subject_grade_blocked",
+      "hits": 1,
+      "response": "InsuffICIENT_CONTEXT"
+    }
+  ],
+  "limitation": "Small 0.5B GGUF model followed context on supported & cross-subject-blocked cases, but echoed [chunk_id] on an out-of-scope query when HybridRetriever returned low-score hits without a minimum score threshold."
+}

@@ -1,0 +1,89 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "note": "Preliminary 8-passage active-scope evaluation set (Std 11-12 Science).",
+  "methods": {
+    "bm25": {
+      "mrr": 1.0,
+      "recall_at_3": 1.0,
+      "avg_latency_ms": 0.047
+    },
+    "hash_dense": {
+      "mrr": 1.0,
+      "recall_at_3": 1.0,
+      "avg_latency_ms": 0.051
+    },
+    "hybrid_rrf": {
+      "mrr": 1.0,
+      "recall_at_3": 1.0,
+      "avg_latency_ms": 0.093
+    }
+  },
+  "ce3b_per_book_bm25_probes": [
+    {
+      "book_id": "STD11_BIO",
+      "safe_docs": 231,
+      "top_hit_page": 144
+    },
+    {
+      "book_id": "STD11_CHE_P1",
+      "safe_docs": 96,
+      "top_hit_page": 10
+    },
+    {
+      "book_id": "STD11_CHE_P2",
+      "safe_docs": 36,
+      "top_hit_page": 10
+    },
+    {
+      "book_id": "STD11_MAT",
+      "safe_docs": 114,
+      "top_hit_page": 11
+    },
+    {
+      "book_id": "STD11_PHY_P1",
+      "safe_docs": 61,
+      "top_hit_page": 22
+    },
+    {
+      "book_id": "STD11_PHY_P2",
+      "safe_docs": 108,
+      "top_hit_page": 16
+    },
+    {
+      "book_id": "STD12_BIO",
+      "safe_docs": 231,
+      "top_hit_page": 103
+    },
+    {
+      "book_id": "STD12_CHE_P1",
+      "safe_docs": 91,
+      "top_hit_page": 14
+    },
+    {
+      "book_id": "STD12_CHE_P2",
+      "safe_docs": 120,
+      "top_hit_page": 14
+    },
+    {
+      "book_id": "STD12_MAT_P1",
+      "safe_docs": 49,
+      "top_hit_page": 12
+    },
+    {
+      "book_id": "STD12_MAT_P2",
+      "safe_docs": 41,
+      "top_hit_page": 13
+    },
+    {
+      "book_id": "STD12_PHY_P1",
+      "safe_docs": 40,
+      "top_hit_page": 171
+    },
+    {
+      "book_id": "STD12_PHY_P2",
+      "safe_docs": 131,
+      "top_hit_page": 16
+    }
+  ]
+}

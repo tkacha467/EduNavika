@@ -1,0 +1,470 @@
+{
+  "phase": "CE.3B",
+  "staging_db": "D:/EduNavika/data/recovery/validated/nl03r/ce3b_staging_reconstructed.db",
+  "total_books_staged": 13,
+  "total_physical_pages_processed": 2812,
+  "aggregate_page_status_counts": {
+    "NEEDS_OCR": 204,
+    "EXTRACTED_NO_CORRUPTION_DETECTED": 1512,
+    "BLANK": 10,
+    "MATH_RECOVERED_UNVERIFIED": 228,
+    "QUARANTINED_MATH_REGIONS": 858
+  },
+  "aggregate_region_status_counts": {
+    "FAILED": 204,
+    "AUTOMATICALLY_VALIDATED": 110,
+    "RECOVERED_UNVERIFIED": 1368,
+    "QUARANTINED": 1604
+  },
+  "total_elapsed_seconds": 396.41,
+  "peak_rss_mb": 0.0,
+  "books": [
+    {
+      "book_id": "STD11_BIO",
+      "textbook_id": "e6ef6ec1-001b-42bc-b4da-39e37fe817cf",
+      "standard": 11,
+      "subject": "Biology",
+      "volume": "Combined/Single",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "fc1a1a70e4168ce0fde5b0dee97b6ee0d140478d9b123851e4c3383b9ef417bc",
+      "expected_pages": 266,
+      "processed_pages": 266,
+      "page_status_counts": {
+        "NEEDS_OCR": 19,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 235,
+        "BLANK": 1,
+        "MATH_RECOVERED_UNVERIFIED": 1,
+        "QUARANTINED_MATH_REGIONS": 10
+      },
+      "persisted_regions": 42,
+      "region_status_counts": {
+        "FAILED": 19,
+        "AUTOMATICALLY_VALIDATED": 4,
+        "RECOVERED_UNVERIFIED": 5,
+        "QUARANTINED": 14
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": true,
+      "elapsed_seconds": 0.11,
+      "retrieval_eval": {
+        "query": "cell cycle photosynthesis plant growth respiration",
+        "eligible_docs_indexed": 231,
+        "top_hit_pdf_page": 144,
+        "top_hit_score": 12.181
+      }
+    },
+    {
+      "book_id": "STD11_CHE_P1",
+      "textbook_id": "b1fd1683-cb7e-4005-af3f-495536dc99cd",
+      "standard": 11,
+      "subject": "Chemistry",
+      "volume": "Part 1",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "44cdb0f4a5bcd54546064e40bcc489b3326930691426b191b547f50744a021dd",
+      "expected_pages": 254,
+      "processed_pages": 254,
+      "page_status_counts": {
+        "NEEDS_OCR": 2,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 146,
+        "QUARANTINED_MATH_REGIONS": 70,
+        "MATH_RECOVERED_UNVERIFIED": 36
+      },
+      "persisted_regions": 348,
+      "region_status_counts": {
+        "FAILED": 2,
+        "QUARANTINED": 118,
+        "RECOVERED_UNVERIFIED": 213,
+        "AUTOMATICALLY_VALIDATED": 15
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": true,
+      "elapsed_seconds": 0.04,
+      "retrieval_eval": {
+        "query": "mole concept atomic structure chemical bonding",
+        "eligible_docs_indexed": 96,
+        "top_hit_pdf_page": 10,
+        "top_hit_score": 10.263
+      }
+    },
+    {
+      "book_id": "STD11_CHE_P2",
+      "textbook_id": "f6ce9fd8-8240-45ae-87b3-48af3beef639",
+      "standard": 11,
+      "subject": "Chemistry",
+      "volume": "Part 2",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "10469f4ec5f32be57b677f234e2393d989c2a46d23d1b962d07053cf679a36d8",
+      "expected_pages": 110,
+      "processed_pages": 110,
+      "page_status_counts": {
+        "NEEDS_OCR": 4,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 49,
+        "QUARANTINED_MATH_REGIONS": 31,
+        "MATH_RECOVERED_UNVERIFIED": 26
+      },
+      "persisted_regions": 179,
+      "region_status_counts": {
+        "FAILED": 4,
+        "QUARANTINED": 48,
+        "RECOVERED_UNVERIFIED": 119,
+        "AUTOMATICALLY_VALIDATED": 8
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 7.81,
+      "retrieval_eval": {
+        "query": "redox reactions organic chemistry hydrocarbons",
+        "eligible_docs_indexed": 36,
+        "top_hit_pdf_page": 10,
+        "top_hit_score": 10.738
+      }
+    },
+    {
+      "book_id": "STD11_MAT",
+      "textbook_id": "15ab5ab5-673f-4c2b-9b82-a7dc13fa8d46",
+      "standard": 11,
+      "subject": "Mathematics",
+      "volume": "Combined/Single",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "00d9d4a07cc46a1d9e6e9934ef686e099b6558cdbb7ea552a5c06448779bab64",
+      "expected_pages": 376,
+      "processed_pages": 376,
+      "page_status_counts": {
+        "NEEDS_OCR": 121,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 140,
+        "BLANK": 1,
+        "QUARANTINED_MATH_REGIONS": 98,
+        "MATH_RECOVERED_UNVERIFIED": 16
+      },
+      "persisted_regions": 345,
+      "region_status_counts": {
+        "FAILED": 121,
+        "QUARANTINED": 119,
+        "AUTOMATICALLY_VALIDATED": 27,
+        "RECOVERED_UNVERIFIED": 78
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 74.4,
+      "retrieval_eval": {
+        "query": "trigonometric functions binomial theorem conic sections",
+        "eligible_docs_indexed": 114,
+        "top_hit_pdf_page": 11,
+        "top_hit_score": 19.901
+      }
+    },
+    {
+      "book_id": "STD11_PHY_P1",
+      "textbook_id": "7ba31fef-b344-4ce7-b033-c165d51bb214",
+      "standard": 11,
+      "subject": "Physics",
+      "volume": "Part 1",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "366982e98b4a78828c8d30b4c724846c77a7a010d819330b634c2c0ef29ec001",
+      "expected_pages": 186,
+      "processed_pages": 186,
+      "page_status_counts": {
+        "NEEDS_OCR": 12,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 70,
+        "QUARANTINED_MATH_REGIONS": 85,
+        "MATH_RECOVERED_UNVERIFIED": 19
+      },
+      "persisted_regions": 323,
+      "region_status_counts": {
+        "FAILED": 12,
+        "QUARANTINED": 177,
+        "RECOVERED_UNVERIFIED": 132,
+        "AUTOMATICALLY_VALIDATED": 2
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 22.08,
+      "retrieval_eval": {
+        "query": "dimensional analysis significant figures Newton law",
+        "eligible_docs_indexed": 61,
+        "top_hit_pdf_page": 22,
+        "top_hit_score": 12.496
+      }
+    },
+    {
+      "book_id": "STD11_PHY_P2",
+      "textbook_id": "2677609d-0c42-455a-bbbc-133fd32114c1",
+      "standard": 11,
+      "subject": "Physics",
+      "volume": "Part 2",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "45ec92c450936aaf0829143689e679c358f488d528dd71956c145e3d354811d4",
+      "expected_pages": 166,
+      "processed_pages": 166,
+      "page_status_counts": {
+        "NEEDS_OCR": 9,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 113,
+        "QUARANTINED_MATH_REGIONS": 38,
+        "MATH_RECOVERED_UNVERIFIED": 6
+      },
+      "persisted_regions": 106,
+      "region_status_counts": {
+        "FAILED": 9,
+        "QUARANTINED": 58,
+        "RECOVERED_UNVERIFIED": 38,
+        "AUTOMATICALLY_VALIDATED": 1
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 13.21,
+      "retrieval_eval": {
+        "query": "stress strain Young modulus thermodynamics waves",
+        "eligible_docs_indexed": 108,
+        "top_hit_pdf_page": 16,
+        "top_hit_score": 11.065
+      }
+    },
+    {
+      "book_id": "STD12_BIO",
+      "textbook_id": "16f68a29-4b51-48f3-9ae4-df08c2badc9e",
+      "standard": 12,
+      "subject": "Biology",
+      "volume": "Combined/Single",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "9d292433d320dcda2c2553872d086963f3f1366d96446f14f98838a3245dc569",
+      "expected_pages": 240,
+      "processed_pages": 240,
+      "page_status_counts": {
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 232,
+        "NEEDS_OCR": 5,
+        "BLANK": 1,
+        "MATH_RECOVERED_UNVERIFIED": 1,
+        "QUARANTINED_MATH_REGIONS": 1
+      },
+      "persisted_regions": 9,
+      "region_status_counts": {
+        "FAILED": 5,
+        "RECOVERED_UNVERIFIED": 1,
+        "AUTOMATICALLY_VALIDATED": 2,
+        "QUARANTINED": 1
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 191.37,
+      "retrieval_eval": {
+        "query": "inheritance DNA replication biotechnology ecosystem",
+        "eligible_docs_indexed": 231,
+        "top_hit_pdf_page": 103,
+        "top_hit_score": 9.481
+      }
+    },
+    {
+      "book_id": "STD12_CHE_P1",
+      "textbook_id": "7055db8e-da68-407e-995f-a4a0f1c2a772",
+      "standard": 12,
+      "subject": "Chemistry",
+      "volume": "Part 1",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "c8950026b77f7820286004404d767434e5788b47ed589e51d05f69a182c56390",
+      "expected_pages": 174,
+      "processed_pages": 174,
+      "page_status_counts": {
+        "NEEDS_OCR": 11,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 112,
+        "QUARANTINED_MATH_REGIONS": 32,
+        "MATH_RECOVERED_UNVERIFIED": 19
+      },
+      "persisted_regions": 142,
+      "region_status_counts": {
+        "FAILED": 11,
+        "QUARANTINED": 55,
+        "RECOVERED_UNVERIFIED": 60,
+        "AUTOMATICALLY_VALIDATED": 16
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 22.61,
+      "retrieval_eval": {
+        "query": "solutions electrochemistry chemical kinetics coordination",
+        "eligible_docs_indexed": 91,
+        "top_hit_pdf_page": 14,
+        "top_hit_score": 13.297
+      }
+    },
+    {
+      "book_id": "STD12_CHE_P2",
+      "textbook_id": "cf39c2f5-2bba-4a68-a158-1d07991d7636",
+      "standard": 12,
+      "subject": "Chemistry",
+      "volume": "Part 2",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "dc0b11eab5f76b1d1fc59b84f98f8fcbfba225ed0f9902c31af5090d3b5a3b40",
+      "expected_pages": 166,
+      "processed_pages": 166,
+      "page_status_counts": {
+        "NEEDS_OCR": 11,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 131,
+        "BLANK": 1,
+        "MATH_RECOVERED_UNVERIFIED": 8,
+        "QUARANTINED_MATH_REGIONS": 15
+      },
+      "persisted_regions": 83,
+      "region_status_counts": {
+        "FAILED": 11,
+        "RECOVERED_UNVERIFIED": 30,
+        "QUARANTINED": 22,
+        "AUTOMATICALLY_VALIDATED": 20
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 15.55,
+      "retrieval_eval": {
+        "query": "haloalkanes alcohols aldehydes carboxylic acids biomolecules",
+        "eligible_docs_indexed": 120,
+        "top_hit_pdf_page": 14,
+        "top_hit_score": 11.669
+      }
+    },
+    {
+      "book_id": "STD12_MAT_P1",
+      "textbook_id": "ec5c41a6-035b-44e2-ad89-5d7def74d4a9",
+      "standard": 12,
+      "subject": "Mathematics",
+      "volume": "Part 1",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "4e99f9a4bae4b6c3b0a3aaf4d4c9defb79e828ebc842d89592158d3f91c05a13",
+      "expected_pages": 236,
+      "processed_pages": 236,
+      "page_status_counts": {
+        "NEEDS_OCR": 1,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 57,
+        "BLANK": 2,
+        "MATH_RECOVERED_UNVERIFIED": 40,
+        "QUARANTINED_MATH_REGIONS": 136
+      },
+      "persisted_regions": 501,
+      "region_status_counts": {
+        "FAILED": 1,
+        "AUTOMATICALLY_VALIDATED": 12,
+        "RECOVERED_UNVERIFIED": 254,
+        "QUARANTINED": 234
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 6.92,
+      "retrieval_eval": {
+        "query": "matrices determinants continuity differentiability",
+        "eligible_docs_indexed": 49,
+        "top_hit_pdf_page": 12,
+        "top_hit_score": 11.615
+      }
+    },
+    {
+      "book_id": "STD12_MAT_P2",
+      "textbook_id": "c14a304a-0c63-42af-9206-4b7151853805",
+      "standard": 12,
+      "subject": "Mathematics",
+      "volume": "Part 2",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "401e5477ec7e0693875fc9b2b35eb0fe2db63d00e8742e1f3550672f405959c5",
+      "expected_pages": 248,
+      "processed_pages": 248,
+      "page_status_counts": {
+        "NEEDS_OCR": 2,
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 53,
+        "BLANK": 2,
+        "MATH_RECOVERED_UNVERIFIED": 20,
+        "QUARANTINED_MATH_REGIONS": 171
+      },
+      "persisted_regions": 658,
+      "region_status_counts": {
+        "FAILED": 2,
+        "RECOVERED_UNVERIFIED": 239,
+        "QUARANTINED": 414,
+        "AUTOMATICALLY_VALIDATED": 3
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 7.28,
+      "retrieval_eval": {
+        "query": "integrals differential equations vectors probability",
+        "eligible_docs_indexed": 41,
+        "top_hit_pdf_page": 13,
+        "top_hit_score": 15.756
+      }
+    },
+    {
+      "book_id": "STD12_PHY_P1",
+      "textbook_id": "06710396-9d7b-4014-ae82-0eb653198729",
+      "standard": 12,
+      "subject": "Physics",
+      "volume": "Part 1",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "12a7c373c1d116bf161bc4743ae8252fc5c6976cb2d2d504cd1293513d68d5da",
+      "expected_pages": 238,
+      "processed_pages": 238,
+      "page_status_counts": {
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 43,
+        "QUARANTINED_MATH_REGIONS": 156,
+        "BLANK": 2,
+        "MATH_RECOVERED_UNVERIFIED": 34,
+        "NEEDS_OCR": 3
+      },
+      "persisted_regions": 493,
+      "region_status_counts": {
+        "QUARANTINED": 311,
+        "RECOVERED_UNVERIFIED": 179,
+        "FAILED": 3
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 26.36,
+      "retrieval_eval": {
+        "query": "electric charge Gauss law electromagnetic induction",
+        "eligible_docs_indexed": 40,
+        "top_hit_pdf_page": 171,
+        "top_hit_score": 7.563
+      }
+    },
+    {
+      "book_id": "STD12_PHY_P2",
+      "textbook_id": "5d649cb4-b4e5-482f-b332-6347c6b4a612",
+      "standard": 12,
+      "subject": "Physics",
+      "volume": "Part 2",
+      "edition": "GSSTB_OFFICIAL_PORTAL_2025_2026",
+      "edition_verification_status": "VERIFIED_OFFICIAL_GSSTB_PORTAL_NEW_HASH",
+      "document_sha256": "fcf006583855ca5007a4652c6ec461284bf57f28e219e8d16bcbd132537f96f3",
+      "expected_pages": 152,
+      "processed_pages": 152,
+      "page_status_counts": {
+        "EXTRACTED_NO_CORRUPTION_DETECTED": 131,
+        "NEEDS_OCR": 4,
+        "QUARANTINED_MATH_REGIONS": 15,
+        "MATH_RECOVERED_UNVERIFIED": 2
+      },
+      "persisted_regions": 57,
+      "region_status_counts": {
+        "FAILED": 4,
+        "QUARANTINED": 33,
+        "RECOVERED_UNVERIFIED": 20
+      },
+      "publication_stage": "QUALITY_ASSESSED",
+      "resumed_from_checkpoint": false,
+      "elapsed_seconds": 8.65,
+      "retrieval_eval": {
+        "query": "ray optics diffraction photoelectric effect semiconductor",
+        "eligible_docs_indexed": 131,
+        "top_hit_pdf_page": 16,
+        "top_hit_score": 14.317
+      }
+    }
+  ]
+}

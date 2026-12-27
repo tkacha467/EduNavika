@@ -134,3 +134,36 @@ def test_pr03a_legacy_grade10_profile_correction_and_no_get_side_effects(db_sess
     assert ok11.status_code == 200
     assert ok11.json()["grade_number"] == 11
     assert ok11.json()["in_supported_scope"] is True
+
+
+def test_pr03a_adaptive_practice_empty_state_has_no_standard_10_reference(db_session):
+    """Verify Standard 11 & 12 empty-state practice responses never reference retired Standard 10."""
+    from backend.app.models.curriculum_models import Subject, Chapter, Topic
+    from backend.app.services.adaptive_practice import adaptive_practice_service
+
+    stds = _ensure_standards(db_session)
+
+    for grade in (11, 12):
+        subj = Subject(standard_id=stds[grade].id, name=f"Physics {grade}", code=f"PHY{grade}_{uuid.uuid4().hex[:4]}", is_active=True)
+        db_session.add(subj)
+        db_session.flush()
+        chap = Chapter(subject_id=subj.id, chapter_number=1, title=f"Ch {grade}", is_active=True)
+        db_session.add(chap)
+        db_session.flush()
+        top = Topic(chapter_id=chap.id, topic_order=1, title=f"Topic {grade}", is_active=True)
+        db_session.add(top)
+        db_session.flush()
+
+        em = f"pr03a_empty_{grade}_{uuid.uuid4().hex[:6]}@test.edu"
+        u = User(email=em, name=f"Stu {grade}", hashed_password=get_password_hash("StrongPassword123!"), role=UserRole.STUDENT, is_active=True)
+        db_session.add(u)
+        db_session.flush()
+        prof = StudentProfile(user_id=u.id, standard_id=stds[grade].id, preferred_language="en")
+        db_session.add(prof)
+        db_session.commit()
+
+        res = adaptive_practice_service.generate_practice_questions(db_session, student_id=prof.id, topic_id=top.id, count=3, language="en")
+        assert res.total_questions == 0
+        assert res.message is not None
+        assert "Standard 10" not in res.message
+        assert "not currently available" in res.message

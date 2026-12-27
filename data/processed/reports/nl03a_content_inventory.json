@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-12-24T16:15:00+05:30",
+  "assets": [
+    {
+      "path": "data/manifests/canonical_curriculum_manifest.json",
+      "type": "json_manifest",
+      "size_bytes": 370253,
+      "sha256": "8f5ef2d158f3b86d7d1de88adfdf3a440b032a59283bee43bcd18f4c2194df8b",
+      "classification": "AVAILABLE_VERIFIED",
+      "coverage": "Std 11-12 (106 chapters, 626 topics)"
+    },
+    {
+      "path": "data/processed/neet_2021_quality_audit.json",
+      "type": "json_audit",
+      "size_bytes": 326884,
+      "classification": "AVAILABLE_UNVERIFIED",
+      "coverage": "NEET UG 2021 Booklet M4 (200 questions; 187 VERIFIED_BUT_MAPPING_REQUIRED, 13 incomplete/missing_diagram)"
+    },
+    {
+      "path": "backend/static/assets/diagrams/neet_2021/",
+      "type": "png_diagrams",
+      "file_count": 41,
+      "classification": "AVAILABLE_VERIFIED"
+    },
+    {
+      "path": "GSEB-Dataset/STD-11",
+      "type": "pdf_corpus",
+      "file_count": 31,
+      "classification": "AVAILABLE_VERIFIED",
+      "note": "Mixed corpus: core Science textbooks + practical journals + Commerce/Arts/Language PDFs"
+    },
+    {
+      "path": "GSEB-Dataset/STD-12",
+      "type": "pdf_corpus",
+      "file_count": 32,
+      "classification": "AVAILABLE_VERIFIED",
+      "note": "Mixed corpus: core Science textbooks + practical journals + Commerce/Arts/Language PDFs"
+    },
+    {
+      "path": "models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "type": "gguf_model",
+      "size_bytes": 491400032,
+      "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "classification": "AVAILABLE_VERIFIED"
+    },
+    {
+      "path": "data/ce3b_staging.db",
+      "type": "sqlite_staging_db",
+      "classification": "MISSING_TRANSFER_REQUIRED",
+      "expected_sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1"
+    }
+  ]
+}

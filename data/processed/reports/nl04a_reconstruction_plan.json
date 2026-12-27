@@ -1,0 +1,9 @@
+{
+  "generated_at": "2026-12-24T16:48:00+05:30",
+  "nl03r_readiness": "BLOCKED",
+  "blocking_prerequisites": [
+    "Restore GSEB-Dataset/STD-11 and GSEB-Dataset/STD-12 (13 core Science PDFs) + ce3a_13_textbooks_staging_manifest.json, OR transfer data/ce3b_staging.db from the original laptop"
+  ],
+  "working_pipeline_components": ["pymupdf", "pypdfium2", "rapidocr_onnxruntime", "rapid_latex_ocr", "sympy", "BM25Retriever"],
+  "estimated_ocr_rate_sec_per_page": 4.538
+}

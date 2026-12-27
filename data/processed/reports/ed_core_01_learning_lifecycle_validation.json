@@ -1,0 +1,20 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "demo_db": "data/recovery/validated/nl_finalize/edunavika_demo.db",
+  "empty_mastery": "MasteryLevel.UNASSESSED",
+  "duplicate_idempotency_preserved_single_id": true,
+  "persisted_events_t1": 2,
+  "topic_perf_t1": {
+    "total_attempts": 2,
+    "correct_attempts": 1,
+    "accuracy": 50.0
+  },
+  "updated_profile_t1": {
+    "mastery_level": "MasteryLevel.NOVICE",
+    "retention_risk": "RetentionRiskLevel.MODERATE",
+    "recent_accuracy": 50.0
+  },
+  "recommendations_count": 2,
+  "top_recommendation_reason": "Moderate retention risk; brief concept review recommended. Reinforce concepts to advance toward proficiency."
+}

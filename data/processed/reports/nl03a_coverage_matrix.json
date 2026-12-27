@@ -1,0 +1,14 @@
+{
+  "generated_at": "2026-12-24T16:15:00+05:30",
+  "active_topics_total": 624,
+  "examinations": {
+    "JEE_MAIN": {"eligible_questions": 0, "topics_covered": 0, "status": "NO_LOCAL_QUESTIONS"},
+    "JEE_ADVANCED": {"eligible_questions": 0, "topics_covered": 0, "status": "NO_LOCAL_QUESTIONS"},
+    "NEET_UG": {
+      "eligible_and_restorable_questions": 0,
+      "verified_but_mapping_and_rights_required": 187,
+      "topics_covered": 0,
+      "status": "MAPPING_AND_RIGHTS_PENDING"
+    }
+  }
+}

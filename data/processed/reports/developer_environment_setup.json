@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-12-24T13:38:00+05:30",
+  "setup_status": "PARTIALLY_READY",
+  "os": {
+    "name": "Microsoft Windows 11 Home Single Language",
+    "version": "10.0.26200",
+    "architecture": "64-bit"
+  },
+  "software_versions": {
+    "git": "2.56.0.windows.2",
+    "python": "3.11.9",
+    "node": "v24.19.0",
+    "npm": "11.17.0",
+    "postgresql": "17.12-4"
+  },
+  "repository": {
+    "root": "D:\\EduNavika",
+    "remote": "https://github.com/tkacha467/EduNavika.git",
+    "branch": "feat/longitudinal-assessment-engine",
+    "commit": "6d7915d"
+  },
+  "database": {
+    "runtime_db_path": "data/edunavika_runtime.db",
+    "runtime_db_migrated": true,
+    "runtime_db_tables": 53,
+    "runtime_db_integrity_check": "ok",
+    "runtime_db_seeded": true,
+    "alembic_head": "n0c1d2e3f4a5",
+    "historical_db_path": "edunavika.db",
+    "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "historical_db_modified": false,
+    "postgresql_installed": true,
+    "postgresql_service_running": true,
+    "postgresql_port_listening": 5432
+  },
+  "ai_and_retrieval": {
+    "faiss_status": "blocked_by_windows_application_control",
+    "faiss_lazy_import_implemented": true,
+    "bm25_status": "pass",
+    "llama_cpp_version": "0.3.36",
+    "local_gguf_inference": "pass",
+    "ollama_running": false
+  },
+  "tests": {
+    "frontend_typecheck": "pass",
+    "frontend_build": "pass",
+    "frontend_vitest": {
+      "passed": 82,
+      "failed": 0
+    },
+    "backend_pr03_scope": {
+      "passed": 8,
+      "failed": 0
+    },
+    "backend_auth_and_db_guards": {
+      "passed": 43,
+      "failed": 8,
+      "note": "All 8 are pre-existing baseline assertions"
+    },
+    "backend_curriculum_longitudinal_retrieval": {
+      "passed": 26,
+      "failed": 6,
+      "note": "All 6 are pre-existing Std 10 fixture assertions"
+    }
+  },
+  "lint": {
+    "ruff_modified_files_errors": 0,
+    "ruff_repo_baseline_errors": 377
+  },
+  "e2e": {
+    "browser_grade11_dashboard_hierarchy": "pass",
+    "browser_console_errors": 0,
+    "browser_hierarchy_grade10_404s": 0
+  }
+}

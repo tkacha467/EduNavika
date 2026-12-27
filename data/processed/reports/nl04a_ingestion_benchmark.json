@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-12-24T16:48:00+05:30",
+  "benchmark_dir": "data/recovery/validated/nl04a_benchmark",
+  "pages_attempted": 8,
+  "pages_succeeded": 8,
+  "pages_failed": 0,
+  "total_seconds": 36.306,
+  "avg_seconds_per_page": 4.538,
+  "pages": [
+    {"source": "NEET_UG_2021", "page": 1, "native_chars": 1917, "ocr_lines": 133, "ocr_chars": 1823, "sec": 5.451},
+    {"source": "NEET_UG_2021", "page": 5, "native_chars": 1785, "ocr_lines": 103, "ocr_chars": 1489, "sec": 4.487},
+    {"source": "NEET_UG_2021", "page": 10, "native_chars": 2147, "ocr_lines": 150, "ocr_chars": 2255, "sec": 4.856},
+    {"source": "NEET_UG_2021", "page": 15, "native_chars": 2531, "ocr_lines": 204, "ocr_chars": 2451, "sec": 5.825},
+    {"source": "JEE_ADV_2023_P1", "page": 1, "native_chars": 1748, "ocr_lines": 45, "ocr_chars": 1534, "sec": 4.425},
+    {"source": "JEE_ADV_2023_P1", "page": 4, "native_chars": 1508, "ocr_lines": 48, "ocr_chars": 1064, "sec": 3.741},
+    {"source": "JEE_ADV_2023_P1", "page": 8, "native_chars": 1781, "ocr_lines": 62, "ocr_chars": 1345, "sec": 3.749},
+    {"source": "JEE_ADV_2023_P1", "page": 12, "native_chars": 1190, "ocr_lines": 36, "ocr_chars": 1189, "sec": 3.763}
+  ]
+}

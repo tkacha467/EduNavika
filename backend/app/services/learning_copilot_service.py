@@ -251,6 +251,8 @@ def validate_grounded_output(generated_text: str, sources: List[Dict[str, Any]])
     text = (generated_text or "").strip()
     if len(text) < 12:
         return False, "EMPTY_OR_TOO_SHORT"
+    if "[chunk_id]" in text.lower():
+        return False, "PLACEHOLDER_CITATION_REJECTED"
     if text[-1] not in ".!?\"')":
         return False, "INCOMPLETE_EDUCATIONAL_ANSWER"
     for pat in _INJECTION_PATTERNS:
@@ -531,7 +533,12 @@ class LearningCopilotService:
             score = sum(1 for t in terms if t in hay)
             scored.append((score, c))
         scored.sort(key=lambda pair: pair[0], reverse=True)
-        top_chunks = [c for _, c in scored[:3]]
+        # Evidence sufficiency gate: when unscoped (no topic_id/chapter_id/mistake_context),
+        # require non-zero lexical overlap so out-of-scope queries abstain before LLM invocation.
+        if not topic_id and not chapter_id and not mistake_context:
+            top_chunks = [c for s, c in scored if s > 0][:3]
+        else:
+            top_chunks = [c for _, c in scored[:3]]
 
         # Related eligible published practice & verified PYQs (no answer keys!)
         target_topic_ids: List[str] = []

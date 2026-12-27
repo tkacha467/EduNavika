@@ -35,7 +35,7 @@ def base_profile():
 
 
 @pytest.fixture
-def practice_fixture(db_session):
+def practice_fixture(db_session, monkeypatch):
     from backend.app.models import User, UserRole, Standard, Subject, Chapter, Topic, StudentProfile
     user = User(
         name="Test Student Practice",
@@ -47,19 +47,19 @@ def practice_fixture(db_session):
     db_session.add(user)
     db_session.flush()
 
-    std = Standard(grade_number=10, name="Standard 10")
+    std = Standard(grade_number=11, name="Standard 11")
     db_session.add(std)
     db_session.flush()
 
-    subj = Subject(name="Science", code="SCI-10", standard_id=std.id)
+    subj = Subject(name="Physics", code="PHY11", standard_id=std.id)
     db_session.add(subj)
     db_session.flush()
 
-    chap = Chapter(title="Chemical Reactions and Equations", chapter_number=1, subject_id=subj.id)
+    chap = Chapter(title="Laws of Motion", chapter_number=5, subject_id=subj.id)
     db_session.add(chap)
     db_session.flush()
 
-    topic = Topic(title="Chemical Reactions and Equations", chapter_id=chap.id, topic_order=1)
+    topic = Topic(title="Newton's Second Law", chapter_id=chap.id, topic_order=1)
     db_session.add(topic)
     db_session.flush()
 
@@ -67,10 +67,10 @@ def practice_fixture(db_session):
     chunk = LearningContent(
         id="06f69c9e-137a-4d30-91af-93fd17e032b1",
         topic_id=topic.id,
-        title="Chemical Reactions and Equations Textbook Excerpt",
-        content_text="Recall the law of conservation of mass that you studied in Class IX; mass can neither be created nor destroyed in a chemical reaction. That is, the total mass of the elements present in the products of a chemical reaction has to be equal to the total mass of the elements present in the reactants.",
-        source_document="STD-10/Std-10_Science_English Medium.pdf",
-        source_page=16,
+        title="Laws of Motion Textbook Excerpt",
+        content_text="Newton's second law of motion states that the rate of change of momentum of a body is directly proportional to the applied force and takes place in the direction in which the force acts.",
+        source_document="STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+        source_page=94,
     )
     db_session.add(chunk)
     db_session.flush()
@@ -78,6 +78,78 @@ def practice_fixture(db_session):
     student = StudentProfile(user_id=user.id, standard_id=std.id)
     db_session.add(student)
     db_session.commit()
+
+    # Test-only active-scope Standard 11 Physics questions (never inserted into production bank)
+    test_only_qs = [
+        {
+            "id": "test-phy11-f01",
+            "topic_id": topic.id,
+            "topic_title": topic.title,
+            "subject": "Physics",
+            "chapter": chap.title,
+            "difficulty": "FOUNDATIONAL",
+            "question": "According to Newton's second law of motion, what is the rate of change of momentum proportional to?",
+            "options": [
+                "Applied force in the direction of the force",
+                "Total volume of the body",
+                "Specific heat capacity of the material",
+                "Electrical resistance of the conductor",
+            ],
+            "correct_answer": "Applied force in the direction of the force",
+            "explanation": "Newton's second law states that the rate of change of momentum is directly proportional to the applied force.",
+            "source_document": "STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+            "source_page": 16,
+            "source_chunk_id": chunk.id,
+            "source_text": chunk.content_text,
+            "skill_target": "Laws of Motion Force Momentum",
+        },
+        {
+            "id": "test-phy11-g01",
+            "topic_id": topic.id,
+            "topic_title": topic.title,
+            "subject": "Physics",
+            "chapter": chap.title,
+            "difficulty": "GUIDED",
+            "question": "In Newton's second law, in which direction does the rate of change of momentum take place?",
+            "options": [
+                "In the direction in which the applied force acts",
+                "Perpendicular to the velocity vector always",
+                "Opposite to the gravitational field only",
+                "Along the tangent to an equipotential surface",
+            ],
+            "correct_answer": "In the direction in which the applied force acts",
+            "explanation": "The change in momentum occurs in the direction in which the applied force acts.",
+            "source_document": "STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+            "source_page": 16,
+            "source_chunk_id": chunk.id,
+            "source_text": chunk.content_text,
+            "skill_target": "Laws of Motion Direction",
+        },
+        {
+            "id": "test-phy11-a01",
+            "topic_id": topic.id,
+            "topic_title": topic.title,
+            "subject": "Physics",
+            "chapter": chap.title,
+            "difficulty": "APPLICATION",
+            "question": "If a net applied force acts on a body, which quantity's rate of change is directly proportional to that force?",
+            "options": [
+                "Momentum of the body",
+                "Wavelength of emitted light",
+                "Refractive index of the medium",
+                "Half-life of radioactive decay",
+            ],
+            "correct_answer": "Momentum of the body",
+            "explanation": "Rate of change of momentum is directly proportional to the applied force.",
+            "source_document": "STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+            "source_page": 16,
+            "source_chunk_id": chunk.id,
+            "source_text": chunk.content_text,
+            "skill_target": "Laws of Motion Quantitative",
+        },
+    ]
+    import backend.app.services.adaptive_practice as ap_mod
+    monkeypatch.setattr(ap_mod, "get_canonical_questions_for_topic", lambda tid, topic_title=None: test_only_qs if tid == topic.id else [])
 
     return {
         "student": student,
@@ -356,13 +428,13 @@ def test_13_mock_local_llm_mcq_generation(db_session, practice_fixture):
             {
                 "message": {
                     "content": (
-                        "QUESTION: What law explains why chemical equations must be balanced?\n"
-                        "A) Law of conservation of mass\n"
-                        "B) Law of constant proportions\n"
-                        "C) Law of multiple proportions\n"
+                        "QUESTION: According to Newton's second law of motion, what is the rate of change of momentum proportional to?\n"
+                        "A) Applied force\n"
+                        "B) Total mass squared\n"
+                        "C) Specific heat capacity\n"
                         "D) Boyle's Law\n"
                         "CORRECT: A\n"
-                        "EXPLANATION: Mass can neither be created nor destroyed during chemical change."
+                        "EXPLANATION: Rate of change of momentum is directly proportional to the applied force."
                     )
                 }
             }
@@ -380,8 +452,8 @@ def test_13_mock_local_llm_mcq_generation(db_session, practice_fixture):
     assert res.generation_mode == "LOCAL_LLM"
     assert res.model_name == "Qwen2.5-0.5B-Instruct"
     assert len(res.questions) == 1
-    assert "chemical equations" in res.questions[0].question.lower()
-    assert "Law of conservation of mass" in res.questions[0].options
+    assert "newton's second law" in res.questions[0].question.lower()
+    assert "Applied force" in res.questions[0].options
     assert len(res.questions[0].options) == 4
 
 

@@ -1,0 +1,11 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "staging_db_path": "D:\\EduNavika\\data\\recovery\\validated\\nl03r\\ce3b_staging_reconstructed.db",
+  "candidate_learning_contents": 1498,
+  "human_reviewed": 0,
+  "rights_cleared": 0,
+  "publication_eligible": 0,
+  "status": "BLOCKED (0 human-reviewed, 0 rights-cleared)",
+  "live_runtime_db_mutated": false
+}

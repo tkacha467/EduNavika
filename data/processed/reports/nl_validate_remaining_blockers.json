@@ -1,0 +1,10 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "blockers": [
+    "Human academic review (0 reviewed) and rights clearance (0 cleared; NEET publish_permission=FORBIDDEN) block NL-03B live promotion.",
+    "FAISS _swigfaiss.pyd blocked by Windows Application Control (mitigated via NumpyVectorStore).",
+    "sentence-transformers deferred (~2+ GB torch dependency with AppControl risk); LocalHashEmbeddingModel + BM25 active.",
+    "Remaining 7 test_adaptive_practice.py failures require active-scope Standard 11-12 CANONICAL_CURRICULUM_BANK entries."
+  ]
+}

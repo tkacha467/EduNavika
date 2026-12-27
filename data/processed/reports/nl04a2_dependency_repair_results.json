@@ -1,0 +1,23 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "status": "REPAIRED_AND_VERIFIED",
+  "dry_run_returncode": 0,
+  "install_returncode": 0,
+  "pip_check_after": "No broken requirements found.",
+  "requirements_txt_updated": true,
+  "added_constraints": [
+    "tokenizers>=0.13.2,<1.0.0",
+    "chardet>=4.0.0,<6.0.0",
+    "requests"
+  ],
+  "smoke_verification": {
+    "tokenizer_has_decode": true,
+    "chardet_version": "5.2.0",
+    "chardet_file": "D:\\EduNavika\\.venv\\Lib\\site-packages\\chardet\\__init__.py",
+    "requests_version": "2.34.2",
+    "fitz_version": "1.27.2",
+    "rapidocr_init": true,
+    "latexocr_init": true
+  }
+}

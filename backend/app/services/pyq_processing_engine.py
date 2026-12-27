@@ -17,11 +17,14 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 import uuid
 
-import pymupdf
+from backend.app.core.optional_deps import require_pymupdf
 from sqlalchemy.orm import Session
+
+if TYPE_CHECKING:
+    import pymupdf
 
 from backend.app.domain.pyq_identity import is_rights_cleared
 from backend.app.ingestion.competitive_paper_parser import compute_file_sha256, extract_paper_metadata
@@ -196,6 +199,7 @@ def _segment_jee_pdf_questions(
                     ]
                     break
         if seg["has_drawings"] and assets_dir and asset_url_prefix:
+            pymupdf = require_pymupdf()
             bx0, by0, bx1, by1 = seg["bbox"]
             clip = pymupdf.Rect(
                 max(20.0, bx0 - 12.0),
@@ -387,6 +391,7 @@ class PYQProcessingEngine:
             s: _ensure_fallback_topic_id(self.db, s)
             for s in ("Mathematics", "Physics", "Chemistry")
         }
+        pymupdf = require_pymupdf()
         doc = pymupdf.open(str(pdf_path))
         extracted_count = 0
         updated_existing = 0
@@ -590,6 +595,7 @@ class PYQProcessingEngine:
         out_dir = assets_root / "neet_2021_m4"
         out_dir.mkdir(parents=True, exist_ok=True)
 
+        pymupdf = require_pymupdf()
         doc = pymupdf.open(str(pdf_path))
         recovered = 0
         missing_anchors: List[int] = []
@@ -636,6 +642,7 @@ class PYQProcessingEngine:
                 if y1 <= y0 + 20.0:
                     y1 = min(ph - 45.0, y0 + 220.0)
 
+                pymupdf = require_pymupdf()
                 clip = pymupdf.Rect(col_x0, y0, col_x1, y1)
                 fname = f"q{qnum}.png"
                 page.get_pixmap(clip=clip, dpi=150).save(str(out_dir / fname))

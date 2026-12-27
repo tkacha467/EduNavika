@@ -1,0 +1,141 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "initial_nl_finalize_baseline": {
+    "passed": 723,
+    "failed": 103,
+    "skipped": 20
+  },
+  "final_ed_core_01": {
+    "passed": 731,
+    "failed": 95,
+    "skipped": 20,
+    "collection_errors": 0
+  },
+  "resolved_in_ed_core_01": [
+    "backend/tests/conftest.py (migrated shared seed_data from retired Std 10 to active Std 11 Physics)",
+    "backend/tests/test_api_curriculum.py (updated Std 11 Physics assertions)",
+    "backend/tests/test_knowledge_profile.py (migrated test_setup from Std 10 to Std 11 Physics)",
+    "backend/tests/test_progress_tracking.py (migrated progress_fixture from Std 10 to Std 11 Physics)"
+  ],
+  "remaining_counts_by_category": {
+    "APPLICATION_OR_TEST_FIXTURE_MISMATCH": 18,
+    "NATIVE_DEPENDENCY_OR_RETRIEVAL_ASSET": 9,
+    "UNRESOLVED_INVESTIGATION_REQUIRED": 40,
+    "MISSING_EXTERNAL_OR_PROCESSED_EXAM_ASSETS": 17,
+    "MISSING_DERIVED_ARTIFACT_OR_THRESHOLD": 3,
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": 7,
+    "MISSING_STAGED_APPROVED_CONTENT_OR_AI_FIXTURE": 1
+  },
+  "remaining_failures_by_category": {
+    "APPLICATION_OR_TEST_FIXTURE_MISMATCH": [
+      "backend/tests/test_api_attempts.py::test_formative_practice_telemetry_flow",
+      "backend/tests/test_asset_linking_and_review.py::test_assessment_session_diagram_serialization",
+      "backend/tests/test_audit_repairs.py::test_letter_and_index_grading_produces_100_percent_score",
+      "backend/tests/test_audit_repairs.py::test_incorrect_letter_grades_false_cleanly",
+      "backend/tests/test_audit_repairs.py::test_content_diagnostic_endpoint_reports_real_status",
+      "backend/tests/test_audit_repairs.py::test_shuffled_options_order_does_not_corrupt_canonical_grading",
+      "backend/tests/test_audit_repairs.py::test_retrying_quiz_does_not_mutate_prior_events_or_reuse_stale_answers",
+      "backend/tests/test_closed_loop_personalization.py::test_explanation_depth_matches_knowledge_level",
+      "backend/tests/test_closed_loop_personalization.py::test_closed_loop_personalization",
+      "backend/tests/test_explanation.py::test_explanation_api_endpoint",
+      "backend/tests/test_offline_ps06_loop.py::test_ps06_complete_offline_closed_loop_personalization",
+      "backend/tests/test_phase_1_1_student_api_authorization.py::test_role_enforcement_and_public_regression",
+      "backend/tests/test_phase_1_1r_remaining_authorization.py::test_topic_study_authorization_and_idor",
+      "backend/tests/test_phase_1_1s_curriculum_authorization.py::test_content_authoring_authorization",
+      "backend/tests/test_phase_1_1s_curriculum_authorization.py::test_student_read_practice_and_boundary_regression",
+      "backend/tests/test_phase_e3_batch1_api.py::test_longitudinal_api_auth_ownership_and_curriculum_guards",
+      "backend/tests/test_production_ingestion_gate.py::test_1_valid_reviewed_text_only_question",
+      "backend/tests/test_real_http_auth_integration.py::test_real_http_auth_lifecycle_dashboard_and_concurrency"
+    ],
+    "NATIVE_DEPENDENCY_OR_RETRIEVAL_ASSET": [
+      "backend/tests/test_audit_repairs.py::test_mathematics_curriculum_practice_retrieval",
+      "backend/tests/test_phase_ce2_batch2_batch3_pilot.py::test_std11_physics_part1_complete_pilot_ingestion_idempotency_and_retrieval",
+      "backend/tests/test_phase_ce2r_recovery_and_safety.py::test_bounded_resumable_107_page_recovery_and_safe_retrieval",
+      "backend/tests/test_phase_e3_batch3_telemetry.py::test_interrupted_r4_expiry_records_partial_retrieval_and_rollback_safety",
+      "backend/tests/test_retrieval.py::test_chemical_reactions_query_returns_content",
+      "backend/tests/test_retrieval.py::test_empty_query_handled_safely",
+      "backend/tests/test_retrieval.py::test_results_contain_source_document_provenance",
+      "backend/tests/test_retrieval.py::test_retrieval_api_endpoint",
+      "backend/tests/test_sprint5_batch4_copilot.py::test_copilot_grounded_retrieval_abstention_and_injection_defense"
+    ],
+    "UNRESOLVED_INVESTIGATION_REQUIRED": [
+      "backend/tests/test_competitive_platform.py::test_09_assessment_session_strips_secret_keys",
+      "backend/tests/test_competitive_platform.py::test_10_assessment_submission_and_scoring",
+      "backend/tests/test_curriculum_assessment.py::test_every_question_has_curriculum_source_and_page",
+      "backend/tests/test_curriculum_assessment.py::test_safe_unassessed_state_for_topic_without_curriculum",
+      "backend/tests/test_curriculum_assessment.py::test_question_source_text_exists",
+      "backend/tests/test_curriculum_coverage_and_runtime.py::test_1_subject_level_topic_resolution",
+      "backend/tests/test_curriculum_coverage_and_runtime.py::test_4_practice_generation_for_mathematics_and_subtopics",
+      "backend/tests/test_curriculum_coverage_and_runtime.py::test_6_curriculum_diagnostic_endpoint_coverage",
+      "backend/tests/test_database_isolation.py::test_7_persistent_database_remains_completely_unmodified",
+      "backend/tests/test_database_isolation.py::test_10_canonical_options_fallback_regression",
+      "backend/tests/test_ei4r_safety_verification.py::test_ei4r_disposable_runtime_clone_migration_roundtrip",
+      "backend/tests/test_ei6s_durable_event_idempotency.py::test_ei6s_disposable_runtime_clone_migration_roundtrip",
+      "backend/tests/test_explanation.py::test_novice_student_receives_foundational_explanation",
+      "backend/tests/test_explanation.py::test_developing_student_receives_strengthening_explanation",
+      "backend/tests/test_explanation.py::test_proficient_student_receives_application_explanation",
+      "backend/tests/test_explanation.py::test_explanation_uses_retrieved_curriculum_content",
+      "backend/tests/test_explanation.py::test_source_document_and_page_returned",
+      "backend/tests/test_explanation.py::test_general_content_cannot_contaminate_explanation",
+      "backend/tests/test_explanation.py::test_student_no_history_receives_safe_onboarding_explanation",
+      "backend/tests/test_explanation.py::test_explanation_generation_is_deterministic",
+      "backend/tests/test_misconception_remediation.py::test_incorrect_answer_returns_structured_remediation_evidence",
+      "backend/tests/test_misconception_remediation.py::test_correct_answer_omits_remediation_evidence",
+      "backend/tests/test_misconception_remediation.py::test_mathematics_incorrect_answer_retrieves_math_textbook_passage",
+      "backend/tests/test_misconception_remediation.py::test_remediation_retry_flow_is_atomic_and_idempotent",
+      "backend/tests/test_models.py::test_curriculum_hierarchy_and_cascade",
+      "backend/tests/test_multilingual_learning.py::test_language_switch_preserves_knowledge_profile_invariants",
+      "backend/tests/test_multilingual_learning.py::test_practice_question_generation_hindi_and_gujarati",
+      "backend/tests/test_multilingual_learning.py::test_practice_submission_and_localized_feedback",
+      "backend/tests/test_multilingual_learning.py::test_personalized_explanation_multilingual",
+      "backend/tests/test_numpy_vector_and_hash_embeddings.py::test_numpy_vector_store_and_hash_embeddings_roundtrip",
+      "backend/tests/test_offline_ps06_loop.py::test_ps06_multilingual_learning_loop_invariance",
+      "backend/tests/test_persistent_competitive_assessment_sessions.py::test_session_and_answers_survive_in_memory_cache_loss",
+      "backend/tests/test_persistent_competitive_assessment_sessions.py::test_submission_is_persistent_and_idempotent_after_restart",
+      "backend/tests/test_persistent_competitive_assessment_sessions.py::test_expired_session_is_auto_submitted_from_persisted_deadline",
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_single_alembic_head_and_ancestry",
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_fresh_sqlite_upgrade_downgrade_reupgrade_and_schema",
+      "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_01_single_head_and_fresh_schema_matches_orm",
+      "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_05_migration_backed_full_application_workflows",
+      "backend/tests/test_prediction_leakage_and_dataset.py::test_tabular_records_export_and_curriculum_lookup",
+      "backend/tests/test_sprint10b1_database_portability.py::test_disposable_alembic_upgrade_downgrade_portability"
+    ],
+    "MISSING_EXTERNAL_OR_PROCESSED_EXAM_ASSETS": [
+      "backend/tests/test_ei7b1_pyq_governance_identity.py::test_ei7b1_disposable_runtime_clone_hygiene_preserves_unmatched_legacy",
+      "backend/tests/test_sprint1_batch4_pyq_manifest.py::test_pyq_manifest_2015_2026_and_idempotent_neet_2021_reconciliation",
+      "backend/tests/test_sprint2_batch2_batch3_pyq.py::test_granular_manifest_and_pyq_processing_engine",
+      "backend/tests/test_sprint5_batch2_multimodal_pyq.py::test_pyq_visual_asset_quarantine_and_role_authorization",
+      "backend/tests/test_sprint5_batch5_pilot_readiness.py::test_pilot_question_bank_inventory_and_representative_draft_preparation",
+      "backend/tests/test_sprint5_batch5_pilot_readiness.py::test_pilot_readiness_report_ml_gate_and_historical_checksum",
+      "backend/tests/test_sprint6a_coverage_and_activation.py::test_activate_approved_content_idempotent_and_rejects_historical_db",
+      "backend/tests/test_sprint6a_coverage_and_activation.py::test_catalog_readiness_and_academic_review_topic_filter_and_priority",
+      "backend/tests/test_sprint6b_content_factory.py::test_activate_approved_content_enforces_fingerprint_rights_and_quarantine",
+      "backend/tests/test_sprint6b_content_factory.py::test_substantive_66_item_bank_and_historical_checksum",
+      "backend/tests/test_sprint6e_local_ai_copilot.py::test_gguf_artifact_verification_rejects_placeholder_and_corrupt_files",
+      "backend/tests/test_sprint7e_interventions.py::test_sprint7e_interventions_governance_and_evidence",
+      "backend/tests/test_sprint7f_integration.py::test_sprint7f_full_workflow_integrity_and_privacy",
+      "backend/tests/test_sprint8b_qbank_quality.py::test_blueprints_and_academic_review_version_bound_workflow",
+      "backend/tests/test_sprint9d_competitive_intelligence.py::test_sprint9d_jee_main_ingestion_versioned_keys_and_inventory_audit",
+      "backend/tests/test_sprint9e_personalized_learning.py::test_sprint9e_unified_navigator_study_planner_reschedule_and_isolation",
+      "backend/tests/test_sprint9f_integrated_validation.py::test_sprint9f_competitive_identity_and_immutable_scoring_snapshot"
+    ],
+    "MISSING_DERIVED_ARTIFACT_OR_THRESHOLD": [
+      "backend/tests/test_ocr_and_structure_auditors.py::test_structure_auditor_representative_books",
+      "backend/tests/test_phase_ce3a_batch3_staging.py::test_13_textbook_staging_manifest_and_ip_inventory",
+      "backend/tests/test_phase_ce3b_batch3_resume.py::test_interrupted_recovery_resume_and_multipart_subject_sharing"
+    ],
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": [
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_disposable_clone_from_b2c3d4e5f6a7_preserves_data",
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_branch_head_convergence_to_final_head[e5f6a7b8c9d0]",
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_branch_head_convergence_to_final_head[ccbefc4090d1]",
+      "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_02_historical_clone_preserves_learning_quests_and_roles",
+      "backend/tests/test_security_and_curriculum_access.py::test_9_class_10_student_cannot_start_competitive_exam",
+      "backend/tests/test_security_and_curriculum_access.py::test_10_class_10_student_cannot_query_standard_11_curriculum",
+      "backend/tests/test_sprint2_batch5_concept_intel.py::test_pyq_concept_mapping_excludes_std10_and_normalizes_stats"
+    ],
+    "MISSING_STAGED_APPROVED_CONTENT_OR_AI_FIXTURE": [
+      "backend/tests/test_sprint6c_learning_navigator.py::test_navigator_grade_boundary_and_historical_checksum"
+    ]
+  }
+}

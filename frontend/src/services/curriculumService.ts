@@ -174,7 +174,7 @@ export class CurriculumService {
     }
   }
 
-  public async getHierarchy(grade: number = 10, examCode?: string | null): Promise<CurriculumHierarchyResponse | null> {
+  public async getHierarchy(grade: number = 11, examCode?: string | null): Promise<CurriculumHierarchyResponse | null> {
     try {
       const code = examCode !== undefined ? examCode : getSelectedExamCode();
       const examParam = code ? `&exam_code=${encodeURIComponent(code)}` : '';

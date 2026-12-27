@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "relocation": {
+    "source": "D:\\EduNavika\\old_laptop",
+    "destination": "D:\\EduNavika\\data\\recovery\\incoming\\old_laptop",
+    "files_moved": 135,
+    "total_bytes": 557149726,
+    "sha256_verified": true,
+    "overwrites": 0,
+    "reversible_command": "Move-Item D:\\EduNavika\\data\\recovery\\incoming\\old_laptop D:\\EduNavika\\old_laptop"
+  }
+}

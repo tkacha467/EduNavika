@@ -13,7 +13,7 @@ import logging
 from typing import List, Dict, Any, Optional, Tuple
 from datetime import date, datetime, timezone
 
-import pymupdf  # PyMuPDF
+from backend.app.core.optional_deps import require_pymupdf
 from sqlalchemy.orm import Session
 
 from backend.app.services.question_ingestion_service import (
@@ -402,6 +402,7 @@ def parse_pdf_text_questions(
         raise FileNotFoundError(f"PDF file not found: {pdf_path}")
 
     paper_meta = extract_paper_metadata(pdf_path)
+    pymupdf = require_pymupdf()
     doc = pymupdf.open(pdf_path)
     questions = []
     pages_to_read = min(len(doc), max_pages) if max_pages else len(doc)
@@ -529,6 +530,7 @@ def dry_run_audit_paper(pdf_path: str) -> Dict[str, Any]:
     Produces counts of candidates, structured questions, option types, and warnings.
     """
     meta = extract_paper_metadata(pdf_path)
+    pymupdf = require_pymupdf()
     doc = pymupdf.open(pdf_path)
     total_pages = len(doc)
     pages_with_text = sum(1 for p in doc if len(p.get_text().strip()) > 30)

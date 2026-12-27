@@ -1,0 +1,19 @@
+{
+  "phase": "NL-FINALIZE",
+  "generated_at": "2026-12-25T13:33:54.593567+00:00",
+  "target_db": "data/recovery/validated/nl_validate/ce3b_staging_work.db",
+  "attempted": 194,
+  "recovered_to_unverified": 186,
+  "still_failed": 8,
+  "newly_quarantined": 0,
+  "duration_sec": 894.96,
+  "failure_reasons": {
+    "rapidocr_empty_text": 8
+  },
+  "after_counts": {
+    "FAILED": 8,
+    "RECOVERED_UNVERIFIED": 1564,
+    "QUARANTINED": 1604,
+    "AUTOMATICALLY_VALIDATED": 110
+  }
+}

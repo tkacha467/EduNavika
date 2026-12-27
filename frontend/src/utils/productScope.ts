@@ -19,3 +19,8 @@ export function requiresProfileCorrection(user: { grade_number?: number | null; 
   if (user.requires_profile_correction === true) return true;
   return !isSupportedGrade(user.grade_number);
 }
+
+export function resolveActiveGrade(user?: { grade_number?: number | null } | null): SupportedGrade {
+  if (user?.grade_number === 12) return 12;
+  return 11;
+}

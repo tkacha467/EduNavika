@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "recovered_raw_assets": {
+    "jee_advanced_pdfs": {"count": 52, "years": "2007-2025", "path": "GSEB-Dataset/Dataset/Dataset/jee/"},
+    "neet_ug_pdfs": {"count": 12, "years": "2013-2024 (incl. neet-023.pdf for 2023)", "path": "GSEB-Dataset/Dataset/Dataset/Neet/"}
+  },
+  "recovered_legacy_db": {
+    "path": "data/recovery/incoming/old_laptop/edunavika.db",
+    "standard": 10,
+    "status": "RETIRED_SCOPE_QUARANTINED"
+  },
+  "still_missing": {
+    "ce3b_staging_db": true,
+    "jee_main_pdfs": true,
+    "parsed_verified_std11_12_mcqs": true
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "targeted_post_validate_suite": "29 passed, 2 skipped (academic_review, reviewer_portal, rag_sufficiency, concept_dedup, numpy_vector, scanner, pr03*)",
+  "frontend": "82/82 Vitest passed, tsc 0 errors, vite build passed"
+}

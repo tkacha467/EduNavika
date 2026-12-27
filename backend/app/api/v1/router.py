@@ -21,7 +21,9 @@ from backend.app.api.v1.endpoints import (
     institutional,
     teacher,
     students,
+    research_adaptive,
 )
+from backend.app.core.config import settings
 
 api_router = APIRouter()
 
@@ -88,3 +90,7 @@ api_router.include_router(students.router)
 
 # Users & Profiles
 api_router.include_router(users.router, tags=["Users & Profiles"])
+
+# Gated Research-Only Adaptive Intelligence (disabled by default)
+if settings.ENABLE_RESEARCH_ADAPTIVE_API:
+    api_router.include_router(research_adaptive.router)

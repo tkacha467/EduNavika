@@ -1,0 +1,19 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "archive": {
+    "path": "data/recovery/incoming/old_laptop/Dataset.zip",
+    "size_bytes": 261150006,
+    "sha256": "64d5eda966802068ae6be93b94adc778ab182e2c43f4d38b1be44b687f1a7809",
+    "testzip_bad_member": null,
+    "equivalent_to_extracted_dir": true
+  },
+  "comparison_against_gseb_dataset": {
+    "clean_files_in_recovered_dataset": 64,
+    "identical_duplicates": 0,
+    "new_assets": 64,
+    "jee_advanced_pdfs": 52,
+    "neet_ug_pdfs": 12,
+    "jee_main_pdfs": 0,
+    "sqlite_dbs_inside_dataset": 0
+  }
+}

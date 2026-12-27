@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-12-24T16:12:00+05:30",
+  "verdicts": {
+    "PREFLIGHT_READINESS": "PASS",
+    "CURRICULUM_PROVENANCE": "PASS",
+    "BACKUP_VALIDATION": "PASS",
+    "ROLLBACK_READINESS": "PASS",
+    "DISPOSABLE_RESTORATION": "PASS",
+    "LIVE_CURRICULUM_RESTORATION": "PASS",
+    "DATABASE_INTEGRITY": "PASS",
+    "HISTORICAL_DATABASE_PROTECTION": "PASS",
+    "CURRICULUM_FUNCTIONALITY": "PASS",
+    "ADAPTIVE_PRACTICE_FUNCTIONALITY": "PARTIAL",
+    "QUESTION_BANK_READINESS": "PARTIAL",
+    "FRONTEND_REGRESSION_STATUS": "PASS",
+    "BACKEND_REGRESSION_STATUS": "PARTIAL",
+    "ORIGINAL_MACHINE_PARITY": "PARTIAL",
+    "NL03_ACCEPTANCE_STATUS": "PASS"
+  },
+  "integrity": {
+    "pragma_integrity_check": "ok",
+    "pragma_foreign_key_check": [],
+    "alembic_revision": "n0c1d2e3f4a5",
+    "table_count": 53,
+    "orphaned_chapters": 0,
+    "orphaned_topics": 0,
+    "quarantined_in_db": 0
+  },
+  "tests": {
+    "frontend_typecheck": "PASS (0 errors)",
+    "frontend_vitest": "82 passed, 0 failed",
+    "frontend_build": "PASS (50 modules, 658ms)",
+    "backend_pr03_suite": "8 passed, 0 failed",
+    "browser_console_errors": 0,
+    "browser_http_404s": 0
+  }
+}

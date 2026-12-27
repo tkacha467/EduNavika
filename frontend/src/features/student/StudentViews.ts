@@ -44,6 +44,7 @@ import {
   CurriculumHierarchyResponse,
 } from '../../services/curriculumService';
 import { STUDENT, getCurrentUser } from '../../services/authService';
+import { resolveActiveGrade } from '../../utils/productScope';
 import { adaptiveService } from '../../services/adaptiveService';
 import { explanationService } from '../../services/explanationService';
 import { teacherService } from '../../services/teacherService';
@@ -2521,7 +2522,7 @@ export async function loadCurriculumHierarchy(force: boolean = false): Promise<v
   if (hierarchyState.data && !force) return;
   hierarchyState.loading = true;
   try {
-    const data = await curriculumService.getHierarchy(10);
+    const data = await curriculumService.getHierarchy(resolveActiveGrade(getCurrentUser()));
     if (data) {
       hierarchyState.data = data;
       if (!hierarchyState.selectedSubjectId && data.subjects.length > 0) {

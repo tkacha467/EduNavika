@@ -1,0 +1,18 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "baseline_full_suite": "701 passed, 112 failed, 26 skipped",
+  "classification_counts": {
+    "APPLICATION_OR_FIXTURE_DEFECT": 13,
+    "OTHER_INVESTIGATION_REQUIRED": 60,
+    "FAISS_OR_RETRIEVAL_OR_MISSING_STAGING": 14,
+    "MISSING_PROCESSED_QUESTION_OR_EXAM_ASSETS": 15,
+    "MISSING_CE3B_STAGING_OR_TEXTBOOK_MANIFEST": 3,
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": 7
+  },
+  "new_tests_added_and_passing": [
+    "backend/tests/test_rag_sufficiency_and_citations.py (3 passed)",
+    "backend/tests/test_curriculum_concept_dedup.py (1 passed)",
+    "backend/tests/test_numpy_vector_and_hash_embeddings.py (2 passed)"
+  ]
+}

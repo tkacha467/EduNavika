@@ -1,0 +1,16 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "pip_check": "No broken requirements found.",
+  "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+  "runtime_db": {
+    "sha256": "ee75e6aa414411403ee0f8f199a2860d97c2df369acbab29bb33097fe083a12b",
+    "integrity_check": "ok",
+    "foreign_key_check": [],
+    "alembic_version": "n0c1d2e3f4a5",
+    "chapters": 106,
+    "topics": 624,
+    "questions": 0,
+    "learning_contents": 0
+  }
+}

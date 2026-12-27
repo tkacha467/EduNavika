@@ -1,0 +1,20 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "satisfied_by_old_laptop_transfer": [
+    "GSEB-Dataset/Dataset/Dataset/Neet/*.pdf (12 files)",
+    "GSEB-Dataset/Dataset/Dataset/jee/*.pdf (52 files)"
+  ],
+  "still_required_from_original_laptop": [
+    {
+      "path": "D:\\EduNavika\\data\\ce3b_staging.db",
+      "priority": "P0",
+      "expected_sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1",
+      "reason": "13 textbook volumes, 2,803 pages, 598 regions, 1,715 staged Std 11-12 passages"
+    },
+    {
+      "path": "D:\\EduNavika\\data\\processed\\documents\\*",
+      "priority": "P1",
+      "reason": "Processed textbook OCR/document artifacts"
+    }
+  ]
+}

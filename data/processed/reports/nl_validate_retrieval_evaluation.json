@@ -1,0 +1,44 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "note": "Preliminary 24-query active-scope evaluation (16 in-scope, 8 abstain).",
+  "total_queries": 24,
+  "methods": {
+    "bm25": {
+      "in_scope_queries": 16,
+      "abstain_queries": 8,
+      "precision_at_3": 0.3333,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_3": 1.0,
+      "abstention_precision": 0.875,
+      "abstention_recall": 1.0,
+      "scope_leaks": 0,
+      "avg_latency_ms": 0.047
+    },
+    "hash_dense": {
+      "in_scope_queries": 16,
+      "abstain_queries": 8,
+      "precision_at_3": 0.3333,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_3": 1.0,
+      "abstention_precision": 1.0,
+      "abstention_recall": 0.8889,
+      "scope_leaks": 0,
+      "avg_latency_ms": 0.059
+    },
+    "hybrid_rrf": {
+      "in_scope_queries": 16,
+      "abstain_queries": 8,
+      "precision_at_3": 0.3333,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_3": 1.0,
+      "abstention_precision": 0.875,
+      "abstention_recall": 1.0,
+      "scope_leaks": 0,
+      "avg_latency_ms": 0.106
+    }
+  }
+}

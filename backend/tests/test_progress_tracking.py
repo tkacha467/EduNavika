@@ -32,22 +32,22 @@ def progress_fixture(client, db_session, auth_headers_for):
     db_session.add(user)
     db_session.flush()
 
-    std = Standard(grade_number=10, name="Standard 10")
+    std = Standard(grade_number=11, name="Standard 11")
     db_session.add(std)
     db_session.flush()
 
-    subj = Subject(name="Science & Technology", code="SCI-10", standard_id=std.id)
+    subj = Subject(name="Physics", code="PHY11", standard_id=std.id)
     db_session.add(subj)
     db_session.flush()
 
-    chap1 = Chapter(title="Chemical Reactions and Equations", chapter_number=1, subject_id=subj.id)
-    chap2 = Chapter(title="Acids, Bases and Salts", chapter_number=2, subject_id=subj.id)
+    chap1 = Chapter(title="Physical World", chapter_number=1, subject_id=subj.id)
+    chap2 = Chapter(title="Units and Measurements", chapter_number=2, subject_id=subj.id)
     db_session.add_all([chap1, chap2])
     db_session.flush()
 
-    t1 = Topic(title="Chemical Reactions and Equations", chapter_id=chap1.id, topic_order=1)
-    t2 = Topic(title="Types of Chemical Reactions", chapter_id=chap1.id, topic_order=2)
-    t3 = Topic(title="Acids, Bases and Salts", chapter_id=chap2.id, topic_order=1)
+    t1 = Topic(title="Scope of Physics", chapter_id=chap1.id, topic_order=1)
+    t2 = Topic(title="Fundamental Forces", chapter_id=chap1.id, topic_order=2)
+    t3 = Topic(title="SI Units", chapter_id=chap2.id, topic_order=1)
     db_session.add_all([t1, t2, t3])
     db_session.flush()
 
@@ -400,7 +400,7 @@ def test_13_dynamic_curriculum_scope_resolution(client, progress_fixture):
     assert data["overall"]["total_topics_available"] == 3
     assert data["overall"]["mastery_distribution"]["unassessed"] == 3
     assert data["strengths_weaknesses"]["unassessed_count"] == 3
-    assert data["overall"]["subject_name"] == "Science & Technology"
+    assert data["overall"]["subject_name"] == "Physics"
     assert len(data["topics"]) == 3
 
 
@@ -430,7 +430,7 @@ def test_14_synthetic_test_subjects_are_filtered(client, db_session, progress_fi
     assert res.status_code == 200
     data = res.json()
     assert data["overall"]["total_topics_available"] == 3
-    assert data["overall"]["subject_name"] == "Science & Technology"
+    assert data["overall"]["subject_name"] == "Physics"
     topic_ids = [t["topic_id"] for t in data["topics"]]
     assert top_synth1.id not in topic_ids
     assert top_synth2.id not in topic_ids

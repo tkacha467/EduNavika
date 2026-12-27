@@ -1,0 +1,96 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "controlled_baseline": "701 passed, 112 failed, 26 skipped (560.08s)",
+  "classification_counts": {
+    "APPLICATION_OR_FIXTURE_DEFECT": 13,
+    "OTHER_INVESTIGATION_REQUIRED": 60,
+    "FAISS_OR_RETRIEVAL_OR_MISSING_STAGING": 14,
+    "MISSING_PROCESSED_QUESTION_OR_EXAM_ASSETS": 15,
+    "MISSING_CE3B_STAGING_OR_TEXTBOOK_MANIFEST": 3,
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": 7
+  },
+  "samples_by_category": {
+    "APPLICATION_OR_FIXTURE_DEFECT": [
+      "backend/tests/test_adaptive_practice.py::test_7_question_is_curriculum_grounded_with_source_page",
+      "backend/tests/test_adaptive_practice.py::test_8_mcq_has_exactly_four_distinct_options",
+      "backend/tests/test_adaptive_practice.py::test_9_correct_answer_matches_an_option",
+      "backend/tests/test_adaptive_practice.py::test_10_incorrect_answer_produces_personalized_feedback",
+      "backend/tests/test_adaptive_practice.py::test_11_correct_answer_produces_personalized_feedback",
+      "backend/tests/test_adaptive_practice.py::test_12_submission_creates_learning_event",
+      "backend/tests/test_adaptive_practice.py::test_submission_rejects_a_question_from_another_curriculum_topic",
+      "backend/tests/test_adaptive_practice.py::test_13_mock_local_llm_mcq_generation",
+      "backend/tests/test_adaptive_practice.py::test_14_missing_local_model_falls_back_safely",
+      "backend/tests/test_adaptive_practice.py::test_17_recommend_next_practice_endpoint_logic"
+    ],
+    "OTHER_INVESTIGATION_REQUIRED": [
+      "backend/tests/test_api_attempts.py::test_formative_practice_telemetry_flow",
+      "backend/tests/test_api_curriculum.py::test_curriculum_endpoints",
+      "backend/tests/test_api_research.py::test_research_endpoints_and_evidence_contracts",
+      "backend/tests/test_audit_repairs.py::test_letter_and_index_grading_produces_100_percent_score",
+      "backend/tests/test_audit_repairs.py::test_incorrect_letter_grades_false_cleanly",
+      "backend/tests/test_audit_repairs.py::test_content_diagnostic_endpoint_reports_real_status",
+      "backend/tests/test_audit_repairs.py::test_shuffled_options_order_does_not_corrupt_canonical_grading",
+      "backend/tests/test_audit_repairs.py::test_retrying_quiz_does_not_mutate_prior_events_or_reuse_stale_answers",
+      "backend/tests/test_closed_loop_personalization.py::test_explanation_depth_matches_knowledge_level",
+      "backend/tests/test_closed_loop_personalization.py::test_closed_loop_personalization"
+    ],
+    "FAISS_OR_RETRIEVAL_OR_MISSING_STAGING": [
+      "backend/tests/test_audit_repairs.py::test_mathematics_curriculum_practice_retrieval",
+      "backend/tests/test_phase_ce3b_batch2_structure_and_safety.py::test_hybrid_faiss_and_bm25_enforce_eligibility_and_block_malformed_metadata",
+      "backend/tests/test_phase_e3_batch3_telemetry.py::test_interrupted_r4_expiry_records_partial_retrieval_and_rollback_safety",
+      "backend/tests/test_retrieval.py::test_chemical_reactions_query_returns_content",
+      "backend/tests/test_retrieval.py::test_empty_query_handled_safely",
+      "backend/tests/test_retrieval.py::test_results_contain_source_document_provenance",
+      "backend/tests/test_retrieval.py::test_retrieval_api_endpoint",
+      "backend/tests/test_retrieval_vector_store.py::test_faiss_store_add_and_search",
+      "backend/tests/test_sprint5_batch4_copilot.py::test_copilot_grounded_retrieval_abstention_and_injection_defense",
+      "backend/tests/test_sprint5_batch4_copilot.py::test_copilot_blocks_active_exam_and_cross_student_sessions"
+    ],
+    "MISSING_PROCESSED_QUESTION_OR_EXAM_ASSETS": [
+      "backend/tests/test_ei7b1_pyq_governance_identity.py::test_ei7b1_disposable_runtime_clone_hygiene_preserves_unmatched_legacy",
+      "backend/tests/test_sprint1_batch4_pyq_manifest.py::test_pyq_manifest_2015_2026_and_idempotent_neet_2021_reconciliation",
+      "backend/tests/test_sprint2_batch2_batch3_pyq.py::test_granular_manifest_and_pyq_processing_engine",
+      "backend/tests/test_sprint5_batch2_multimodal_pyq.py::test_pyq_visual_asset_quarantine_and_role_authorization",
+      "backend/tests/test_sprint5_batch5_pilot_readiness.py::test_pilot_question_bank_inventory_and_representative_draft_preparation",
+      "backend/tests/test_sprint5_batch5_pilot_readiness.py::test_pilot_readiness_report_ml_gate_and_historical_checksum",
+      "backend/tests/test_sprint6a_coverage_and_activation.py::test_activate_approved_content_idempotent_and_rejects_historical_db",
+      "backend/tests/test_sprint6a_coverage_and_activation.py::test_catalog_readiness_and_academic_review_topic_filter_and_priority",
+      "backend/tests/test_sprint6b_content_factory.py::test_activate_approved_content_enforces_fingerprint_rights_and_quarantine",
+      "backend/tests/test_sprint6b_content_factory.py::test_substantive_66_item_bank_and_historical_checksum"
+    ],
+    "MISSING_CE3B_STAGING_OR_TEXTBOOK_MANIFEST": [
+      "backend/tests/test_ocr_and_structure_auditors.py::test_structure_auditor_representative_books",
+      "backend/tests/test_ocr_and_structure_auditors.py::test_ocr_auditor_scan",
+      "backend/tests/test_phase_ce3a_batch3_staging.py::test_13_textbook_staging_manifest_and_ip_inventory"
+    ],
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": [
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_disposable_clone_from_b2c3d4e5f6a7_preserves_data",
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_branch_head_convergence_to_final_head[e5f6a7b8c9d0]",
+      "backend/tests/test_phase_1_2_migration_integrity.py::test_branch_head_convergence_to_final_head[ccbefc4090d1]",
+      "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_02_historical_clone_preserves_learning_quests_and_roles",
+      "backend/tests/test_security_and_curriculum_access.py::test_9_class_10_student_cannot_start_competitive_exam",
+      "backend/tests/test_security_and_curriculum_access.py::test_10_class_10_student_cannot_query_standard_11_curriculum",
+      "backend/tests/test_sprint2_batch5_concept_intel.py::test_pyq_concept_mapping_excludes_std10_and_normalizes_stats"
+    ]
+  },
+  "fixes_applied_in_nl_stabilize": [
+    {
+      "file": "backend/app/ingestion/textbook_pilot_service.py",
+      "root_cause": "Duplicate (topic_id, title) CurriculumConcept insertion in non-autoflush session caused sqlite3.IntegrityError on STD11_CHE_P2.",
+      "fix": "Added seen_concept_keys deduplication before db.add(CurriculumConcept).",
+      "verified_by": "Full 13-book CE3B corpus staging completed without IntegrityError."
+    },
+    {
+      "file": "backend/tests/test_adaptive_practice.py",
+      "root_cause": "practice_fixture created retired Standard 10 curriculum records; _resolve_topic rejected Standard 10.",
+      "fix": "Migrated fixture to Standard 11 Physics (Laws of Motion); reduced failures from 13 to 7 (remaining 7 require CANONICAL_CURRICULUM_BANK Standard 11 entries)."
+    },
+    {
+      "file": "backend/app/retrieval/vector_store/numpy_store.py",
+      "root_cause": "FAISS _swigfaiss.pyd blocked by Windows Application Control.",
+      "fix": "Hardened NumpyVectorStore (NaN/Inf, zero-vector, shape, corrupt-index checks) + get_vector_store(backend='auto') fallback.",
+      "verified_by": "backend/tests/test_numpy_vector_and_hash_embeddings.py (2 passed)."
+    }
+  ]
+}

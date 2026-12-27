@@ -1,0 +1,208 @@
+{
+  "phase": "NL-RECOVERY",
+  "generated_at": "2026-12-24T11:48:13.849615+00:00",
+  "frontend": {
+    "typecheck": "PASSED (tsc --noEmit)",
+    "vitest": "PASSED (14 files, 82 tests)",
+    "production_build": "PASSED (vite build)"
+  },
+  "representative_textbook_benchmark": {
+    "pages_benchmarked": 16,
+    "pages_with_native_text": 14,
+    "pages_with_ocr_lines": 16,
+    "bm25_probe_hits": 2,
+    "bm25_top_hit": "g12_Physics_p15",
+    "results": [
+      {
+        "grade": 11,
+        "subject": "Physics",
+        "source_document": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+        "source_page": 15,
+        "native_text_chars": 1417,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 114,
+        "elapsed_sec": 4.835,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Physics",
+        "source_document": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+        "source_page": 25,
+        "native_text_chars": 4038,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 102,
+        "elapsed_sec": 9.141,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Chemistry",
+        "source_document": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Chemistry Part-1_English Medium.pdf",
+        "source_page": 15,
+        "native_text_chars": 4249,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 101,
+        "elapsed_sec": 9.087,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Chemistry",
+        "source_document": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Chemistry Part-1_English Medium.pdf",
+        "source_page": 25,
+        "native_text_chars": 3431,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 92,
+        "elapsed_sec": 7.109,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Mathematics",
+        "source_document": "GSEB-Dataset/STD-11th/Std-11_Maths_EnglishMedium.pdf",
+        "source_page": 20,
+        "native_text_chars": 0,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 47,
+        "elapsed_sec": 5.797,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Mathematics",
+        "source_document": "GSEB-Dataset/STD-11th/Std-11_Maths_EnglishMedium.pdf",
+        "source_page": 30,
+        "native_text_chars": 0,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 59,
+        "elapsed_sec": 4.603,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Biology",
+        "source_document": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Bilology_EnglishMedium.pdf",
+        "source_page": 15,
+        "native_text_chars": 975,
+        "embedded_image_count": 2,
+        "ocr_lines_detected": 18,
+        "elapsed_sec": 3.774,
+        "provenance_ok": true
+      },
+      {
+        "grade": 11,
+        "subject": "Biology",
+        "source_document": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Bilology_EnglishMedium.pdf",
+        "source_page": 25,
+        "native_text_chars": 2089,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 40,
+        "elapsed_sec": 6.231,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Physics",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Physics Part-1_English Medium.pdf",
+        "source_page": 15,
+        "native_text_chars": 1115,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 91,
+        "elapsed_sec": 4.325,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Physics",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Physics Part-1_English Medium.pdf",
+        "source_page": 25,
+        "native_text_chars": 1958,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 62,
+        "elapsed_sec": 4.624,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Chemistry",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Chemistry Part-1_EnglishMedium.pdf",
+        "source_page": 15,
+        "native_text_chars": 806,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 53,
+        "elapsed_sec": 3.418,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Chemistry",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Chemistry Part-1_EnglishMedium.pdf",
+        "source_page": 25,
+        "native_text_chars": 2164,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 68,
+        "elapsed_sec": 6.405,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Mathematics",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Maths-Part1_EnglishMedium.pdf",
+        "source_page": 15,
+        "native_text_chars": 2213,
+        "embedded_image_count": 1,
+        "ocr_lines_detected": 41,
+        "elapsed_sec": 5.863,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Mathematics",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Maths-Part1_EnglishMedium.pdf",
+        "source_page": 25,
+        "native_text_chars": 1875,
+        "embedded_image_count": 0,
+        "ocr_lines_detected": 46,
+        "elapsed_sec": 4.366,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Biology",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Biology_EnglishMedium.pdf",
+        "source_page": 15,
+        "native_text_chars": 1368,
+        "embedded_image_count": 3,
+        "ocr_lines_detected": 39,
+        "elapsed_sec": 4.266,
+        "provenance_ok": true
+      },
+      {
+        "grade": 12,
+        "subject": "Biology",
+        "source_document": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Biology_EnglishMedium.pdf",
+        "source_page": 25,
+        "native_text_chars": 2524,
+        "embedded_image_count": 2,
+        "ocr_lines_detected": 46,
+        "elapsed_sec": 6.375,
+        "provenance_ok": true
+      }
+    ]
+  },
+  "database_protection": {
+    "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "historical_db_unchanged": true,
+    "runtime_db": {
+      "sha256": "ee75e6aa414411403ee0f8f199a2860d97c2df369acbab29bb33097fe083a12b",
+      "integrity_check": "ok",
+      "foreign_key_check": [],
+      "alembic_version": "n0c1d2e3f4a5",
+      "chapters": 106,
+      "topics": 624,
+      "questions": 0,
+      "learning_contents": 0
+    }
+  }
+}

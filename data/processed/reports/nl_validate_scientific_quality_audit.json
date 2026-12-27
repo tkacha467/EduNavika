@@ -1,0 +1,15 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "staging_checkpoint_db": "D:\\EduNavika\\data\\recovery\\validated\\nl03r\\ce3b_staging_reconstructed.db",
+  "disposable_work_db": "D:\\EduNavika\\data\\recovery\\validated\\nl_validate\\ce3b_staging_work.db",
+  "region_statuses_post_selective_recovery": {
+    "FAILED": 194,
+    "RECOVERED_UNVERIFIED": 1378,
+    "QUARANTINED": 1604,
+    "AUTOMATICALLY_VALIDATED": 110
+  },
+  "human_reviewed": 0,
+  "rights_cleared": 0,
+  "publication_eligible": 0
+}

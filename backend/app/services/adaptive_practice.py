@@ -396,11 +396,11 @@ class AdaptivePracticeService:
         msg = None
         if len(student_facing_qs) == 0:
             if target_lang == "hi":
-                msg = "यह विषय वर्तमान में डिवाइस पर उपलब्ध कक्षा 10 के ऑफ़लाइन पाठ्यक्रम में शामिल नहीं है। कृपया समर्थित पाठ्यक्रम विषयों में से कोई विषय चुनें।"
+                msg = "चयनित विषय के लिए सत्यापित अभ्यास प्रश्न वर्तमान में इस डिवाइस पर उपलब्ध नहीं हैं। कृपया कोई अन्य समर्थित पाठ्यक्रम विषय चुनें।"
             elif target_lang == "gu":
-                msg = "આ વિષય હાલમાં ડિવાઇસ પર ઉપલબ્ધ ધોરણ 10 ના ઑફલાઇન અભ્યાસક્રમમાં સામેલ નથી. કૃપા કરીને સમર્થિત અભ્યાસક્રમ વિષયોમાંથી કોઈ વિષય પસંદ કરો."
+                msg = "પસંદ કરેલા વિષય માટે ચકાસાયેલ અભ્યાસ પ્રશ્નો હાલમાં આ ડિવાઇસ પર ઉપલબ્ધ નથી. કૃપા કરીને અન્ય સમર્થિત અભ્યાસક્રમ વિષય પસંદ કરો."
             else:
-                msg = "This topic is not currently included in the verified offline Standard 10 curriculum available on this device. No curriculum-grounded practice is currently available. Please select from the supported syllabus topics."
+                msg = "Verified curriculum-grounded practice questions are not currently available for the selected topic on this device. Please select another supported syllabus topic."
 
         return AdaptivePracticeResponse(
             student_id=student_id,

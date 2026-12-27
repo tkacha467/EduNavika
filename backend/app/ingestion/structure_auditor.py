@@ -44,25 +44,25 @@ class StructureAuditor:
         self.parser = StructureParser()
 
     def audit_representative_books(self) -> StructureAuditReport:
-        # Define representative test set across subjects and standards
+        # Define representative active-scope test set across Standard 11-12 Science subjects
         test_books = [
             {
-                "name": "Std-10 Science",
-                "rel_path": "STD-10/Std-10_Science_English Medium.pdf",
-                "expected_chapters": 13,
-                "expected_topics_str": "~15-25",
-            },
-            {
-                "name": "Std-10 First Flight English",
-                "rel_path": "STD-10/Std-10_First Flight_EnglishMedium.pdf",
-                "expected_chapters": 9,
-                "expected_topics_str": "~9-15",
-            },
-            {
-                "name": "Std-10 Mathematics",
-                "rel_path": "STD-10/Std-10_Maths_EnglishMedium.pdf",
+                "name": "Std-11 Mathematics",
+                "rel_path": "STD-11th/SCIENCE/Std-11_Maths_EnglishMedium.pdf",
                 "expected_chapters": 14,
-                "expected_topics_str": "~35-50",
+                "expected_topics_str": "~40-60",
+            },
+            {
+                "name": "Std-11 Physics Part 1",
+                "rel_path": "STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+                "expected_chapters": 7,
+                "expected_topics_str": "~30-50",
+            },
+            {
+                "name": "Std-12 Chemistry Part 1",
+                "rel_path": "STD-12th/SCIENCE/Std-12_Chemistry Part-1_EnglishMedium.pdf",
+                "expected_chapters": 5,
+                "expected_topics_str": "~25-40",
             },
         ]
 

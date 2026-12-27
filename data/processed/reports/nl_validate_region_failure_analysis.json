@@ -1,0 +1,85 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "work_db": "D:\\EduNavika\\data\\recovery\\validated\\nl_validate\\ce3b_staging_work.db",
+  "total_regions": 3286,
+  "total_learning_contents": 1498,
+  "total_curriculum_concepts": 365,
+  "by_status": {
+    "FAILED": 204,
+    "AUTOMATICALLY_VALIDATED": 110,
+    "RECOVERED_UNVERIFIED": 1368,
+    "QUARANTINED": 1604
+  },
+  "by_grade_subject": {
+    "Std11_Biology": {
+      "FAILED": 19,
+      "AUTOMATICALLY_VALIDATED": 4,
+      "RECOVERED_UNVERIFIED": 5,
+      "QUARANTINED": 14
+    },
+    "Std11_Chemistry": {
+      "FAILED": 6,
+      "QUARANTINED": 166,
+      "RECOVERED_UNVERIFIED": 332,
+      "AUTOMATICALLY_VALIDATED": 23
+    },
+    "Std11_Mathematics": {
+      "FAILED": 121,
+      "QUARANTINED": 119,
+      "AUTOMATICALLY_VALIDATED": 27,
+      "RECOVERED_UNVERIFIED": 78
+    },
+    "Std11_Physics": {
+      "FAILED": 21,
+      "QUARANTINED": 235,
+      "RECOVERED_UNVERIFIED": 170,
+      "AUTOMATICALLY_VALIDATED": 3
+    },
+    "Std12_Biology": {
+      "FAILED": 5,
+      "RECOVERED_UNVERIFIED": 1,
+      "AUTOMATICALLY_VALIDATED": 2,
+      "QUARANTINED": 1
+    },
+    "Std12_Chemistry": {
+      "FAILED": 22,
+      "QUARANTINED": 77,
+      "RECOVERED_UNVERIFIED": 90,
+      "AUTOMATICALLY_VALIDATED": 36
+    },
+    "Std12_Mathematics": {
+      "FAILED": 3,
+      "AUTOMATICALLY_VALIDATED": 15,
+      "RECOVERED_UNVERIFIED": 493,
+      "QUARANTINED": 648
+    },
+    "Std12_Physics": {
+      "QUARANTINED": 344,
+      "RECOVERED_UNVERIFIED": 199,
+      "FAILED": 7
+    }
+  },
+  "top_reasons": [
+    [
+      "QUARANTINED::MATHEMATICAL_EXPRESSION::2D_STACKED_MATH_OR_PUA_GLYPH_REQUIRES_FORMULA_OCR_OR_HUMAN_REVIEW",
+      1484
+    ],
+    [
+      "RECOVERED_UNVERIFIED::MATHEMATICAL_EXPRESSION::spatial_span_reconstruction",
+      1368
+    ],
+    [
+      "FAILED::TEXT::OCR dependencies unavailable",
+      204
+    ],
+    [
+      "QUARANTINED::MATHEMATICAL_EXPRESSION::CORRUPTED_PAGE_MATH_OUTSIDE_LOCALIZED_BOXES",
+      120
+    ],
+    [
+      "AUTOMATICALLY_VALIDATED::TEXT::false_positive_unicode_audit",
+      110
+    ]
+  ]
+}

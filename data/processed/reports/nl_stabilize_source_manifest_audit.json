@@ -1,0 +1,11 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "reconstructed_manifest": "data/processed/reports/ce3a_13_textbooks_staging_manifest.json",
+  "manifest_origin": "RECONSTRUCTED_IN_NL_STABILIZE",
+  "total_books": 13,
+  "total_pages_recovered": 2812,
+  "historical_pages_reference": 2803,
+  "page_delta_explanation": "Recovered PDFs are the current official GSSTB 2025-2026 portal editions (+9 net pages vs historical 2,803-page snapshot).",
+  "std11_maths_location": "GSEB-Dataset/STD-11th/Std-11_Maths_EnglishMedium.pdf"
+}

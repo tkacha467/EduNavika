@@ -1,0 +1,33 @@
+{
+  "phase": "NL-RECOVERY",
+  "generated_at": "2026-12-24T11:48:13.849615+00:00",
+  "faiss": {
+    "ok": false,
+    "error_type": "ImportError",
+    "error": "DLL load failed while importing _swigfaiss: An Application Control policy has blocked this file."
+  },
+  "faiss_store_init": {
+    "ok": false,
+    "error_type": "RuntimeError",
+    "error": "FAISS vector store is unavailable in this environment: DLL load failed while importing _swigfaiss: An Application Control policy has blocked this file."
+  },
+  "alternative_vector_store": {
+    "class": "NumpyVectorStore",
+    "module": "backend/app/retrieval/vector_store/numpy_store.py",
+    "features": [
+      "exact_cosine_similarity",
+      "exact_l2",
+      "metadata_filtering",
+      "save_load_persistence"
+    ],
+    "verified": true
+  },
+  "bm25_verified": true,
+  "representative_benchmark": {
+    "pages_benchmarked": 16,
+    "pages_with_native_text": 14,
+    "pages_with_ocr_lines": 16,
+    "bm25_probe_hits": 2,
+    "bm25_top_hit": "g12_Physics_p15"
+  }
+}

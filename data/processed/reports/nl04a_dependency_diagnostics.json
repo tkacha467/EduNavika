@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-24T16:48:00+05:30",
+  "pip_check": "No broken requirements found",
+  "versions": {
+    "pymupdf": "1.27.2",
+    "pypdfium2": "5.13.0",
+    "rapidocr_onnxruntime": "1.4.4",
+    "onnxruntime": "1.30.0",
+    "rapid_latex_ocr": "0.0.9",
+    "numpy": "1.26.4",
+    "pillow": "12.3.0",
+    "sympy": "1.14.0"
+  },
+  "blocked_unsigned_binaries": [
+    {
+      "path": "D:\\EduNavika\\.venv\\Lib\\site-packages\\chardet\\pipeline\\ascii.cp311-win_amd64.pyd",
+      "signature_status": "NotSigned",
+      "sha256": "5e9fb0c30b65ce1418a61b34c3b5144ac952a0fb467a11eef7079c2f10211c47"
+    },
+    {
+      "path": "D:\\EduNavika\\.venv\\Lib\\site-packages\\faiss\\_swigfaiss.pyd",
+      "signature_status": "NotSigned"
+    }
+  ],
+  "ocr_runtime_status": {
+    "RapidOCR": "OK",
+    "LaTeXOCR_init": "OK",
+    "LaTeXOCR_inference": "FAIL (AttributeError: tokenizers.Tokenizer has no attribute decode in tokenizers 1.0.0)"
+  }
+}

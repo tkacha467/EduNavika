@@ -1,0 +1,17 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "staging_db_path": "D:\\EduNavika\\data\\recovery\\validated\\nl03r\\ce3b_staging_reconstructed.db",
+  "staging_db_sha256": "8ed58431a8e3a0ee146aae558c39a7375f28161cb3e0bb86e72979fdd8d03ce2",
+  "source_manifest": "data/processed/reports/ce3a_13_textbooks_staging_manifest.json",
+  "candidate_passages": 1498,
+  "automatically_validated_regions": 110,
+  "recovered_unverified_regions": 1368,
+  "quarantined_regions": 1604,
+  "failed_regions": 204,
+  "human_reviewed_count": 0,
+  "rights_cleared_count": 0,
+  "final_publication_eligible_count": 0,
+  "status": "STAGED_IN_ISOLATION_AWAITING_HUMAN_REVIEW_AND_RIGHTS_CLEARANCE",
+  "live_runtime_db_mutated": false
+}

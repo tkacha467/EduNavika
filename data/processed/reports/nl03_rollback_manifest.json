@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-12-24T16:12:00+05:30",
+  "backups": [
+    {
+      "label": "pre_nl02",
+      "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_nl02.db",
+      "size_bytes": 1388544,
+      "sha256": "7f672933d50676a7fad8587d77fd2503fe6bc6f231546f3901ee3ee22208e24e",
+      "integrity_check": "ok",
+      "foreign_key_check": [],
+      "alembic_revision": "n0c1d2e3f4a5",
+      "table_count": 53
+    },
+    {
+      "label": "pre_nl03",
+      "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_nl03_20261224.db",
+      "size_bytes": 1388544,
+      "sha256": "7f672933d50676a7fad8587d77fd2503fe6bc6f231546f3901ee3ee22208e24e",
+      "integrity_check": "ok",
+      "foreign_key_check": [],
+      "alembic_revision": "n0c1d2e3f4a5",
+      "table_count": 53
+    }
+  ],
+  "rollback_rehearsal": {
+    "status": "PASS",
+    "rehearsal_db": "%TEMP%\\nl03_rollback_rehearsal.db",
+    "users_hash_match": true,
+    "student_profiles_hash_match": true,
+    "chapters_after_rollback": 0,
+    "topics_after_rollback": 0
+  },
+  "rollback_procedure": "Stop services with stop_edunavika.bat, then restore backups/edunavika_runtime_pre_nl03_20261224.db to data/edunavika_runtime.db using Python sqlite3.backup()."
+}

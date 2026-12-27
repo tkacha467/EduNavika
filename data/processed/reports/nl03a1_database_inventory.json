@@ -1,0 +1,14 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "databases": [
+    {"path": "edunavika.db", "role": "PROTECTED_HISTORICAL", "size": 7585792, "sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb", "alembic": "e025394444f5"},
+    {"path": "data/edunavika_runtime.db", "role": "ACTIVE_RUNTIME", "size": 1691648, "alembic": "n0c1d2e3f4a5", "chapters": 106, "topics": 624, "mcqs": 0, "learning_contents": 0},
+    {"path": "data/edunavika.db", "role": "LEGACY_DATABASE", "size": 0},
+    {"path": "backend/edunavika.db", "role": "LEGACY_DATABASE", "size": 503808, "users": 2},
+    {"path": "data/recovery/incoming/old_laptop/edunavika.db", "role": "RECOVERY_CANDIDATE", "size": 757760, "standards": [10], "chapters": 16, "topics": 45, "mcqs": 68, "learning_contents": 44, "note": "Legacy Standard 10 snapshot; -shm without -wal"},
+    {"path": "backups/edunavika_runtime_pre_nl03_20261224.db", "role": "VALIDATED_BACKUP", "size": 1388544, "alembic": "n0c1d2e3f4a5"},
+    {"path": "backups/edunavika_runtime_pre_nl02.db", "role": "VALIDATED_BACKUP", "size": 1388544, "alembic": "n0c1d2e3f4a5"},
+    {"path": "backups/edunavika_runtime_pre_seed.db", "role": "VALIDATED_BACKUP", "size": 1388544, "alembic": "n0c1d2e3f4a5"},
+    {"path": "backups/nl02_disposable_restoration.db", "role": "DISPOSABLE_TEST_DATABASE", "size": 1691648, "chapters": 106, "topics": 624}
+  ]
+}

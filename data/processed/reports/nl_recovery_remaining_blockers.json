@@ -1,0 +1,26 @@
+{
+  "phase": "NL-RECOVERY",
+  "generated_at": "2026-12-24T11:48:13.849615+00:00",
+  "blockers": [
+    {
+      "id": "FAISS_APPCONTROL",
+      "status": "BLOCKED",
+      "detail": "_swigfaiss.pyd blocked by Windows Application Control; mitigated with NumpyVectorStore fallback."
+    },
+    {
+      "id": "CE3B_FULL_CORPUS_RECONSTRUCTION",
+      "status": "PARTIAL / DEFERRED",
+      "detail": "All 13 source PDFs acquired & 16-page benchmark passed; ce3a_13_textbooks_staging_manifest.json absent and full 2,812-page OCR staging deferred."
+    },
+    {
+      "id": "BACKEND_112_FAILURES",
+      "status": "PARTIAL",
+      "detail": "701 passed; 112 failures classified (retired Std-10 fixtures, missing ce3b_staging/question assets, FAISS AppControl, and NEET/adaptive fixture defects)."
+    },
+    {
+      "id": "QUESTION_PUBLICATION_RIGHTS",
+      "status": "BLOCKED",
+      "detail": "187 NEET 2021 questions verified for scoring eligibility, but rights_status=PENDING_LEGAL_REVIEW / publish_permission=FORBIDDEN."
+    }
+  ]
+}

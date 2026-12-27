@@ -1,0 +1,8 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "feature_spec_version": "1.0.0",
+  "feature_count": 39,
+  "cutoff_rule": "strictly <= t0 (R3.submitted_at)",
+  "leakage_tests": "backend/tests/test_phase_f_longitudinal_dataset.py (PASSED)"
+}

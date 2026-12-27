@@ -1,0 +1,459 @@
+{
+  "phase": "NL-FINALIZE",
+  "source_log": "C:\\Users\\Tushar Kacha\\.gemini\\antigravity\\brain\\a8b49e5d-07eb-4f83-93ce-28e3922ae1de\\.system_generated\\steps\\1285\\output.txt",
+  "initial_baseline": {
+    "passed": 716,
+    "failed": 109,
+    "skipped": 20,
+    "collection_errors": 0
+  },
+  "final_run": {
+    "passed": 723,
+    "failed": 103,
+    "skipped": 20,
+    "collection_errors": 0
+  },
+  "delta": {
+    "passed": "+7",
+    "failed": "-6",
+    "skipped": "0"
+  },
+  "total_remaining_failures": 103,
+  "counts_by_category": {
+    "APPLICATION_OR_TEST_FIXTURE_MISMATCH": 23,
+    "NATIVE_DEPENDENCY_INCOMPATIBILITY_OR_RETRIEVAL_ASSET": 9,
+    "UNRESOLVED_INVESTIGATION_REQUIRED": 41,
+    "MISSING_EXTERNAL_OR_PROCESSED_EXAM_ASSETS": 18,
+    "MISSING_DERIVED_ARTIFACT_OR_THRESHOLD_ASSUMPTION": 3,
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": 7,
+    "MISSING_STAGED_APPROVED_CONTENT_OR_AI_FIXTURE": 2
+  },
+  "failures_by_category": {
+    "APPLICATION_OR_TEST_FIXTURE_MISMATCH": [
+      {
+        "test_id": "backend/tests/test_api_attempts.py::test_formative_practice_telemetry_flow",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_api_curriculum.py::test_curriculum_endpoints",
+        "error": "assert 0 >= 1"
+      },
+      {
+        "test_id": "backend/tests/test_api_research.py::test_research_endpoints_and_evidence_contracts",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_asset_linking_and_review.py::test_assessment_session_diagram_serialization",
+        "error": "ValueError: No eligible verified questions available for assessment in 'NEET_UG' for chapter 171879c5-8af4-4533-9e37-43fe5748b964. Cannot create an empty or fab"
+      },
+      {
+        "test_id": "backend/tests/test_audit_repairs.py::test_letter_and_index_grading_produces_100_percent_score",
+        "error": "assert None is not None"
+      },
+      {
+        "test_id": "backend/tests/test_audit_repairs.py::test_incorrect_letter_grades_false_cleanly",
+        "error": "AttributeError: 'NoneType' object has no attribute 'id'"
+      },
+      {
+        "test_id": "backend/tests/test_audit_repairs.py::test_content_diagnostic_endpoint_reports_real_status",
+        "error": "AssertionError: assert 'UNKNOWN' == 'SUBJECT'"
+      },
+      {
+        "test_id": "backend/tests/test_audit_repairs.py::test_shuffled_options_order_does_not_corrupt_canonical_grading",
+        "error": "assert None is not None"
+      },
+      {
+        "test_id": "backend/tests/test_audit_repairs.py::test_retrying_quiz_does_not_mutate_prior_events_or_reuse_stale_answers",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_closed_loop_personalization.py::test_explanation_depth_matches_knowledge_level",
+        "error": "ValueError: Topic '5a321a44-bc06-4db4-a50f-5e53f913b612' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_closed_loop_personalization.py::test_closed_loop_personalization",
+        "error": "ValueError: Topic '5a321a44-bc06-4db4-a50f-5e53f913b612' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_explanation_api_endpoint",
+        "error": "assert 400 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_integrity_and_research_contracts.py::test_learning_event_append_only_api_contracts",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_knowledge_profile.py::test_knowledge_profile_api_endpoint",
+        "error": "assert 0 == 1"
+      },
+      {
+        "test_id": "backend/tests/test_offline_ps06_loop.py::test_ps06_complete_offline_closed_loop_personalization",
+        "error": "assert 400 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_1_student_api_authorization.py::test_role_enforcement_and_public_regression",
+        "error": "AssertionError: assert 404 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_1r_remaining_authorization.py::test_topic_study_authorization_and_idor",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_1s_curriculum_authorization.py::test_content_authoring_authorization",
+        "error": "AssertionError: assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_1s_curriculum_authorization.py::test_student_read_practice_and_boundary_regression",
+        "error": "AssertionError: assert 404 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_phase_e3_batch1_api.py::test_longitudinal_api_auth_ownership_and_curriculum_guards",
+        "error": "AssertionError: assert ('e8e4896e-619f-4b19-8145-02982a539bfc' in {'7d6e2729-e335-4a2f-bf71-80d7f1bec3f4'})"
+      },
+      {
+        "test_id": "backend/tests/test_production_ingestion_gate.py::test_1_valid_reviewed_text_only_question",
+        "error": "ValueError: No eligible verified questions available for assessment in 'NEET_UG' for chapter e595fc0f-f0dc-46af-8a28-0fef4db57663. Cannot create an empty or fab"
+      },
+      {
+        "test_id": "backend/tests/test_progress_tracking.py::test_10_consistency_with_knowledge_model_and_recommendations",
+        "error": "IndexError: list index out of range"
+      },
+      {
+        "test_id": "backend/tests/test_real_http_auth_integration.py::test_real_http_auth_lifecycle_dashboard_and_concurrency",
+        "error": "AssertionError: /api/v1/curriculum/hierarchy?grade=10 returned 404: {\"success\":false,\"error\":{\"code\":\"HTTP_404\",\"message\":\"Standard 10 is outside active Standar"
+      }
+    ],
+    "NATIVE_DEPENDENCY_INCOMPATIBILITY_OR_RETRIEVAL_ASSET": [
+      {
+        "test_id": "backend/tests/test_audit_repairs.py::test_mathematics_curriculum_practice_retrieval",
+        "error": "assert 400 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_phase_ce2_batch2_batch3_pilot.py::test_std11_physics_part1_complete_pilot_ingestion_idempotency_and_retrieval",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_phase_ce2r_recovery_and_safety.py::test_bounded_resumable_107_page_recovery_and_safe_retrieval",
+        "error": "assert 63 == 52"
+      },
+      {
+        "test_id": "backend/tests/test_phase_e3_batch3_telemetry.py::test_interrupted_r4_expiry_records_partial_retrieval_and_rollback_safety",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_retrieval.py::test_chemical_reactions_query_returns_content",
+        "error": "AssertionError: assert 0 >= 1"
+      },
+      {
+        "test_id": "backend/tests/test_retrieval.py::test_empty_query_handled_safely",
+        "error": "AssertionError: assert 0 >= 1"
+      },
+      {
+        "test_id": "backend/tests/test_retrieval.py::test_results_contain_source_document_provenance",
+        "error": "AssertionError: assert 0 >= 1"
+      },
+      {
+        "test_id": "backend/tests/test_retrieval.py::test_retrieval_api_endpoint",
+        "error": "assert 0 >= 1"
+      },
+      {
+        "test_id": "backend/tests/test_sprint5_batch4_copilot.py::test_copilot_grounded_retrieval_abstention_and_injection_defense",
+        "error": "assert 404 == 200"
+      }
+    ],
+    "UNRESOLVED_INVESTIGATION_REQUIRED": [
+      {
+        "test_id": "backend/tests/test_competitive_platform.py::test_09_assessment_session_strips_secret_keys",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' for chapter 386369c9-c356-4182-bf80-f45ab5e0a315. Cannot create an empty or fa"
+      },
+      {
+        "test_id": "backend/tests/test_competitive_platform.py::test_10_assessment_submission_and_scoring",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' for chapter 5bac8ffe-e9c7-4ba9-9de7-cf546d52ad85. Cannot create an empty or fa"
+      },
+      {
+        "test_id": "backend/tests/test_curriculum_assessment.py::test_every_question_has_curriculum_source_and_page",
+        "error": "ValueError: Topic '5a321a44-bc06-4db4-a50f-5e53f913b612' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_curriculum_assessment.py::test_safe_unassessed_state_for_topic_without_curriculum",
+        "error": "ValueError: Topic '99999999-9999-9999-9999-999999999999' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_curriculum_assessment.py::test_question_source_text_exists",
+        "error": "AssertionError: Question math-rn-f01 references missing chunk_id 565bf22f-2a3c-4e5a-b78d-31bcd24bae0c"
+      },
+      {
+        "test_id": "backend/tests/test_curriculum_coverage_and_runtime.py::test_1_subject_level_topic_resolution",
+        "error": "AssertionError: Subject query 'Mathematics' failed to resolve to a topic."
+      },
+      {
+        "test_id": "backend/tests/test_curriculum_coverage_and_runtime.py::test_4_practice_generation_for_mathematics_and_subtopics",
+        "error": "ValueError: Topic 'Mathematics' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_curriculum_coverage_and_runtime.py::test_6_curriculum_diagnostic_endpoint_coverage",
+        "error": "AssertionError: assert 'NOT_FOUND' == 'READY'"
+      },
+      {
+        "test_id": "backend/tests/test_database_isolation.py::test_7_persistent_database_remains_completely_unmodified",
+        "error": "AssertionError: Alembic version corrupted: ['e025394444f5']"
+      },
+      {
+        "test_id": "backend/tests/test_database_isolation.py::test_10_canonical_options_fallback_regression",
+        "error": "ValueError: Topic '5a321a44-bc06-4db4-a50f-5e53f913b612' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_ei4r_safety_verification.py::test_ei4r_disposable_runtime_clone_migration_roundtrip",
+        "error": "AssertionError: assert 'n0c1d2e3f4a5' == 'l8a9b0c1d2e3'"
+      },
+      {
+        "test_id": "backend/tests/test_ei6s_durable_event_idempotency.py::test_ei6s_disposable_runtime_clone_migration_roundtrip",
+        "error": "AssertionError: assert 'n0c1d2e3f4a5' == 'm9b0c1d2e3f4'"
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_novice_student_receives_foundational_explanation",
+        "error": "ValueError: Topic '279ab6ab-a5da-4948-9fe4-4232d50d41a8' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_developing_student_receives_strengthening_explanation",
+        "error": "ValueError: Topic '1631af49-4658-4acd-8b34-78e6494b615c' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_proficient_student_receives_application_explanation",
+        "error": "ValueError: Topic '1a804f31-5901-4b83-91cd-03b002112933' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_explanation_uses_retrieved_curriculum_content",
+        "error": "ValueError: Topic '8bbc5341-e4ad-4175-869a-897ccbc0bd67' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_source_document_and_page_returned",
+        "error": "ValueError: Topic 'ca4b0413-eacf-4f94-b1de-acd92a1674ea' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_general_content_cannot_contaminate_explanation",
+        "error": "assert 'not an eligible curriculum topic' in \"topic 'eea439be-3f6c-4e9a-b0e6-4c7720eddaaa' could not be resolved.\""
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_student_no_history_receives_safe_onboarding_explanation",
+        "error": "ValueError: Topic '21986ce1-4632-4ccc-b96b-61332aafed28' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_explanation.py::test_explanation_generation_is_deterministic",
+        "error": "ValueError: Topic '1e146121-369a-4aaa-83fc-e9cd02ed1e74' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_integrity_and_research_contracts.py::test_forgetting_signal_research_semantics",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_learning_event_telemetry.py::test_learn_event_telemetry_flow",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_learning_event_telemetry.py::test_telemetry_idempotency_safeguards",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_misconception_remediation.py::test_incorrect_answer_returns_structured_remediation_evidence",
+        "error": "assert None is not None"
+      },
+      {
+        "test_id": "backend/tests/test_misconception_remediation.py::test_correct_answer_omits_remediation_evidence",
+        "error": "AttributeError: 'NoneType' object has no attribute 'id'"
+      },
+      {
+        "test_id": "backend/tests/test_misconception_remediation.py::test_mathematics_incorrect_answer_retrieves_math_textbook_passage",
+        "error": "assert None is not None"
+      },
+      {
+        "test_id": "backend/tests/test_misconception_remediation.py::test_remediation_retry_flow_is_atomic_and_idempotent",
+        "error": "AttributeError: 'NoneType' object has no attribute 'id'"
+      },
+      {
+        "test_id": "backend/tests/test_multilingual_learning.py::test_language_switch_preserves_knowledge_profile_invariants",
+        "error": "ValueError: Topic 'b091c89c-a4a9-488d-ac40-498372c29b19' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_multilingual_learning.py::test_practice_question_generation_hindi_and_gujarati",
+        "error": "ValueError: Topic 'cdb58881-e5bd-4656-8f97-bbc3a3c20479' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_multilingual_learning.py::test_practice_submission_and_localized_feedback",
+        "error": "ValueError: Topic '02aadb4f-c2b1-4921-9021-fd2280764cd8' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_multilingual_learning.py::test_personalized_explanation_multilingual",
+        "error": "ValueError: Topic '72f229f5-371e-4b3a-b0c6-009e67f32cd1' could not be resolved."
+      },
+      {
+        "test_id": "backend/tests/test_numpy_vector_and_hash_embeddings.py::test_numpy_vector_store_and_hash_embeddings_roundtrip",
+        "error": "assert False"
+      },
+      {
+        "test_id": "backend/tests/test_offline_ps06_loop.py::test_ps06_multilingual_learning_loop_invariance",
+        "error": "assert 400 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_persistent_competitive_assessment_sessions.py::test_session_and_answers_survive_in_memory_cache_loss",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' for chapter d6559d93-f4da-4751-adc2-926c1e77193a. Cannot create an empty or fa"
+      },
+      {
+        "test_id": "backend/tests/test_persistent_competitive_assessment_sessions.py::test_submission_is_persistent_and_idempotent_after_restart",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' for chapter 4ebd9047-fdef-4303-8b82-d201b9b5ba6a. Cannot create an empty or fa"
+      },
+      {
+        "test_id": "backend/tests/test_persistent_competitive_assessment_sessions.py::test_expired_session_is_auto_submitted_from_persisted_deadline",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' for chapter ca5a2553-855f-4890-9472-15d54df0f9cc. Cannot create an empty or fa"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_2_migration_integrity.py::test_single_alembic_head_and_ancestry",
+        "error": "AssertionError: assert 'n0c1d2e3f4a5' == 'l8a9b0c1d2e3'"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_2_migration_integrity.py::test_fresh_sqlite_upgrade_downgrade_reupgrade_and_schema",
+        "error": "AssertionError: assert [('n0c1d2e3f4a5',)] == [('l8a9b0c1d2e3',)]"
+      },
+      {
+        "test_id": "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_01_single_head_and_fresh_schema_matches_orm",
+        "error": "AssertionError: assert ['n0c1d2e3f4a5'] == ['l8a9b0c1d2e3']"
+      },
+      {
+        "test_id": "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_05_migration_backed_full_application_workflows",
+        "error": "AssertionError: assert 404 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_sprint10b1_database_portability.py::test_disposable_alembic_upgrade_downgrade_portability",
+        "error": "AssertionError: assert 'n0c1d2e3f4a5' == 'l8a9b0c1d2e3'"
+      }
+    ],
+    "MISSING_EXTERNAL_OR_PROCESSED_EXAM_ASSETS": [
+      {
+        "test_id": "backend/tests/test_ei7b1_pyq_governance_identity.py::test_ei7b1_disposable_runtime_clone_hygiene_preserves_unmatched_legacy",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_sprint1_batch4_pyq_manifest.py::test_pyq_manifest_2015_2026_and_idempotent_neet_2021_reconciliation",
+        "error": "assert 0 >= 1"
+      },
+      {
+        "test_id": "backend/tests/test_sprint2_batch2_batch3_pyq.py::test_granular_manifest_and_pyq_processing_engine",
+        "error": "assert 56 == 71"
+      },
+      {
+        "test_id": "backend/tests/test_sprint5_batch2_multimodal_pyq.py::test_pyq_visual_asset_quarantine_and_role_authorization",
+        "error": "assert 403 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_sprint5_batch4_copilot.py::test_copilot_blocks_active_exam_and_cross_student_sessions",
+        "error": "assert 404 == 403"
+      },
+      {
+        "test_id": "backend/tests/test_sprint5_batch5_pilot_readiness.py::test_pilot_question_bank_inventory_and_representative_draft_preparation",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_sprint5_batch5_pilot_readiness.py::test_pilot_readiness_report_ml_gate_and_historical_checksum",
+        "error": "AssertionError: assert 'READY' == 'NOT_READY'"
+      },
+      {
+        "test_id": "backend/tests/test_sprint6a_coverage_and_activation.py::test_activate_approved_content_idempotent_and_rejects_historical_db",
+        "error": "assert 0 == 1"
+      },
+      {
+        "test_id": "backend/tests/test_sprint6a_coverage_and_activation.py::test_catalog_readiness_and_academic_review_topic_filter_and_priority",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_sprint6b_content_factory.py::test_activate_approved_content_enforces_fingerprint_rights_and_quarantine",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_sprint6b_content_factory.py::test_substantive_66_item_bank_and_historical_checksum",
+        "error": "AssertionError: assert 'AA32CC3F9CA7...44ABB53E9BDFB' == '993F218F5BF1...C09894F70AF4C'"
+      },
+      {
+        "test_id": "backend/tests/test_sprint6e_local_ai_copilot.py::test_gguf_artifact_verification_rejects_placeholder_and_corrupt_files",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_sprint7e_interventions.py::test_sprint7e_interventions_governance_and_evidence",
+        "error": "assert 404 == 400"
+      },
+      {
+        "test_id": "backend/tests/test_sprint7f_integration.py::test_sprint7f_full_workflow_integrity_and_privacy",
+        "error": "assert 404 == 201"
+      },
+      {
+        "test_id": "backend/tests/test_sprint8b_qbank_quality.py::test_blueprints_and_academic_review_version_bound_workflow",
+        "error": "assert 0 == 330"
+      },
+      {
+        "test_id": "backend/tests/test_sprint9d_competitive_intelligence.py::test_sprint9d_jee_main_ingestion_versioned_keys_and_inventory_audit",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' . Cannot create an empty or fabricated assessment session."
+      },
+      {
+        "test_id": "backend/tests/test_sprint9e_personalized_learning.py::test_sprint9e_unified_navigator_study_planner_reschedule_and_isolation",
+        "error": ""
+      },
+      {
+        "test_id": "backend/tests/test_sprint9f_integrated_validation.py::test_sprint9f_competitive_identity_and_immutable_scoring_snapshot",
+        "error": "ValueError: No eligible verified questions available for assessment in 'JEE_MAIN' . Cannot create an empty or fabricated assessment session."
+      }
+    ],
+    "MISSING_DERIVED_ARTIFACT_OR_THRESHOLD_ASSUMPTION": [
+      {
+        "test_id": "backend/tests/test_ocr_and_structure_auditors.py::test_structure_auditor_representative_books",
+        "error": "AssertionError: All audited representative books must pass, passed: 1/2"
+      },
+      {
+        "test_id": "backend/tests/test_phase_ce3a_batch3_staging.py::test_13_textbook_staging_manifest_and_ip_inventory",
+        "error": "FileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\EduNavika\\\\data\\\\processed\\\\reports\\\\ce1_corpus_inventory.json'"
+      },
+      {
+        "test_id": "backend/tests/test_phase_ce3b_batch3_resume.py::test_interrupted_recovery_resume_and_multipart_subject_sharing",
+        "error": "assert 352 == (186 + 164)"
+      }
+    ],
+    "RETIRED_CURRICULUM_OR_HISTORICAL_DB_FIXTURE": [
+      {
+        "test_id": "backend/tests/test_phase_1_2_migration_integrity.py::test_disposable_clone_from_b2c3d4e5f6a7_preserves_data",
+        "error": "sqlite3.OperationalError: no such table: questions"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_2_migration_integrity.py::test_branch_head_convergence_to_final_head[e5f6a7b8c9d0]",
+        "error": "AssertionError: assert [('n0c1d2e3f4a5',)] == [('l8a9b0c1d2e3',)]"
+      },
+      {
+        "test_id": "backend/tests/test_phase_1_2_migration_integrity.py::test_branch_head_convergence_to_final_head[ccbefc4090d1]",
+        "error": "AssertionError: assert [('n0c1d2e3f4a5',)] == [('l8a9b0c1d2e3',)]"
+      },
+      {
+        "test_id": "backend/tests/test_phase_c1r_schema_parity_and_workflows.py::test_c1r_02_historical_clone_preserves_learning_quests_and_roles",
+        "error": "AssertionError: assert [('n0c1d2e3f4a5',)] == [('l8a9b0c1d2e3',)]"
+      },
+      {
+        "test_id": "backend/tests/test_security_and_curriculum_access.py::test_9_class_10_student_cannot_start_competitive_exam",
+        "error": "assert \"Competitive exam module 'JEE_MAIN' is restricted to Standards 11 and 12\" in \"Profile correction required: 'JEE_MAIN' is restricted to Standards 11 and 1"
+      },
+      {
+        "test_id": "backend/tests/test_security_and_curriculum_access.py::test_10_class_10_student_cannot_query_standard_11_curriculum",
+        "error": "AssertionError: assert 'Class 10 students are not permitted to access Standard 11 curriculum' in 'Profile correction required: update your academic standard to "
+      },
+      {
+        "test_id": "backend/tests/test_sprint2_batch5_concept_intel.py::test_pyq_concept_mapping_excludes_std10_and_normalizes_stats",
+        "error": "assert 0 == 1"
+      }
+    ],
+    "MISSING_STAGED_APPROVED_CONTENT_OR_AI_FIXTURE": [
+      {
+        "test_id": "backend/tests/test_sprint6c_learning_navigator.py::test_navigator_insufficient_content_and_unassessed_student",
+        "error": "assert 404 == 200"
+      },
+      {
+        "test_id": "backend/tests/test_sprint6c_learning_navigator.py::test_navigator_grade_boundary_and_historical_checksum",
+        "error": "AssertionError: assert 'AA32CC3F9CA7...44ABB53E9BDFB' == '993F218F5BF1...C09894F70AF4C'"
+      }
+    ]
+  }
+}

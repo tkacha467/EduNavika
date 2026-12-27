@@ -1,5 +1,6 @@
 from typing import Dict, Any, Optional
 from backend.app.retrieval.embeddings.base import EmbeddingModel
+from backend.app.retrieval.embeddings.hash_embedding import LocalHashEmbeddingModel
 from backend.app.retrieval.embeddings.sentence_transformer import SentenceTransformerModel
 
 class EmbeddingRegistry:
@@ -11,6 +12,8 @@ class EmbeddingRegistry:
         if registry_key not in cls._models:
             if provider == "sentence-transformers":
                 cls._models[registry_key] = SentenceTransformerModel(model_name, **kwargs)
+            elif provider in ("local-hash", "hash"):
+                cls._models[registry_key] = LocalHashEmbeddingModel(model_name=model_name, **kwargs)
             else:
                 raise ValueError(f"Unknown embedding provider: {provider}")
         return cls._models[registry_key]

@@ -1,0 +1,11 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "incoming_directory": "D:\\EduNavika\\data\\recovery\\incoming\\textbooks",
+  "incoming_directory_exists": false,
+  "incoming_files_found": 0,
+  "status": "BLOCKED_MISSING_SOURCE_FILES",
+  "required_core_volumes": 13,
+  "available_core_volumes": 0,
+  "action_required": "Place the 13 Standard 11-12 Science PDFs into D:\\EduNavika\\data\\recovery\\incoming\\textbooks\\ or their canonical GSEB-Dataset\\STD-11 and STD-12 paths."
+}

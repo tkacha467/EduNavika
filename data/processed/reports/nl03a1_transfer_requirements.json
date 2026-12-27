@@ -1,0 +1,14 @@
+{
+  "generated_at": "2026-12-24T16:20:00+05:30",
+  "export_script": "scripts/migration/export_edunavika_assets.py",
+  "verify_script": "scripts/migration/verify_edunavika_assets.py",
+  "required_from_original_laptop": [
+    {"path": "data/ce3b_staging.db", "priority": "P0", "expected_sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1"},
+    {"path": "data/processed/documents/", "priority": "P1", "expected_sha256": null},
+    {"path": "GSEB-Dataset/Dataset/Dataset/Neet/", "priority": "P1", "expected_sha256": null}
+  ],
+  "restricted_requires_sanitization": [
+    {"path": "data/edunavika_runtime.db", "reason": "Contains users, auth_sessions, student_profiles"}
+  ],
+  "excluded": [".env", "edunavika.db", "edunavika.db-wal", "edunavika.db-shm"]
+}

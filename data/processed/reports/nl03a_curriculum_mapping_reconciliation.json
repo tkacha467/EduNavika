@@ -1,0 +1,24 @@
+{
+  "generated_at": "2026-12-24T16:15:00+05:30",
+  "historical_staging_reference": {
+    "source": "docs/PR03B1_CURRICULUM_TEXTBOOK_ALIGNMENT.md (ce3b_staging.db)",
+    "volumes": 13,
+    "chapters": 99,
+    "topics": 464,
+    "pages": 2803,
+    "regions": 598,
+    "staged_passages": 1715
+  },
+  "active_canonical_manifest": {
+    "source": "data/manifests/canonical_curriculum_manifest.json",
+    "chapters": 106,
+    "total_topics": 626,
+    "active_approved_topics": 624,
+    "quarantined_topics": [
+      "STD11-BIO-CH05-T07",
+      "STD11-BIO-CH07-T03"
+    ]
+  },
+  "reconciliation_status": "COMPATIBLE_STAGING_MISSING",
+  "notes": "Runtime DB holds all 106 canonical chapters and 624 approved topics. ce3b_staging.db is missing locally and requires transfer before passage-to-topic reconciliation can be executed."
+}

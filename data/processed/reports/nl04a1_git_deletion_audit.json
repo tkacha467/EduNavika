@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-24T16:54:00+05:30",
+  "head_commit": "6d7915d",
+  "branch": "feat/longitudinal-assessment-engine",
+  "unstaged_deleted_tracked_files": [
+    {"path": "GSEB-Dataset/dataset_inventory.csv", "blob": "c3d4305fe69c1e76d312914fd3a0caecf5f22c10"},
+    {"path": "GSEB-Dataset/dataset_manifest.json", "blob": "900d5788b0ab17ffb484fa4c3e9a8fb221970ba4"}
+  ],
+  "staged_deletions": [],
+  "untracked_ignored_reason": "All *.pdf files under GSEB-Dataset/ are ignored by .gitignore:55 (*.pdf) and were never tracked in Git."
+}

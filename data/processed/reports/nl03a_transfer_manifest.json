@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-24T16:15:00+05:30",
+  "P0": [
+    {
+      "original_path": "D:\\EduNavika\\data\\ce3b_staging.db",
+      "destination_path": "D:\\EduNavika\\data\\ce3b_staging.db",
+      "purpose": "13 textbook volumes, 2,803 pages, 598 regions, 1,715 staged Std 11-12 passages",
+      "expected_sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1",
+      "sqlite_backup_api_required": true,
+      "reconstructible": true
+    },
+    {
+      "original_path": "D:\\EduNavika\\data\\edunavika_runtime.db",
+      "destination_path": "D:\\EduNavika\\backups\\original_sanitized_runtime_snapshot.db",
+      "purpose": "Sanitized runtime educational content/PYQ snapshot (stripped of users/sessions/PII)",
+      "expected_sha256": "f9790b9f60fe624b9178cac48f499357a2c86cc488e29188b312d1d46109e68a",
+      "sqlite_backup_api_required": true,
+      "reconstructible": false
+    }
+  ],
+  "P1": [
+    {
+      "original_path": "D:\\EduNavika\\GSEB-Dataset\\Dataset\\Dataset\\Neet\\*.pdf",
+      "destination_path": "D:\\EduNavika\\GSEB-Dataset\\Dataset\\Dataset\\Neet\\",
+      "purpose": "Authentic NEET UG source PDFs referenced by apply_authentic_pyqs_to_database.py",
+      "sqlite_backup_api_required": false,
+      "reconstructible": false
+    }
+  ],
+  "P2": [
+    {
+      "original_path": "D:\\EduNavika\\data\\processed\\documents\\*",
+      "destination_path": "D:\\EduNavika\\data\\processed\\documents\\",
+      "purpose": "Processed textbook OCR/document artifacts",
+      "sqlite_backup_api_required": false,
+      "reconstructible": true
+    }
+  ]
+}

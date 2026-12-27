@@ -1,0 +1,11 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "idempotency_verified": true,
+  "test_suites": [
+    "test_learning_events.py",
+    "test_learning_event_telemetry.py",
+    "test_phase_e2_longitudinal_persistence.py"
+  ],
+  "all_passed": true
+}

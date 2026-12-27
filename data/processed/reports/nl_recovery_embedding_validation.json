@@ -1,0 +1,14 @@
+{
+  "phase": "NL-RECOVERY",
+  "generated_at": "2026-12-24T11:48:13.849615+00:00",
+  "sentence_transformers_installed": false,
+  "fallback_embedding": {
+    "class": "LocalHashEmbeddingModel",
+    "module": "backend/app/retrieval/embeddings/hash_embedding.py",
+    "provider_key": "local-hash",
+    "deterministic": true,
+    "l2_normalized": true,
+    "test_file": "backend/tests/test_numpy_vector_and_hash_embeddings.py",
+    "test_result": "1 passed"
+  }
+}

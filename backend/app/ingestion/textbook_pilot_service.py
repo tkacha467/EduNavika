@@ -288,7 +288,12 @@ class TextbookPilotIngestor:
 
         # Idempotent CurriculumConcept creation per Topic
         concepts_created = 0
+        seen_concept_keys = set()
         for (_, _), tp in topic_by_key.items():
+            ckey = (tp.id, tp.title)
+            if ckey in seen_concept_keys:
+                continue
+            seen_concept_keys.add(ckey)
             existing_c = (
                 db.query(CurriculumConcept)
                 .filter(CurriculumConcept.topic_id == tp.id, CurriculumConcept.title == tp.title)

@@ -148,12 +148,56 @@ def test_pr03b2a_rag_catalog_profile_and_navigator_exclude_std10(db_session):
 
 
 def test_pr03b2a_disposable_clone_non_destructive_archival_dry_run(tmp_path):
-    src = REPO_ROOT / "data" / "edunavika_runtime.db"
-    if not src.exists():
-        pytest.skip("data/edunavika_runtime.db not present")
+    """Verify non-destructive archival of legacy Standard 10 preserves content and Std 11-12."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from backend.app.core.database import Base
+    from backend.app.models.assessment_models import MCQQuestion
 
     clone = tmp_path / "pr03b2a_archive_clone.db"
-    shutil.copy2(src, clone)
+    engine = create_engine(f"sqlite:///{clone.as_posix()}", future=True)
+    Base.metadata.create_all(bind=engine)
+    Session = sessionmaker(bind=engine, autocommit=False, autoflush=False)
+    db = Session()
+    try:
+        s10 = Standard(id=str(uuid.uuid4()), grade_number=10, name="Standard 10", is_active=True)
+        s11 = Standard(id=str(uuid.uuid4()), grade_number=11, name="Standard 11", is_active=True)
+        s12 = Standard(id=str(uuid.uuid4()), grade_number=12, name="Standard 12", is_active=True)
+        db.add_all([s10, s11, s12])
+        db.flush()
+
+        su10 = Subject(id=str(uuid.uuid4()), standard_id=s10.id, name="Science", code="SCI10", is_active=True)
+        su11 = Subject(id=str(uuid.uuid4()), standard_id=s11.id, name="Physics", code="PHYS11", is_active=True)
+        su12 = Subject(id=str(uuid.uuid4()), standard_id=s12.id, name="Chemistry", code="CHEM12", is_active=True)
+        db.add_all([su10, su11, su12])
+        db.flush()
+
+        ch10 = Chapter(id=str(uuid.uuid4()), subject_id=su10.id, chapter_number=1, title="Legacy Ch", is_active=True)
+        ch11 = Chapter(id=str(uuid.uuid4()), subject_id=su11.id, chapter_number=1, title="Kinematics", is_active=True)
+        db.add_all([ch10, ch11])
+        db.flush()
+
+        t10 = Topic(id=str(uuid.uuid4()), chapter_id=ch10.id, topic_order=1, title="Legacy Topic", is_active=True)
+        t11 = Topic(id=str(uuid.uuid4()), chapter_id=ch11.id, topic_order=1, title="Motion", is_active=True)
+        db.add_all([t10, t11])
+        db.flush()
+
+        lc10 = LearningContent(
+            id=str(uuid.uuid4()), topic_id=t10.id,
+            title="Legacy Concept", content_text="Preserved legacy content",
+            source_document="std10.pdf", source_page=1,
+        )
+        mcq10 = MCQQuestion(
+            id=str(uuid.uuid4()), topic_id=t10.id,
+            question_text="Legacy Q?", option_a="A", option_b="B", option_c="C", option_d="D",
+            correct_option="A", explanation="Legacy exp",
+        )
+        db.add_all([lc10, mcq10])
+        db.commit()
+    finally:
+        db.close()
+        engine.dispose()
+
     conn = sqlite3.connect(clone)
     try:
         lc_before = conn.execute("SELECT COUNT(*) FROM learning_contents").fetchone()[0]
@@ -180,8 +224,8 @@ def test_pr03b2a_disposable_clone_non_destructive_archival_dry_run(tmp_path):
         assert conn.execute("SELECT COUNT(*) FROM learning_contents").fetchone()[0] == lc_before
         assert conn.execute("SELECT COUNT(*) FROM mcq_questions").fetchone()[0] == mcq_before
         assert conn.execute("SELECT COUNT(*) FROM standards WHERE is_active=1").fetchone()[0] == 2
-        assert conn.execute("SELECT COUNT(*) FROM subjects WHERE is_active=1").fetchone()[0] == 8
-        assert conn.execute("SELECT COUNT(*) FROM chapters WHERE is_active=1").fetchone()[0] == 99
-        assert conn.execute("SELECT COUNT(*) FROM topics WHERE is_active=1").fetchone()[0] == 464
+        assert conn.execute("SELECT COUNT(*) FROM subjects WHERE is_active=1").fetchone()[0] == 2
+        assert conn.execute("SELECT COUNT(*) FROM chapters WHERE is_active=1").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM topics WHERE is_active=1").fetchone()[0] == 1
     finally:
         conn.close()

@@ -1,0 +1,33 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "faiss_status": "BLOCKED (Windows Application Control blocks _swigfaiss.pyd)",
+  "numpy_store": {
+    "class": "NumpyVectorStore",
+    "factory": "get_vector_store(dimension, backend='auto')",
+    "unit_tests": "2 passed (exact cosine reference, filtering, zero-vector, NaN/Inf, corrupt-index)",
+    "scale_benchmark": [
+      {
+        "n": 100,
+        "dim": 384,
+        "build_ms": 0.06,
+        "query_ms": 0.38,
+        "filtered_query_ms": 0.18
+      },
+      {
+        "n": 1000,
+        "dim": 384,
+        "build_ms": 0.45,
+        "query_ms": 1.46,
+        "filtered_query_ms": 1.34
+      },
+      {
+        "n": 10000,
+        "dim": 384,
+        "build_ms": 4.5,
+        "query_ms": 12.89,
+        "filtered_query_ms": 12.67
+      }
+    ]
+  }
+}

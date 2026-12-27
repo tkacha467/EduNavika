@@ -1,0 +1,9 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "blockers": [
+    "DATA_COLLECTION_REQUIRED: 0 real consented longitudinal learner observations in edunavika_runtime.db (blocks ML training).",
+    "Production content & publication remain BLOCKED (0 human-reviewed, 0 rights-cleared; NEET publish_permission=FORBIDDEN).",
+    "95 remaining backend failures in non-core/asset-dependent/FAISS-blocked/legacy-fixture tests."
+  ]
+}

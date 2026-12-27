@@ -295,11 +295,11 @@ def seed_data(db_session):
     )
     db_session.add(student_profile)
 
-    # 3. Standard
+    # 3. Standard (active scope: Standard 11)
     standard = Standard(
-        grade_number=10,
-        name="Standard 10",
-        description="GSEB Secondary Certificate Class 10",
+        grade_number=11,
+        name="Standard 11",
+        description="GSEB Higher Secondary Science Class 11",
     )
     db_session.add(standard)
     db_session.flush()
@@ -309,9 +309,9 @@ def seed_data(db_session):
     # 4. Subject
     subject = Subject(
         standard_id=standard.id,
-        name="Science",
-        code="SCI-10",
-        description="GSEB Standard 10 Science",
+        name="Physics",
+        code="PHY11",
+        description="GSEB Standard 11 Physics",
     )
     db_session.add(subject)
     db_session.flush()
@@ -320,8 +320,8 @@ def seed_data(db_session):
     chapter = Chapter(
         subject_id=subject.id,
         chapter_number=1,
-        title="Chemical Reactions and Equations",
-        source_reference="Std-10_Science_English Medium.pdf",
+        title="Physical World",
+        source_reference="Std-11_Physics Part 1_English Medium.pdf",
     )
     db_session.add(chapter)
     db_session.flush()
@@ -330,8 +330,8 @@ def seed_data(db_session):
     topic = Topic(
         chapter_id=chapter.id,
         topic_order=1,
-        title="Types of Chemical Reactions",
-        learning_objectives="Identify combination, decomposition, displacement, and double displacement reactions.",
+        title="Newton's Second Law",
+        learning_objectives="Understand force, momentum, and Newton's second law of motion.",
     )
     db_session.add(topic)
     db_session.commit()

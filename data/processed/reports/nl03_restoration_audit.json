@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-24T16:12:00+05:30",
+  "commit": "6d7915d",
+  "branch": "feat/longitudinal-assessment-engine",
+  "target_database": "D:\\EduNavika\\data\\edunavika_runtime.db",
+  "historical_database": {
+    "path": "D:\\EduNavika\\edunavika.db",
+    "sha256_before": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "sha256_after": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "untouched": true
+  },
+  "manifest": {
+    "path": "data/manifests/canonical_curriculum_manifest.json",
+    "sha256": "8f5ef2d158f3b86d7d1de88adfdf3a440b032a59283bee43bcd18f4c2194df8b",
+    "total_chapters": 106,
+    "total_topics": 626,
+    "quarantined_topics": ["STD11-BIO-CH05-T07", "STD11-BIO-CH07-T03"]
+  },
+  "before_counts": {
+    "standards": 2,
+    "subjects": 8,
+    "chapters": 0,
+    "topics": 0,
+    "mcqs": 0,
+    "learning_contents": 0,
+    "users_hash": "25d880c58528a1914f3fe7115d5a4676967d7a528da3978f8b175ef00fb1f84d",
+    "student_profiles_hash": "93026ad1eb0ac111c44762c393d785c0282772732c89cbc2a689b899d46422eb"
+  },
+  "after_counts": {
+    "standards": 2,
+    "subjects": 8,
+    "chapters": 106,
+    "topics": 624,
+    "mcqs": 0,
+    "learning_contents": 0,
+    "by_subject": {
+      "BIO11": {"chapters": 19, "topics": 101},
+      "CHEM11": {"chapters": 9, "topics": 74},
+      "MATH11": {"chapters": 14, "topics": 63},
+      "PHYS11": {"chapters": 14, "topics": 99},
+      "BIO12": {"chapters": 13, "topics": 76},
+      "CHEM12": {"chapters": 10, "topics": 69},
+      "MATH12": {"chapters": 13, "topics": 60},
+      "PHYS12": {"chapters": 14, "topics": 82}
+    },
+    "users_hash": "25d880c58528a1914f3fe7115d5a4676967d7a528da3978f8b175ef00fb1f84d",
+    "student_profiles_hash": "93026ad1eb0ac111c44762c393d785c0282772732c89cbc2a689b899d46422eb"
+  }
+}

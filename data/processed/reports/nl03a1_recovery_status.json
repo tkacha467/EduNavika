@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-12-24T16:20:00+05:30",
+  "verdicts": {
+    "RECOVERY_UTILITY_READINESS": "PASS",
+    "RECOVERY_UTILITY_TEST_STATUS": "PASS",
+    "ORIGINAL_LAPTOP_ACCESS_STATUS": "BLOCKED",
+    "SOURCE_ASSET_AVAILABILITY": "PARTIAL",
+    "SQLITE_EXPORT_VALIDATION": "PASS",
+    "TRANSFER_PACKAGE_VALIDATION": "PASS",
+    "STAGING_DATABASE_RECOVERY": "BLOCKED",
+    "TEXTBOOK_CONTENT_RECOVERY": "BLOCKED",
+    "QUESTION_BANK_RECOVERY": "BLOCKED",
+    "CURRICULUM_MAPPING_COMPATIBILITY": "PASS",
+    "PUBLICATION_ELIGIBILITY": "BLOCKED",
+    "LIVE_DATABASE_PROTECTION": "PASS",
+    "HISTORICAL_DATABASE_PROTECTION": "PASS",
+    "NL03B_LIVE_RESTORATION_READINESS": "BLOCKED",
+    "NL03A1_ACCEPTANCE_STATUS": "PASS"
+  },
+  "synthetic_tests_passed": 8,
+  "local_dry_run_found_count": 123,
+  "local_dry_run_missing": [
+    "data/ce3b_staging.db",
+    "data/processed/documents",
+    "GSEB-Dataset/Dataset/Dataset/Neet"
+  ],
+  "runtime_db_counts": {"chapters": 106, "topics": 624, "mcqs": 0, "learning_contents": 0},
+  "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb"
+}

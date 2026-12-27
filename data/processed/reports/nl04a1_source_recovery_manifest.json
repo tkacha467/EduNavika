@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-24T16:54:00+05:30",
+  "recovery_dir": "data/recovery/validated/nl04a1_git_recovery",
+  "recovered_files": [
+    {
+      "original_path": "GSEB-Dataset/dataset_inventory.csv",
+      "recovered_path": "data/recovery/validated/nl04a1_git_recovery/GSEB-Dataset/dataset_inventory.csv",
+      "commit": "6d7915d",
+      "blob": "c3d4305fe69c1e76d312914fd3a0caecf5f22c10",
+      "size_bytes": 20111,
+      "sha256": "b0eccd71084b8f77e2c480cf5438dc42d04979f347b5520178b85f4f90270b2c"
+    },
+    {
+      "original_path": "GSEB-Dataset/dataset_manifest.json",
+      "recovered_path": "data/recovery/validated/nl04a1_git_recovery/GSEB-Dataset/dataset_manifest.json",
+      "commit": "6d7915d",
+      "blob": "900d5788b0ab17ffb484fa4c3e9a8fb221970ba4",
+      "size_bytes": 80144,
+      "sha256": "f0751a00f391b9a91a3eeb83bdfa64fd027ea9bfb22cf6646b60606d359ca27c"
+    }
+  ]
+}

@@ -18,14 +18,14 @@ def test_setup():
     now = datetime.now(timezone.utc)
     ts_suffix = str(int(now.timestamp() * 1000))[-6:]
 
-    # 1. Create standard curriculum hierarchy
-    std = db.query(Standard).filter(Standard.grade_number == 10).first()
+    # 1. Create standard curriculum hierarchy (active scope: Standard 11)
+    std = db.query(Standard).filter(Standard.grade_number == 11).first()
     if not std:
-        std = Standard(grade_number=10, name="Standard 10")
+        std = Standard(grade_number=11, name="Standard 11")
         db.add(std)
         db.flush()
 
-    subj = Subject(name=f"Science Test {ts_suffix}", code=f"SCI_{ts_suffix}", standard_id=std.id)
+    subj = Subject(name=f"Physics Test {ts_suffix}", code=f"PHY_{ts_suffix}", standard_id=std.id)
     db.add(subj)
     db.flush()
 

@@ -1,0 +1,17 @@
+{
+  "phase": "NL-RECOVERY",
+  "generated_at": "2026-12-24T11:48:13.849615+00:00",
+  "model_path": "models/qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "model_exists": true,
+  "size_bytes": 491400032,
+  "ok": true,
+  "load_sec": 0.306,
+  "grounded_test": {
+    "elapsed_sec": 0.364,
+    "response": "Newton's second law states that force is equal to mass times acceleration."
+  },
+  "unsupported_test": {
+    "elapsed_sec": 0.091,
+    "response": "INSUFFICIENT_CONTEXT"
+  }
+}

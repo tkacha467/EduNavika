@@ -1,0 +1,5 @@
+# Personalized Retention Curve Limitations (ED-ML-03)
+
+1. **Observational vs. Causal Trajectories:** Offline risk curves (`1h` to `720h`) vary `elapsed_hours_since_last_skill`, `log1p_elapsed_hours_since_last_skill`, `elapsed_hours_since_last_skill_correct`, `log1p_elapsed_hours_since_last_skill_correct`, and `prior_skill_practice_frequency_per_day` consistently under a strict **no-intervening-practice** assumption. They are conditional observational risk estimates, **not** validated individual forgetting curves.
+2. **Non-Monotonicity in Unconstrained GBDTs:** LightGBM and XGBoost exhibit mild local dips (e.g., `low_mastery_0.33` LGBM `0.4924` at 6h vs `0.4893` at 24h) due to finite-sample tree splits and selection confounding in observational gaps, whereas Logistic Regression (`B2`) is strictly monotonic (`0.5176` at 1h to `0.6141` at 720h).
+3. **Prospective Validation Required:** Live revision scheduling remains `RESEARCH_PENDING` until EduNavika Std 11–12 learner data is collected under institutional consent/ethics review and evaluated with prospective delayed-assessment outcomes.

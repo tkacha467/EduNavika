@@ -1,0 +1,41 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "scanner_manifest_reconciliation": "PASSED (1 passed, 3 skipped in test_ingestion_scanner.py)",
+  "groups": {
+    "ingestion": {
+      "returncode": 1,
+      "summary": "1 failed, 20 passed, 3 skipped, 4 warnings in 2.47s"
+    },
+    "math_ocr": {
+      "returncode": 1,
+      "summary": "2 failed, 135 passed, 4 skipped, 5 warnings in 6.85s"
+    },
+    "pr03_scope": {
+      "returncode": 0,
+      "summary": "9 passed, 6 warnings in 16.02s"
+    },
+    "llm_and_recovery": {
+      "returncode": 1,
+      "summary": "1 failed, 24 passed, 1 skipped, 4 warnings in 3.72s"
+    }
+  },
+  "backend_app_import": {
+    "app_title": "EduNavika API",
+    "database_url": "sqlite:///./data/edunavika_runtime.db"
+  },
+  "baseline_db_protection": {
+    "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "historical_db_unchanged": true,
+    "runtime_db": {
+      "sha256": "ee75e6aa414411403ee0f8f199a2860d97c2df369acbab29bb33097fe083a12b",
+      "integrity_check": "ok",
+      "foreign_key_check": [],
+      "alembic_version": "n0c1d2e3f4a5",
+      "chapters": 106,
+      "topics": 624,
+      "questions": 0,
+      "learning_contents": 0
+    }
+  }
+}

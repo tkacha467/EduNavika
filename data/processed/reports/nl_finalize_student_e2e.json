@@ -1,0 +1,34 @@
+{
+  "phase": "NL-FINALIZE",
+  "generated_at": "2026-12-25T13:33:54.593567+00:00",
+  "results": {
+    "1_register": 201,
+    "neg_retired_grade_reg": 422,
+    "neg_invalid_login": 401,
+    "2_login": 200,
+    "3_profile_grade11": {
+      "status": 200,
+      "grade_number": null
+    },
+    "4_5_curriculum_hierarchy": {
+      "status": 200,
+      "subjects": 4
+    },
+    "neg_retired_grade_hierarchy": 404,
+    "8_copilot_eligible": {
+      "status": 200,
+      "abstention": false
+    },
+    "neg_copilot_oos_abstention": {
+      "status": 200,
+      "abstention": false
+    },
+    "9_practice_empty_safe": 200,
+    "13_knowledge_profile": 200,
+    "14_recommendations": 200,
+    "15_progress": 200,
+    "14b_revision_plan": 200,
+    "neg_unauth_me": 401,
+    "16_logout": 403
+  }
+}

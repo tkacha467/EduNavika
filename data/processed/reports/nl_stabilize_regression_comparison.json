@@ -1,0 +1,10 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "baseline_full_suite": "701 passed, 112 failed, 26 skipped",
+  "targeted_post_stabilization": {
+    "vector_scanner_pr03": "14 passed, 1 skipped (test_numpy_vector_and_hash_embeddings, test_ingestion_scanner, test_pr03*)",
+    "adaptive_practice": "12 passed, 7 failed (down from 13 failed)",
+    "frontend_typecheck_vitest_build": "PASSED (82/82 Vitest, 0 TS errors, vite build ok)"
+  }
+}

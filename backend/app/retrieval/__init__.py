@@ -1,6 +1,6 @@
 # Retrieval module
 from .embeddings import get_embedding_model, EmbeddingModel
-from .vector_store import VectorStore, FAISSStore, PGVectorStore
+from .vector_store import VectorStore, FAISSStore, NumpyVectorStore, PGVectorStore, get_vector_store
 from .lexical.bm25 import BM25Retriever
 from .dense import DenseRetriever
 from .hybrid import HybridRetriever

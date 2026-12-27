@@ -1,0 +1,18 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "targeted_core_suite": "78 passed, 0 failed, 0 skipped (11 suites)",
+  "final_full_backend_suite": "731 passed, 95 failed, 20 skipped, 0 collection errors (712.02s)",
+  "frontend": "tsc 0 errors, Vitest 82/82 passed, vite build passed",
+  "historical_db_sha256": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+  "runtime_db": {
+    "sha256": "ee75e6aa414411403ee0f8f199a2860d97c2df369acbab29bb33097fe083a12b",
+    "integrity_check": "ok",
+    "foreign_key_check": [],
+    "alembic_version": "n0c1d2e3f4a5",
+    "chapters": 106,
+    "topics": 624,
+    "questions": 0,
+    "learning_contents": 0
+  }
+}

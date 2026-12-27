@@ -1,0 +1,6 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "before": "13 failed (retired Std-10 fixture)",
+  "after": "12 passed, 7 failed (migrated to Std-11 Physics; remaining 7 require active-scope CANONICAL_CURRICULUM_BANK entries)"
+}

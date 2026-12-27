@@ -80,6 +80,10 @@ class Settings(BaseSettings):
         default=float(os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB", "6.0")),
         description="Conservative minimum available physical RAM (GB) required before loading/invoking Gemma 3 4B"
     )
+    ENABLE_RESEARCH_ADAPTIVE_API: bool = Field(
+        default=False,
+        description="Feature flag for gated research-only adaptive revision endpoints (disabled by default; never enabled for student production)."
+    )
     
     model_config = SettingsConfigDict(
         env_file=".env",

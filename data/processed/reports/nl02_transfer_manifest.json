@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-12-24T16:12:00+05:30",
+  "transfer_items": [
+    {
+      "original_source_path": "D:\\EduNavika\\data\\ce3b_staging.db",
+      "new_destination_path": "D:\\EduNavika\\data\\ce3b_staging.db",
+      "expected_filename": "ce3b_staging.db",
+      "expected_sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1",
+      "priority": "P1_HIGH",
+      "dependencies": ["canonical_curriculum_manifest.json", "GSEB-Dataset/STD-11", "GSEB-Dataset/STD-12"],
+      "validation_requirements": "Verify SHA-256, PRAGMA integrity_check=ok, 13 textbook volumes, 1,715 staged passages",
+      "alternative_strategy": "Controlled re-ingestion from local GSEB-Dataset/STD-11 (31 PDFs) and STD-12 (32 PDFs) using ingestion pipeline (requires rapid_latex_ocr allowlist for formula recovery)",
+      "reason": "Contains 13 textbook volumes, 2,803 pages, 598 regions, and 1,715 staged Std 11-12 passages for academic review and promotion",
+      "sensitivity": "internal_curriculum_staging_no_pii",
+      "recommended_transfer_method": "SQLite Backup API snapshot (sqlite3.backup) copied via encrypted USB/LAN transfer"
+    },
+    {
+      "original_source_path": "D:\\EduNavika\\data\\edunavika_runtime.db",
+      "new_destination_path": "D:\\EduNavika\\backups\\original_sanitized_runtime_snapshot.db",
+      "expected_filename": "edunavika_runtime.db",
+      "expected_sha256": "f9790b9f60fe624b9178cac48f499357a2c86cc488e29188b312d1d46109e68a",
+      "priority": "P1_HIGH",
+      "dependencies": ["Alembic revision n0c1d2e3f4a5"],
+      "validation_requirements": "Confirm 0 rows in users/auth_sessions/student_profiles, PRAGMA integrity_check=ok, verified PYQ/MCQ counts",
+      "alternative_strategy": "Re-ingest 187 eligible NEET 2021 questions from data/processed/neet_2021_quality_audit.json in a dedicated approved phase (NL-04)",
+      "reason": "Sanitized development snapshot containing previously ingested PYQs/MCQs without student PII or auth sessions",
+      "sensitivity": "sanitize_before_transfer_no_users_or_sessions",
+      "recommended_transfer_method": "Sanitized SQLite Backup API export (strip users/auth_sessions/student_profiles) via encrypted transfer"
+    }
+  ],
+  "excluded_items": [
+    ".env",
+    "PostgreSQL credentials",
+    "users / auth_sessions / password_reset_tokens / student PII",
+    "edunavika.db (protected historical DB)"
+  ]
+}

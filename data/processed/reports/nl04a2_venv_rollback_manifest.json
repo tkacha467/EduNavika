@@ -1,0 +1,21 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "python_executable": "D:\\EduNavika\\.venv\\Scripts\\python.exe",
+  "pre_repair_pip_freeze_count": 106,
+  "pre_repair_pip_freeze_artifact": "C:\\Users\\Tushar Kacha\\.gemini\\antigravity\\brain\\a8b49e5d-07eb-4f83-93ce-28e3922ae1de\\scratch\\nl04a2_pre_repair_pip_freeze.txt",
+  "pre_repair_pip_check": "No broken requirements found.",
+  "pre_repair_versions": {
+    "tokenizers": "1.0.0",
+    "chardet": "7.8.0",
+    "rapid-latex-ocr": "0.0.9",
+    "requests": "2.34.2"
+  },
+  "post_repair_versions": {
+    "tokenizers": "0.23.3",
+    "chardet": "5.2.0",
+    "rapid-latex-ocr": "0.0.9",
+    "requests": "2.34.2"
+  },
+  "rollback_command": "D:\\EduNavika\\.venv\\Scripts\\python.exe -m pip install tokenizers==1.0.0 chardet==7.8.0"
+}

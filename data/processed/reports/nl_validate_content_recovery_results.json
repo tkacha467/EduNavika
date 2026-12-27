@@ -1,0 +1,85 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "target_db": "D:\\EduNavika\\data\\recovery\\validated\\nl_validate\\ce3b_staging_work.db",
+  "attempted_failed_regions": 10,
+  "recovered_to_unverified": 10,
+  "after_counts": {
+    "FAILED": 194,
+    "RECOVERED_UNVERIFIED": 1378,
+    "QUARANTINED": 1604,
+    "AUTOMATICALLY_VALIDATED": 110
+  },
+  "items": [
+    {
+      "region_id": "a1bd1b41-41cb-4316-9473-2a880dc95481",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 1,
+      "chars_recovered": 76,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "22b11a11-f277-42cc-99c9-b8637dfbb8a1",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 2,
+      "chars_recovered": 505,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "12aa3515-064a-40d8-b9de-2b54f2e7772f",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 3,
+      "chars_recovered": 2500,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "58ee61ed-0b14-4c8f-ab4e-ccaf74b77dff",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 23,
+      "chars_recovered": 1818,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "ec06b3a5-5732-4128-b299-3c0027a3228b",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 74,
+      "chars_recovered": 1800,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "56673b9b-e431-433f-b3eb-913a8c0b356e",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 80,
+      "chars_recovered": 1548,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "5b15f8c1-d58b-4050-8206-d8b65926af2f",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 81,
+      "chars_recovered": 1419,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "06621bc8-c59e-4589-909c-94aaf21a75e4",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 82,
+      "chars_recovered": 1907,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "3d65e1fe-e354-44c0-a202-99da234ddd15",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 83,
+      "chars_recovered": 1244,
+      "new_status": "RECOVERED_UNVERIFIED"
+    },
+    {
+      "region_id": "a56c436e-6cad-4b32-a995-0f8c3b2cef36",
+      "volume": "Biology Combined/Single (Class 11)",
+      "pdf_page": 93,
+      "chars_recovered": 2435,
+      "new_status": "RECOVERED_UNVERIFIED"
+    }
+  ]
+}

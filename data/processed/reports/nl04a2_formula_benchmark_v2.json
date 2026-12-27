@@ -1,0 +1,168 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "environment": "D:\\EduNavika\\.venv\\Scripts\\python.exe",
+  "model": "rapid-latex-ocr==0.0.9 (tokenizers==0.23.3, chardet==5.2.0)",
+  "total_samples": 14,
+  "execution_successes": 14,
+  "exact_matches": 3,
+  "normalized_matches": 6,
+  "sympy_equivalent_matches": 9,
+  "effective_semantic_matches": 9,
+  "results": [
+    {
+      "id": "f01_einstein",
+      "expected": "E=mc^{2}",
+      "predicted": "E=m c^{2}",
+      "exact_match": false,
+      "normalized_match": true,
+      "sympy_equivalent": true,
+      "failure_category": "whitespace_or_formatting",
+      "elapsed_sec": 0.1224,
+      "error": null
+    },
+    {
+      "id": "f02_newton",
+      "expected": "F=ma",
+      "predicted": "F=m a",
+      "exact_match": false,
+      "normalized_match": true,
+      "sympy_equivalent": true,
+      "failure_category": "whitespace_or_formatting",
+      "elapsed_sec": 0.1416,
+      "error": null
+    },
+    {
+      "id": "f03_pythagoras",
+      "expected": "a^{2}+b^{2}=c^{2}",
+      "predicted": "a^{2}+b^{2}=c^{2}",
+      "exact_match": true,
+      "normalized_match": true,
+      "sympy_equivalent": true,
+      "failure_category": "none",
+      "elapsed_sec": 0.3711,
+      "error": null
+    },
+    {
+      "id": "f04_kinematics_1",
+      "expected": "v=u+at",
+      "predicted": "\\nu=u+\\alpha t",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": false,
+      "failure_category": "symbol_or_token_mismatch",
+      "elapsed_sec": 0.532,
+      "error": null
+    },
+    {
+      "id": "f05_ideal_gas",
+      "expected": "PV=nRT",
+      "predicted": "P V=n R T",
+      "exact_match": false,
+      "normalized_match": true,
+      "sympy_equivalent": true,
+      "failure_category": "whitespace_or_formatting",
+      "elapsed_sec": 0.1959,
+      "error": null
+    },
+    {
+      "id": "f06_gravitation",
+      "expected": "F=\\frac{Gm_{1}m_{2}}{r^{2}}",
+      "predicted": "F={\\frac{G m_{1}m_{2}}{r^{2}}}",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": true,
+      "failure_category": "whitespace_or_formatting",
+      "elapsed_sec": 0.7342,
+      "error": null
+    },
+    {
+      "id": "f07_kinetic_energy",
+      "expected": "K=\\frac{1}{2}mv^{2}",
+      "predicted": "K={\\frac{1}{2}}m\\nu^{2}",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": false,
+      "failure_category": "symbol_or_token_mismatch",
+      "elapsed_sec": 0.3317,
+      "error": null
+    },
+    {
+      "id": "f08_quadratic",
+      "expected": "x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}",
+      "predicted": "x={\\frac{-b\\pm{\\sqrt{b^{2}-4a c\\ }}}{2a}}",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": null,
+      "failure_category": "symbol_or_token_mismatch",
+      "elapsed_sec": 0.8635,
+      "error": null
+    },
+    {
+      "id": "f09_trig_identity",
+      "expected": "\\sin^{2}\\theta+\\cos^{2}\\theta=1",
+      "predicted": "\\sin^{2}\\!\\Theta+\\cos^{2}\\!\\Theta=1",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": true,
+      "failure_category": "whitespace_or_formatting",
+      "elapsed_sec": 0.3535,
+      "error": null
+    },
+    {
+      "id": "f10_polynomial",
+      "expected": "x^{2}+2x+1=0",
+      "predicted": "x^{2}+2x+1=0",
+      "exact_match": true,
+      "normalized_match": true,
+      "sympy_equivalent": true,
+      "failure_category": "none",
+      "elapsed_sec": 0.3199,
+      "error": null
+    },
+    {
+      "id": "f11_resistors",
+      "expected": "R=R_{1}+R_{2}",
+      "predicted": "R=R_{1}+R_{2}",
+      "exact_match": true,
+      "normalized_match": true,
+      "sympy_equivalent": true,
+      "failure_category": "none",
+      "elapsed_sec": 0.281,
+      "error": null
+    },
+    {
+      "id": "f12_wave",
+      "expected": "v=f\\lambda",
+      "predicted": "\\nu=f\\lambda",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": false,
+      "failure_category": "symbol_or_token_mismatch",
+      "elapsed_sec": 0.1768,
+      "error": null
+    },
+    {
+      "id": "f13_log_product",
+      "expected": "\\log(ab)=\\log(a)+\\log(b)",
+      "predicted": "{{\\bf l o}}_{\\Xi}(q b)={\\bf l o}_{\\Xi}(q)+{\\bf l o}_{\\Xi}(b)",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": false,
+      "failure_category": "symbol_or_token_mismatch",
+      "elapsed_sec": 0.7448,
+      "error": null
+    },
+    {
+      "id": "f14_ohm_fraction",
+      "expected": "I=\\frac{V}{R}",
+      "predicted": "I={\\frac{V}{R}}",
+      "exact_match": false,
+      "normalized_match": false,
+      "sympy_equivalent": true,
+      "failure_category": "whitespace_or_formatting",
+      "elapsed_sec": 0.2155,
+      "error": null
+    }
+  ]
+}

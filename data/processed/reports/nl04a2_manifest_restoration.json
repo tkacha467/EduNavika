@@ -1,0 +1,26 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "status": "RESTORED_AND_VERIFIED",
+  "restored_files": [
+    {
+      "path": "GSEB-Dataset/dataset_inventory.csv",
+      "source": "data/recovery/validated/nl04a1_git_recovery/GSEB-Dataset/dataset_inventory.csv",
+      "size_bytes": 20111,
+      "sha256": "b0eccd71084b8f77e2c480cf5438dc42d04979f347b5520178b85f4f90270b2c",
+      "hash_match": true,
+      "row_count": 86
+    },
+    {
+      "path": "GSEB-Dataset/dataset_manifest.json",
+      "source": "data/recovery/validated/nl04a1_git_recovery/GSEB-Dataset/dataset_manifest.json",
+      "size_bytes": 80144,
+      "sha256": "f0751a00f391b9a91a3eeb83bdfa64fd027ea9bfb22cf6646b60606d359ca27c",
+      "hash_match": true,
+      "textbook_entries": 86
+    }
+  ],
+  "csv_json_path_overlap": 86,
+  "git_index_unchanged": true,
+  "note": "Restoring manifest metadata does NOT restore the 13 missing Standard 11-12 Science textbook PDFs."
+}

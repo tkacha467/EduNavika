@@ -1,0 +1,10 @@
+{
+  "phase": "NL-FINALIZE",
+  "generated_at": "2026-12-25T13:33:54.593567+00:00",
+  "summary": "723 passed, 103 failed, 20 skipped, 93 warnings in 761.51s",
+  "passed": 723,
+  "failed": 103,
+  "skipped": 20,
+  "collection_errors": 0,
+  "delta_vs_initial": "+7 passed, -6 failed"
+}

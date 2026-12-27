@@ -1,0 +1,24 @@
+{
+  "phase": "NL-04A.2",
+  "generated_at": "2026-12-24T11:26:18.768459+00:00",
+  "verdicts": {
+    "BASELINE_PROTECTION": "PASSED",
+    "DATASET_MANIFEST_RESTORATION": "PASSED",
+    "MANIFEST_RECONCILIATION_TEST": "PASSED",
+    "VENV_ROLLBACK_PREP": "PASSED",
+    "PRIMARY_OCR_DEPENDENCY_REPAIR": "PASSED",
+    "REQUIREMENTS_CONSTRAINT_UPDATE": "PASSED",
+    "RAPID_LATEX_OCR_PRIMARY_EXECUTION": "PASSED",
+    "FORMULA_RECOGNITION_ACCURACY": "PARTIAL (14/14 executed, 3/14 exact, 6/14 normalized, 9/14 SymPy-equivalent)",
+    "GENERAL_PDF_TEXT_EXTRACTION": "PASSED (PyMuPDF 1.27.2 + RapidOCR verified)",
+    "TEXTBOOK_SOURCE_RECOVERY": "BLOCKED (0/13 core Std 11-12 PDFs; incoming/textbooks/ absent)",
+    "REPRESENTATIVE_TEXTBOOK_BENCHMARK": "BLOCKED (dependent on missing Std 11-12 textbook PDFs)",
+    "FAISS_COMPATIBILITY": "BLOCKED (Windows Application Control blocks _swigfaiss.pyd)",
+    "BM25_RETRIEVAL": "PASSED",
+    "LOCAL_GGUF_INFERENCE": "PASSED (preserved operational; app & settings verified)",
+    "PR03_PRODUCT_SCOPE_ISOLATION": "PASSED (9/9 passed)",
+    "FULL_CORPUS_RECONSTRUCTION_READY": "BLOCKED (awaiting 13 core Std 11-12 textbook PDFs)",
+    "RUNTIME_DB_UNCHANGED": "PASSED (106 chapters, 624 topics, 0 MCQs, 0 learning_contents, integrity ok)",
+    "HISTORICAL_DB_UNCHANGED": "PASSED (SHA-256 aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb)"
+  }
+}

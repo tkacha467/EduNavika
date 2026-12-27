@@ -1,0 +1,15 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "staging_db": "D:\\EduNavika\\data\\recovery\\validated\\nl03r\\ce3b_staging_reconstructed.db",
+  "staging_db_sha256": "8ed58431a8e3a0ee146aae558c39a7375f28161cb3e0bb86e72979fdd8d03ce2",
+  "integrity_check": "ok",
+  "foreign_key_check": [],
+  "alembic_version": "n0c1d2e3f4a5",
+  "books_completed": 13,
+  "resumed_books": [
+    "STD11_BIO",
+    "STD11_CHE_P1"
+  ],
+  "total_pages_processed": 2812
+}

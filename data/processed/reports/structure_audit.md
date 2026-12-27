@@ -5,56 +5,35 @@
 | Metric | Value |
 | :--- | :--- |
 | **Documents Audited** | 2 |
-| **PASS Count** | 2 |
+| **PASS Count** | 1 |
 | **REVIEW Count** | 0 |
-| **FAIL Count** | 0 |
+| **FAIL Count** | 1 |
 
 ## Document Structure Audit Table
 
 | Document | Expected Chs | Detected Chs | Exp Topics | Det Topics | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `Std-10 Science` | 13 | 13 | ~15-25 | 14 | **PASS** |
-| `Std-10 Mathematics` | 14 | 14 | ~35-50 | 17 | **PASS** |
+| `Std-11 Physics Part 1` | 7 | 1 | ~30-50 | 1 | **FAIL** |
+| `Std-12 Chemistry Part 1` | 5 | 5 | ~25-40 | 9 | **PASS** |
 
 ## Detailed Document Diagnostics
 
-### Std-10 Science (`PASS`)
+### Std-11 Physics Part 1 (`FAIL`)
 
-- Exact chapter count match: 13/13 chapters detected.
-
-**Detected Chapters:**
-
-- Ch 1: Chemical Reactions and Equations (pp. 12-24) — 2 topics
-- Ch 2: Acids, Bases and Salts (pp. 25-25) — 1 topics
-- Ch 3: Metals and Non-metals (pp. 25-25) — 1 topics
-- Ch 4: Carbon and its Compounds (pp. 25-25) — 1 topics
-- Ch 5: Life Processes (pp. 25-25) — 1 topics
-- Ch 6: Control and Coordination (pp. 25-25) — 1 topics
-- Ch 7: How do Organisms Reproduce? (pp. 25-25) — 1 topics
-- Ch 8: Heredity (pp. 25-25) — 1 topics
-- Ch 9: Light – Reflection and Refraction (pp. 25-25) — 1 topics
-- Ch 10: The Human Eye and the Colourful World (pp. 25-25) — 1 topics
-- Ch 11: Electricity (pp. 25-25) — 1 topics
-- Ch 12: Magnetic Effects of Electric Current (pp. 25-25) — 1 topics
-- Ch 13: Our Environment (pp. 25-25) — 1 topics
-
-### Std-10 Mathematics (`PASS`)
-
-- Exact chapter count match: 14/14 chapters detected.
+- Severe under-detection: 1 detected (expected 7).
 
 **Detected Chapters:**
 
-- Ch 1: Real Numbers (pp. 8-16) — 3 topics
-- Ch 2: Polynomials (pp. 17-24) — 2 topics
-- Ch 3: Pair of Linear Equations in Two Variables (pp. 25-25) — 1 topics
-- Ch 4: Quadratic Equations (pp. 25-25) — 1 topics
-- Ch 5: Arithmetic Progressions (pp. 25-25) — 1 topics
-- Ch 6: Triangles (pp. 25-25) — 1 topics
-- Ch 7: Coordinate Geometry (pp. 25-25) — 1 topics
-- Ch 8: Introduction to Trigonometry (pp. 25-25) — 1 topics
-- Ch 9: Some Applications of Trigonometry (pp. 25-25) — 1 topics
-- Ch 10: Circles (pp. 25-25) — 1 topics
-- Ch 11: Areas Related to Circles (pp. 25-25) — 1 topics
-- Ch 12: Surface Areas and Volumes (pp. 25-25) — 1 topics
-- Ch 13: Statistics (pp. 25-25) — 1 topics
-- Ch 14: Probability (pp. 25-25) — 1 topics
+- Ch 1: General Curriculum Content (pp. 1-25) — 1 topics
+
+### Std-12 Chemistry Part 1 (`PASS`)
+
+- Exact chapter count match: 5/5 chapters detected.
+
+**Detected Chapters:**
+
+- Ch 1: Solutions (pp. 16-24) — 5 topics
+- Ch 2: Electrochemistry (pp. 25-25) — 1 topics
+- Ch 3: Chemical Kinetics (pp. 25-25) — 1 topics
+- Ch 4: The d-and f-Block Elements (pp. 25-25) — 1 topics
+- Ch 5: Coordination Compounds (pp. 25-25) — 1 topics

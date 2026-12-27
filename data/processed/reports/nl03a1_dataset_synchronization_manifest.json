@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "synchronized_files_count": 64,
+  "total_bytes": 295164620,
+  "source_root": "data/recovery/incoming/old_laptop/Dataset/Dataset",
+  "destination_root": "GSEB-Dataset/Dataset/Dataset",
+  "jee_pdfs_copied": 52,
+  "neet_pdfs_copied": 12,
+  "overwrites": 0,
+  "automatic_ingestion_triggered": false,
+  "publication_status": "RIGHTS_PENDING_RAW_SOURCE_ONLY"
+}

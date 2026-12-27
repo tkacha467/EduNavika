@@ -1,0 +1,11 @@
+{
+  "generated_at": "2026-12-24T16:48:00+05:30",
+  "text_extraction_quality": "PASS (8/8 pages yielded 1,190-2,531 native chars and 1,064-2,451 OCR chars)",
+  "quantitative_ocr_accuracy": "NOT_VERIFIED (no page-level reference ground truth for JEE/NEET PDFs)",
+  "regression_tests": {
+    "passed": 34,
+    "failed": 1,
+    "skipped": 2,
+    "failed_detail": "test_scanner_manifest_reconciliation failed because GSEB-Dataset/dataset_manifest.json is missing on disk"
+  }
+}

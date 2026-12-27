@@ -1,0 +1,30 @@
+{
+  "phase": "NL-VALIDATE",
+  "generated_at": "2026-12-24T12:11:14.987255+00:00",
+  "module": "backend/app/retrieval/rag_guard.py",
+  "unit_tests": "backend/tests/test_rag_sufficiency_and_citations.py (3 passed)",
+  "gated_rag_e2e": [
+    {
+      "case": "supported_factual",
+      "gated_before_llm": false,
+      "raw_llm_response": "Gauss law relates electric flux through a closed surface to enclosed charge divided by epsilon_0.",
+      "citation_valid": false,
+      "citation_reason": "MISSING_CITATIONS",
+      "final_response": "INSUFFICIENT_CONTEXT"
+    },
+    {
+      "case": "out_of_scope",
+      "gated_before_llm": true,
+      "reason": "NO_SUFFICIENT_SCOPED_EVIDENCE",
+      "citation_valid": true,
+      "final_response": "INSUFFICIENT_CONTEXT"
+    },
+    {
+      "case": "retired_grade",
+      "gated_before_llm": true,
+      "reason": "RETIRED_OR_UNSUPPORTED_STANDARD:10",
+      "citation_valid": true,
+      "final_response": "INSUFFICIENT_CONTEXT"
+    }
+  ]
+}

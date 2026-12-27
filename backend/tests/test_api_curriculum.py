@@ -9,14 +9,14 @@ def test_curriculum_endpoints(client, seed_data):
     assert res.status_code == 200
     data = res.json()
     assert len(data) >= 1
-    assert data[0]["grade_number"] == 10
+    assert data[0]["grade_number"] == 11
 
     # 2. Subjects by Standard
     res = client.get(f"/api/v1/standards/{standard.id}/subjects")
     assert res.status_code == 200
     subjects = res.json()
     assert len(subjects) == 1
-    assert subjects[0]["code"] == "SCI-10"
+    assert subjects[0]["code"] == "PHY11"
 
     # 3. Chapters by Subject
     res = client.get(f"/api/v1/subjects/{subject.id}/chapters")
@@ -30,7 +30,7 @@ def test_curriculum_endpoints(client, seed_data):
     assert res.status_code == 200
     topics = res.json()
     assert len(topics) == 1
-    assert topics[0]["title"] == "Types of Chemical Reactions"
+    assert topics[0]["title"] == "Newton's Second Law"
 
     # 5. Get Topic by ID
     res = client.get(f"/api/v1/topics/{topic.id}")

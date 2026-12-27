@@ -1,0 +1,9 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "pipeline_module": "backend/app/domain/prediction/longitudinal_pipeline.py",
+  "contracts_module": "backend/app/domain/prediction/longitudinal_contracts.py",
+  "real_longitudinal_observations_in_runtime_db": 0,
+  "status": "DATA_COLLECTION_REQUIRED",
+  "ml_training_readiness": "BLOCKED"
+}

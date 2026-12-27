@@ -1,0 +1,8 @@
+{
+  "phase": "ED-CORE-01",
+  "generated_at": "2026-12-26T06:04:18.175025+00:00",
+  "service": "backend/app/services/recommendation_engine.py",
+  "classification": "DETERMINISTIC_RULE_ENGINE",
+  "test_suite": "backend/tests/test_automated_revision_planning.py (PASSED)",
+  "explainable_reason_sample": "Moderate retention risk; brief concept review recommended. Reinforce concepts to advance toward proficiency."
+}

@@ -1,0 +1,12 @@
+{
+  "generated_at": "2026-12-24T16:54:00+05:30",
+  "nl03r_readiness": "BLOCKED",
+  "blocking_items": [
+    "13 core Std 11-12 Science textbook PDFs missing on disk (or transfer data/ce3b_staging.db)",
+    "Awaiting approval to restore GSEB-Dataset/{dataset_inventory.csv,dataset_manifest.json} to working tree",
+    "Awaiting approval to pin tokenizers<1.0.0 and chardet<6.0.0 in primary .venv"
+  ],
+  "primary_venv_unchanged": true,
+  "runtime_db_unchanged": true,
+  "historical_db_unchanged": true
+}

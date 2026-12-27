@@ -1,0 +1,13 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "hash_fallback": {
+    "class": "LocalHashEmbeddingModel",
+    "classification": "Deterministic lexical/feature-hashing fallback (not trained semantic embeddings)",
+    "verified": true
+  },
+  "semantic_embeddings": {
+    "sentence_transformers_installed": false,
+    "dry_run_findings": "sentence-transformers 6.3.0 requires torch 2.16.0, transformers 5.27.1, scipy 1.17.1, scikit-learn 1.9.1 (~2+ GB native DLLs with AppControl risk); deferred to preserve repaired OCR environment."
+  }
+}

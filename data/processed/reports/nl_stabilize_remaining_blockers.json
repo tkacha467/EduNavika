@@ -1,0 +1,10 @@
+{
+  "phase": "NL-STABILIZE",
+  "generated_at": "2026-12-24T12:02:08.646174+00:00",
+  "blockers": [
+    "FAISS _swigfaiss.pyd blocked by Windows Application Control (mitigated via NumpyVectorStore).",
+    "sentence-transformers deferred (~2+ GB torch dependency with AppControl risk); LocalHashEmbeddingModel + BM25 active.",
+    "Human academic review (0 reviewed) and rights clearance (0 cleared; NEET publish_permission=FORBIDDEN) required before NL-03B live promotion.",
+    "Remaining backend suite failures in non-core/asset-dependent tests (112 in baseline; adaptive_practice reduced 13->7)."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-12-24T16:32:00+05:30",
+  "project_root": "D:\\EduNavika",
+  "excluded_dirs": [".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache"],
+  "classifications": {
+    "backend/": "APPLICATION_SOURCE",
+    "frontend/": "APPLICATION_SOURCE",
+    "scripts/": "DEVELOPMENT_UTILITY",
+    "GSEB-Dataset/": "CANONICAL_DATASET",
+    "data/edunavika_runtime.db": "RUNTIME_DATA",
+    "data/manifests/": "CANONICAL_DATASET",
+    "data/processed/": "RESEARCH_ARTIFACT",
+    "data/recovery/": "RECOVERY_ASSET",
+    "backups/": "DATABASE_BACKUP",
+    "models/": "RESEARCH_ARTIFACT",
+    "docs/": "DOCUMENTATION",
+    "MD's/": "HISTORICAL_DATA",
+    "scratch/": "TEMPORARY_ARTIFACT",
+    "edunavika.db": "HISTORICAL_DATA"
+  }
+}

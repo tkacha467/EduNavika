@@ -1,0 +1,10 @@
+{
+  "phase": "NL-FINALIZE",
+  "generated_at": "2026-12-25T13:33:54.593567+00:00",
+  "blockers": [
+    "Production content readiness & NL-03B live promotion remain BLOCKED (0 human-reviewed, 0 rights-cleared; NEET publish_permission=FORBIDDEN).",
+    "FAISS _swigfaiss.pyd blocked by Windows Application Control (mitigated via NumpyVectorStore).",
+    "Trained semantic embeddings unavailable (sentence-transformers deferred; LocalHashEmbeddingModel + BM25 active).",
+    "103 remaining backend suite failures in non-core/asset-dependent/legacy-fixture tests."
+  ]
+}

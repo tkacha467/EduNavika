@@ -1,0 +1,70 @@
+{
+  "benchmark_60": {
+    "dev": {
+      "total": 30,
+      "clean_total": 26,
+      "exact_match": 23,
+      "corrupt_total": 4,
+      "corruption_tp": 4,
+      "false_positives": 2
+    },
+    "held_out": {
+      "total": 30,
+      "clean_total": 25,
+      "exact_match": 15,
+      "corrupt_total": 5,
+      "corruption_tp": 4,
+      "false_positives": 3
+    }
+  },
+  "quarantined_2d_sample": {
+    "sampled": 6,
+    "promoted_to_recovered_unverified": 6,
+    "remained_quarantined": 0,
+    "details": [
+      {
+        "region_id": "1e056f8d-4c76-4ad0-a7e8-20a3de9e1ad3",
+        "pdf_page_number": 21,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 1.4939,
+        "recognized_latex": "\\frac{\\stackrel{\\infty}{\\leq}}{=}"
+      },
+      {
+        "region_id": "683607d1-8db7-4751-a2dd-8167eb021ca6",
+        "pdf_page_number": 25,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 0.389,
+        "recognized_latex": "\\frac{\\Xi}{\\Xi}"
+      },
+      {
+        "region_id": "9a932718-02c7-4904-a889-8f88534379c0",
+        "pdf_page_number": 25,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 0.3801,
+        "recognized_latex": "{\\frac{I}{2}}m\\upsilon^{2}=m\\ g\\,h"
+      },
+      {
+        "region_id": "b71cab99-8d0e-4eb3-be98-035865c0b777",
+        "pdf_page_number": 27,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 37.3717,
+        "recognized_latex": "\\begin{array}{l l}{{\\mathrm{Fill~in~the~blanks~by~suitable~comversion~of~units}}}\\\\ {{(\\mathrm{a)~1~Ag~m^{2}~s^{-2}~=\\ld"
+      },
+      {
+        "region_id": "48b777f5-8220-4dfb-a9ff-b7dc2b0cf226",
+        "pdf_page_number": 31,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 0.7228,
+        "recognized_latex": "t_{\\mathit{X}}={\\overline{{\\bigcup_{X}}}}\\,t+{\\frac{\\Delta t^{*}}{\\textbf{Z}}}"
+      },
+      {
+        "region_id": "1e98fb66-b91e-4a5e-9a66-67c370ebee16",
+        "pdf_page_number": 32,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 0.7369,
+        "recognized_latex": "={\\frac{a+16b-a-4b}{2.0}}\\ =\\ \\mathbb{G.0}\\times b"
+      }
+    ],
+    "elapsed_s": 61.72
+  }
+}
