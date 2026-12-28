@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
@@ -85,7 +85,12 @@ def get_student_learning_events(
         query = query.filter(LearningEvent.timestamp <= until)
 
     total_count = query.count()
-    items = query.order_by(LearningEvent.timestamp.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    items = (
+        query.order_by(LearningEvent.timestamp.desc(), LearningEvent.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
     total_pages = (total_count + page_size - 1) // page_size if page_size > 0 else 0
 
     return PaginatedResponse(

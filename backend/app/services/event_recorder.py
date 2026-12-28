@@ -110,11 +110,17 @@ class EventRecorderService:
                     idempotency_key=effective_idempotency_key,
                     event_metadata=meta if meta else None,
                 )
+                # On SQLite (pysqlite default isolation), ensure an explicit outer BEGIN
+                # exists before opening a SAVEPOINT; otherwise RELEASE SAVEPOINT auto-commits
+                # even when auto_commit=False, breaking caller rollback safety.
+                bind = db.get_bind()
+                if bind is not None and bind.dialect.name == "sqlite":
+                    conn = db.connection()
+                    fairy = conn.connection
+                    raw_conn = getattr(fairy, "driver_connection", None) or fairy
+                    if hasattr(raw_conn, "in_transaction") and not raw_conn.in_transaction:
+                        conn.exec_driver_sql("BEGIN")
                 try:
-                    if db.get_bind().dialect.name == "sqlite":
-                        raw_conn = db.connection().connection
-                        if hasattr(raw_conn, "in_transaction") and not raw_conn.in_transaction:
-                            db.connection().exec_driver_sql("BEGIN")
                     with db.begin_nested():
                         db.add(event)
                         db.flush()

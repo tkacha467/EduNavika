@@ -16,7 +16,6 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import joblib
 import numpy as np
 
 from backend.app.domain.prediction.temporal_retention_adapter import MODEL_B_ALL_FEATURES
@@ -118,6 +117,10 @@ class ResearchInferenceService:
             return None
         actual_sha = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
         if actual_sha != spec.expected_sha256:
+            return None
+        try:
+            import joblib
+        except ImportError:
             return None
         model = joblib.load(artifact_path)
         self._loaded_models[spec.model_id] = model
