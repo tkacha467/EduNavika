@@ -46,7 +46,7 @@ def test_curriculum_hierarchy_and_cascade(db_session, seed_data):
     chapter = seed_data["chapter"]
     topic = seed_data["topic"]
 
-    assert topic.chapter.subject.standard.grade_number == 10
+    assert topic.chapter.subject.standard.grade_number == 11
 
     # Add content to topic
     content = LearningContent(
@@ -62,7 +62,7 @@ def test_curriculum_hierarchy_and_cascade(db_session, seed_data):
     db_session.commit()
 
     assert content.id is not None
-    assert content.topic.title == "Types of Chemical Reactions"
+    assert content.topic.title == "Newton's Second Law"
 
     # Verify cascade delete
     db_session.delete(chapter)

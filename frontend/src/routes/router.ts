@@ -55,7 +55,7 @@ import {
 import { bindExamWorkspaceEvents } from '../features/student/ExamWorkspace';
 import { bindPyqWorkspaceEvents } from '../features/student/PyqWorkspace';
 import { bindConceptMapEvents } from '../features/student/ConceptPerformanceMap';
-import { studentConceptLab, bindConceptLabEvents } from '../features/student/ConceptLab';
+import { studentConceptLab, bindConceptLabEvents, resetConceptLabCache } from '../features/student/ConceptLab';
 import { bindLearningProfileEvents } from '../features/student/LearningProfileCard';
 import { studentMistakeNotebook, bindMistakeNotebookEvents } from '../features/student/MistakeNotebook';
 import { bindAcademicContentReviewEvents, resetAcademicReviewCache } from '../features/teacher/AcademicContentReviewPanel';
@@ -299,6 +299,7 @@ export function renderCurrentRoute(): void {
   if (lastActiveUserId !== nextUserId) {
     lastActiveUserId = nextUserId;
     clearStudentViewsExamCache();
+    resetConceptLabCache();
     resetTeacherDashboardState();
     resetAcademicReviewCache();
   }
@@ -370,6 +371,7 @@ function bindShellInteractions(): void {
     btnLogout.onclick = () => {
       lastActiveUserId = null;
       clearStudentViewsExamCache();
+      resetConceptLabCache();
       resetTeacherDashboardState();
       resetAcademicReviewCache();
       authService.logout();
@@ -409,6 +411,20 @@ if (typeof window !== 'undefined') {
     const hash = window.location.hash.replace(/^#\/?/, '');
     if (hash && hash !== currentRoute) {
       navigate(hash);
+    }
+  });
+}
+
+// Auth expiration listener: clear caches and redirect cleanly to login
+if (typeof window !== 'undefined') {
+  window.addEventListener('edunavika:authExpired', () => {
+    lastActiveUserId = null;
+    clearStudentViewsExamCache();
+    resetConceptLabCache();
+    resetTeacherDashboardState();
+    resetAcademicReviewCache();
+    if (currentRoute !== 'login' && currentRoute !== 'landing' && currentRoute !== 'register') {
+      navigate('login');
     }
   });
 }

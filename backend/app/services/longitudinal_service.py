@@ -304,6 +304,10 @@ class LongitudinalAssessmentService:
             except Exception as exc:
                 raise LongitudinalAuthorizationError(getattr(exc, "detail", str(exc))) from exc
 
+        from backend.app.services.recommendation_engine import RecommendationEngineService
+        if not RecommendationEngineService.is_eligible_curriculum_topic(db, student, topic):
+            raise LongitudinalAuthorizationError("Topic is outside active Standard 11-12 curriculum scope.")
+
         return student, topic
 
     # ------------------------------------------------------------------

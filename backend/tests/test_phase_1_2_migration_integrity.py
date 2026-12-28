@@ -50,10 +50,10 @@ def test_single_alembic_head_and_ancestry():
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
     assert len(heads) == 1, f"Expected exactly 1 head, got {heads}"
-    assert heads[0] == "l8a9b0c1d2e3"
+    assert heads[0] == "n0c1d2e3f4a5"
 
-    e5_rev = script.get_revision("l8a9b0c1d2e3")
-    assert e5_rev.down_revision == "k7f8a9b0c1d2"
+    e5_rev = script.get_revision("n0c1d2e3f4a5")
+    assert e5_rev.down_revision == "m9b0c1d2e3f4"
     longitudinal_rev = script.get_revision("c9d0e1f2a3b4")
     assert longitudinal_rev.down_revision == "b8c9d0e1f2a3"
     parity_rev = script.get_revision("b8c9d0e1f2a3")
@@ -75,7 +75,7 @@ def test_fresh_sqlite_upgrade_downgrade_reupgrade_and_schema(monkeypatch):
 
         # 1. Verify current revision
         revs = c.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("l8a9b0c1d2e3",)]
+        assert revs == [("n0c1d2e3f4a5",)]
 
         # 2. Foreign key integrity
         c.execute("PRAGMA foreign_keys = ON")
@@ -129,7 +129,7 @@ def test_fresh_sqlite_upgrade_downgrade_reupgrade_and_schema(monkeypatch):
 
         conn = sqlite3.connect(db_path)
         revs = conn.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("l8a9b0c1d2e3",)]
+        assert revs == [("n0c1d2e3f4a5",)]
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         assert "competitive_assessment_sessions" in tables
@@ -149,7 +149,7 @@ def test_disposable_clone_from_b2c3d4e5f6a7_preserves_data(monkeypatch):
         conn_pre = sqlite3.connect(db_path)
         pre_counts = {
             t: conn_pre.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
-            for t in ("users", "student_profiles", "questions", "learning_events", "topics")
+            for t in ("users", "student_profiles", "mcq_questions", "learning_events", "topics")
         }
         conn_pre.close()
 
@@ -158,7 +158,7 @@ def test_disposable_clone_from_b2c3d4e5f6a7_preserves_data(monkeypatch):
 
         conn_post = sqlite3.connect(db_path)
         revs = conn_post.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("l8a9b0c1d2e3",)]
+        assert revs == [("n0c1d2e3f4a5",)]
         assert conn_post.execute("PRAGMA foreign_key_check").fetchall() == []
 
         for t, expected in pre_counts.items():
@@ -185,7 +185,7 @@ def test_branch_head_convergence_to_final_head(branch_rev, monkeypatch):
 
         conn = sqlite3.connect(db_path)
         revs = conn.execute("SELECT version_num FROM alembic_version").fetchall()
-        assert revs == [("l8a9b0c1d2e3",)]
+        assert revs == [("n0c1d2e3f4a5",)]
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         assert "competitive_assessment_sessions" in tables

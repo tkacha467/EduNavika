@@ -3,7 +3,7 @@
 import { icon } from '../utils/icons';
 import { NavGroup, User } from '../types';
 import { REVISION_QUEUE } from '../features/student/studentData';
-import { t, getLanguage } from '../utils/i18n';
+import { t, tp, getLanguage } from '../utils/i18n';
 import { getSelectedExam, getExamMetadata, ExamSelection } from '../services/examService';
 import { escapeHtml } from '../utils/sanitize';
 
@@ -153,11 +153,11 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
     ? crumbs
         .map((c, i) =>
           i === crumbs.length - 1
-            ? `<b>${escapeHtml(c)}</b>`
-            : `<span>${escapeHtml(c)}</span><span class="sep">&rsaquo;</span>`
+            ? `<b>${escapeHtml(tp(c))}</b>`
+            : `<span>${escapeHtml(tp(c))}</span><span class="sep">&rsaquo;</span>`
         )
         .join('')
-    : '<b>Dashboard</b>';
+    : `<b>${escapeHtml(tp('Dashboard'))}</b>`;
 
   const currentLang = getLanguage();
   let currentExam: ExamSelection = 'GENERAL';
@@ -196,25 +196,25 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
 
   return `
 <div id="app" class="app">
-  <a href="#main" class="skip-link">Skip to main content</a>
+  <a href="#main" class="skip-link">${escapeHtml(t('shell.skipToMain', 'Skip to main content'))}</a>
   <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
     <div class="side-head">
       <div class="side-mark">E</div>
       <div class="side-brand">
         <b>EduNavika</b>
-        <span style="font-size:10px;color:var(--text-3);font-weight:600;letter-spacing:.02em">Adaptive Learning Platform</span>
+        <span style="font-size:10px;color:var(--text-3);font-weight:600;letter-spacing:.02em">${escapeHtml(t('shell.platformSubtitle', 'Adaptive Learning Platform'))}</span>
       </div>
       <button class="side-toggle" id="btnToggleSidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
     </div>
     <nav class="side-nav" id="sideNav">${navHtml}</nav>
-    <button type="button" class="side-r1-link" data-go="review1" title="Open read-only Review 1 Showcase">
-      ${icon('sparkles')} <span class="lbl">Review 1 Showcase</span>
+    <button type="button" class="side-r1-link" data-go="review1" title="${escapeHtml(t('shell.review1Showcase', 'Review 1 Showcase'))}">
+      ${icon('sparkles')} <span class="lbl">${escapeHtml(t('shell.review1Showcase', 'Review 1 Showcase'))}</span>
     </button>
     <div class="side-foot">
       <div class="av" id="sideAvatar">${escapeHtml(user.initials || 'U')}</div>
-      <div class="info"><b id="sideName">${escapeHtml(user.full_name)}</b><span id="sideMeta">${escapeHtml(role === 'student' ? (needsProfileCorrection ? 'Setup Required' : user.grade || 'Class 11–12') : 'Faculty')} &middot; ${role === 'student' ? examMeta.shortLabel : escapeHtml(user.section || 'Science')}</span></div>
+      <div class="info"><b id="sideName">${escapeHtml(user.full_name)}</b><span id="sideMeta">${escapeHtml(role === 'student' ? (needsProfileCorrection ? t('shell.setupRequired', 'Setup Required') : user.grade || t('shell.class1112', 'Class 11–12')) : t('shell.faculty', 'Faculty'))} &middot; ${role === 'student' ? examMeta.shortLabel : escapeHtml(user.section || t('shell.science', 'Science'))}</span></div>
     </div>
   </aside>
 
@@ -284,20 +284,20 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
     <main class="main edu-fade-in" id="main" tabindex="-1">${pageHtml}</main>
     ${role === 'student' ? `
     <nav class="mobile-bottom-nav" aria-label="Quick mobile navigation">
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/dashboard' ? 'on' : ''}" data-go="student/dashboard" aria-label="Home">
-        ${icon('home')}<span>Home</span>
+      <button type="button" class="mobile-nav-item ${currentRoute === 'student/dashboard' ? 'on' : ''}" data-go="student/dashboard" aria-label="${escapeHtml(t('mobile.home', 'Home'))}">
+        ${icon('home')}<span>${escapeHtml(t('mobile.home', 'Home'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${['student/learning', 'student/concept-lab', 'student/checkpoints', 'student/subjects'].includes(currentRoute) ? 'on' : ''}" data-go="student/learning" aria-label="Learn">
-        ${icon('book')}<span>Learn</span>
+      <button type="button" class="mobile-nav-item ${['student/learning', 'student/concept-lab', 'student/checkpoints', 'student/subjects'].includes(currentRoute) ? 'on' : ''}" data-go="student/learning" aria-label="${escapeHtml(t('mobile.learn', 'Learn'))}">
+        ${icon('book')}<span>${escapeHtml(t('mobile.learn', 'Learn'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${['student/practice', 'student/pyqs', 'student/assessments', 'student/exams'].includes(currentRoute) ? 'on' : ''}" data-go="student/practice" aria-label="Practice and Exams">
-        ${icon('target')}<span>Practice</span>
+      <button type="button" class="mobile-nav-item ${['student/practice', 'student/pyqs', 'student/assessments', 'student/exams'].includes(currentRoute) ? 'on' : ''}" data-go="student/practice" aria-label="${escapeHtml(t('mobile.practice', 'Practice'))}">
+        ${icon('target')}<span>${escapeHtml(t('mobile.practice', 'Practice'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${['student/analytics', 'student/knowledge', 'student/mistakes'].includes(currentRoute) ? 'on' : ''}" data-go="student/analytics" aria-label="My Intelligence">
-        ${icon('chart')}<span>Intelligence</span>
+      <button type="button" class="mobile-nav-item ${['student/analytics', 'student/knowledge', 'student/mistakes'].includes(currentRoute) ? 'on' : ''}" data-go="student/analytics" aria-label="${escapeHtml(t('mobile.intelligence', 'Intelligence'))}">
+        ${icon('chart')}<span>${escapeHtml(t('mobile.intelligence', 'Intelligence'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/revision' ? 'on' : ''}" data-go="student/revision" aria-label="Revision">
-        ${icon('refresh')}<span>Revision</span>
+      <button type="button" class="mobile-nav-item ${currentRoute === 'student/revision' ? 'on' : ''}" data-go="student/revision" aria-label="${escapeHtml(t('mobile.revision', 'Revision'))}">
+        ${icon('refresh')}<span>${escapeHtml(t('mobile.revision', 'Revision'))}</span>
       </button>
     </nav>` : ''}
   </div>

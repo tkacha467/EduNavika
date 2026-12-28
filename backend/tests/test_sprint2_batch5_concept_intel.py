@@ -71,6 +71,8 @@ def test_pyq_concept_mapping_excludes_std10_and_normalizes_stats(tmp_path):
             answer_verification_status="VERIFIED",
             quarantine_status="CLEAN",
             eligibility_for_scoring="ELIGIBLE_FOR_SCORING",
+            publish_permission="APPROVED",
+            rights_status="CLEARED",
             content_hash="h" * 64,
         )
         db.add(q1)

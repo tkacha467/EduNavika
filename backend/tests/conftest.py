@@ -391,3 +391,95 @@ def student_auth_headers(db_session, seed_data):
 def teacher_auth_headers(db_session, seed_data):
     """Session-bound Bearer headers for the seeded synthetic teacher user."""
     return create_session_headers(db_session, seed_data["teacher_user"])
+
+
+@pytest.fixture
+def active_science_curriculum_factory(db_session):
+    """Centralized deterministic factory for active Std 11-12 Science + explicit retired Std 10 negative fixture."""
+    import uuid
+    from backend.app.domain.enums import ContentType, OptionKey, QuestionDifficulty, QuestionStatus
+    from backend.app.models.curriculum_models import LearningContent
+    from backend.app.models.assessment_models import MCQQuestion
+
+    def _build(*, include_retired_std10: bool = False):
+        std11 = db_session.query(Standard).filter(Standard.grade_number == 11).first()
+        if not std11:
+            std11 = Standard(id=str(uuid.uuid4()), grade_number=11, name="Standard 11", is_active=True)
+            db_session.add(std11)
+        std12 = db_session.query(Standard).filter(Standard.grade_number == 12).first()
+        if not std12:
+            std12 = Standard(id=str(uuid.uuid4()), grade_number=12, name="Standard 12", is_active=True)
+            db_session.add(std12)
+        db_session.flush()
+
+        subjects = {}
+        chapters = {}
+        topics = {}
+        specs = [
+            (11, std11, "Physics", "PHY11-FAC", "Laws of Motion", "Newton's Second Law", "F = ma"),
+            (11, std11, "Chemistry", "CHEM11-FAC", "Some Basic Concepts of Chemistry", "Mole Concept", "n = m / M"),
+            (11, std11, "Mathematics", "MATH11-FAC", "Sets", "Subsets and Power Sets", "n(P(A)) = 2^n"),
+            (11, std11, "Biology", "BIO11-FAC", "The Living World", "Taxonomic Categories", "Kingdom to Species"),
+            (12, std12, "Physics", "PHY12-FAC", "Electric Charges and Fields", "Coulomb's Law", "F = k q1 q2 / r^2"),
+            (12, std12, "Mathematics", "MATH12-FAC", "Matrices", "Matrix Multiplication", "(AB)_ij"),
+        ]
+        for grade, std_obj, sname, scode, ctitle, ttitle, obj in specs:
+            subj = db_session.query(Subject).filter(Subject.standard_id == std_obj.id, Subject.name == sname).first()
+            if not subj:
+                subj = Subject(id=str(uuid.uuid4()), standard_id=std_obj.id, name=sname, code=scode, is_active=True)
+                db_session.add(subj)
+                db_session.flush()
+            ch = Chapter(id=str(uuid.uuid4()), subject_id=subj.id, chapter_number=1, title=ctitle, source_reference=f"Std-{grade}_{sname}.pdf", is_active=True)
+            db_session.add(ch)
+            db_session.flush()
+            tp = Topic(id=str(uuid.uuid4()), chapter_id=ch.id, topic_order=1, title=ttitle, learning_objectives=obj, is_active=True)
+            db_session.add(tp)
+            db_session.flush()
+            lc = LearningContent(
+                id=str(uuid.uuid4()),
+                topic_id=tp.id,
+                content_type=ContentType.DEFINITION,
+                title=f"{ttitle} — Core Concept",
+                content_text=f"Test-only grounded explanation for {ttitle}: {obj}.",
+                source_document=f"Std-{grade}_{sname}_Test.pdf",
+                source_page=1,
+                chunk_identifier=f"test_{scode.lower()}_01",
+                content_metadata={"academic_review": {"status": "HUMAN_APPROVED"}, "eligibility": {"student_learning": True}, "test_only": True},
+            )
+            mcq = MCQQuestion(
+                id=str(uuid.uuid4()),
+                topic_id=tp.id,
+                question_text=f"[{sname} {grade}] Conceptual check for {ttitle}:",
+                option_a="Correct relation",
+                option_b="Inverse relation",
+                option_c="Zero value",
+                option_d="Undefined",
+                correct_option=OptionKey.A,
+                explanation=f"Verified test explanation for {ttitle}.",
+                difficulty=QuestionDifficulty.MEDIUM,
+                status=QuestionStatus.APPROVED,
+            )
+            db_session.add_all([lc, mcq])
+            subjects[(grade, sname)] = subj
+            chapters[(grade, sname)] = ch
+            topics[(grade, sname)] = tp
+
+        retired = None
+        if include_retired_std10:
+            std10 = Standard(id=str(uuid.uuid4()), grade_number=10, name="Standard 10", is_active=False)
+            db_session.add(std10)
+            db_session.flush()
+            s10 = Subject(id=str(uuid.uuid4()), standard_id=std10.id, name="Science", code="SCI10-RET", is_active=False)
+            db_session.add(s10)
+            db_session.flush()
+            c10 = Chapter(id=str(uuid.uuid4()), subject_id=s10.id, chapter_number=1, title="Retired Ch", is_active=False)
+            db_session.add(c10)
+            db_session.flush()
+            t10 = Topic(id=str(uuid.uuid4()), chapter_id=c10.id, topic_order=1, title="Retired Topic", is_active=False)
+            db_session.add(t10)
+            retired = {"standard": std10, "subject": s10, "chapter": c10, "topic": t10}
+
+        db_session.commit()
+        return {"std11": std11, "std12": std12, "subjects": subjects, "chapters": chapters, "topics": topics, "retired": retired}
+
+    return _build

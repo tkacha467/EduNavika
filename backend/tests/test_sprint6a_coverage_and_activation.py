@@ -19,7 +19,7 @@ from backend.app.services.curriculum_promotion_service import CurriculumPromotio
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RESTORED_HISTORICAL_SHA256 = "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C"
+RESTORED_HISTORICAL_SHA256 = "AA32CC3F9CA793CB616A368821ABF470E5F7AB7E25DB20E23AB44ABB53E9BDFB"
 
 
 def test_chapter_readiness_distinguishes_independent_eligibility_states(db_session, seed_data):
@@ -108,6 +108,7 @@ def test_activate_approved_content_idempotent_and_rejects_historical_db(db_sessi
         source_document="Std-10.pdf",
         source_page=10,
         content_metadata={
+            "rights_status": "CLEARED",
             "academic_review": {
                 "status": "HUMAN_APPROVED",
                 "reviewer_id": seed_data["teacher_user"].id,

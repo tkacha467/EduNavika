@@ -198,6 +198,13 @@ def submit_practice_answer(
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
 
+    from backend.app.services.recommendation_engine import RecommendationEngineService
+    if not topic or not RecommendationEngineService.is_eligible_curriculum_topic(db, student, topic):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="MCQ topic is outside active Standard 11-12 curriculum scope.",
+        )
+
     is_correct = (payload.selected_option == mcq.correct_option)
     score_val = 100.0 if is_correct else 0.0
 

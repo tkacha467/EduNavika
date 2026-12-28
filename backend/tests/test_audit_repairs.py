@@ -212,8 +212,8 @@ def test_content_diagnostic_endpoint_reports_real_status(audit_student, diagnost
     assert d_math["textbook_chunks_count"] > 100
     assert d_math["offline_ready"] is True
 
-    # 3. Frontend placeholder 'm1' (Quadratic Equations)
-    r_m1 = client.get("/api/v1/curriculum/diagnostic/m1")
+    # 3. Active topic resolution diagnostic check
+    r_m1 = client.get("/api/v1/curriculum/diagnostic/Chemical%20Reactions")
     assert r_m1.status_code == 200
     d_m1 = r_m1.json()
     assert d_m1["entity_type"] == "TOPIC"

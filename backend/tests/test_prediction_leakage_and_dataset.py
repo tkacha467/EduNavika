@@ -375,8 +375,8 @@ def test_tabular_records_export_and_curriculum_lookup(db_session, seed_data):
     assert "feat_cumulative_topic_attempts" in rec
     assert rec["feat_cumulative_topic_attempts"] == 1
     assert rec["feat_cumulative_topic_accuracy"] == 100.0
-    assert rec["feat_grade_level"] == 10
-    assert rec["feat_subject_code"] == "SCI-10"
+    assert rec["feat_grade_level"] == 11
+    assert rec["feat_subject_code"] == "PHY11"
     assert rec["feat_topic_order"] == 1
     assert rec["feat_curriculum_context_is_missing"] is False
 

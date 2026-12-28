@@ -111,6 +111,10 @@ class EventRecorderService:
                     event_metadata=meta if meta else None,
                 )
                 try:
+                    if db.get_bind().dialect.name == "sqlite":
+                        raw_conn = db.connection().connection
+                        if hasattr(raw_conn, "in_transaction") and not raw_conn.in_transaction:
+                            db.connection().exec_driver_sql("BEGIN")
                     with db.begin_nested():
                         db.add(event)
                         db.flush()

@@ -1,8 +1,40 @@
 import os
+from pathlib import Path
 from typing import List
+from urllib.parse import urlparse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, model_validator
 from sqlalchemy.engine.url import make_url
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_DEV_DEFAULT_CORS_ORIGINS: List[str] = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3013",
+    "http://127.0.0.1:3013",
+    "http://localhost:3014",
+    "http://127.0.0.1:3014",
+    "http://localhost:3015",
+    "http://127.0.0.1:3015",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:8001",
+    "http://127.0.0.1:8001",
+]
+_PROTECTED_DB_FILENAMES = {
+    "edunavika.db",
+    "edunavika_runtime.db",
+    "ce3b_staging_reconstructed.db",
+    "ce3b_staging_work.db",
+}
+_PROTECTED_DB_RESOLVED_PATHS = {
+    (_REPO_ROOT / "edunavika.db").resolve(),
+    (_REPO_ROOT / "data" / "edunavika_runtime.db").resolve(),
+    (_REPO_ROOT / "data" / "recovery" / "validated" / "nl03r" / "ce3b_staging_reconstructed.db").resolve(),
+    (_REPO_ROOT / "data" / "recovery" / "validated" / "nl_validate" / "ce3b_staging_work.db").resolve(),
+}
 
 
 class Settings(BaseSettings):
@@ -28,22 +60,8 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     
     # CORS
-    BACKEND_CORS_ORIGINS: List[str] = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:3013",
-        "http://127.0.0.1:3013",
-        "http://localhost:3014",
-        "http://127.0.0.1:3014",
-        "http://localhost:3015",
-        "http://127.0.0.1:3015",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://localhost:8001",
-        "http://127.0.0.1:8001",
-    ]
+    # Production never inherits localhost/test defaults; missing config fails closed ([]).
+    BACKEND_CORS_ORIGINS: List[str] = Field(default_factory=list)
     
     # On-Device SLM (Small Language Model) Inference
     EDUNAVIKA_LOCAL_MODEL_PATH: str = Field(
@@ -114,17 +132,52 @@ class Settings(BaseSettings):
         if backend_name not in {"sqlite", "postgresql"}:
             raise ValueError(f"Unsupported DATABASE_URL dialect: '{backend_name}'")
 
-        if self.ENV.lower() in {"production", "prod"}:
+        env_lower = (self.ENV or "").strip().lower()
+        is_prod = env_lower in {"production", "prod"}
+
+        if "BACKEND_CORS_ORIGINS" not in self.model_fields_set:
+            if not is_prod and env_lower in {"development", "demo", "testing"}:
+                self.BACKEND_CORS_ORIGINS = list(_DEV_DEFAULT_CORS_ORIGINS)
+            else:
+                self.BACKEND_CORS_ORIGINS = []
+
+        cleaned_origins: List[str] = []
+        for origin in self.BACKEND_CORS_ORIGINS:
+            o = (origin or "").strip()
+            if not o:
+                continue
+            if o == "*":
+                raise ValueError("Wildcard '*' in BACKEND_CORS_ORIGINS is forbidden when credentials are enabled")
+            parsed_origin = urlparse(o)
+            if parsed_origin.scheme not in {"http", "https"} or not parsed_origin.netloc:
+                raise ValueError(f"Invalid CORS origin format: '{o}'")
+            if is_prod and (parsed_origin.hostname or "").lower() in {"localhost", "127.0.0.1", "0.0.0.0", "::1"}:
+                raise ValueError(f"Production BACKEND_CORS_ORIGINS cannot include loopback origin '{o}'")
+            cleaned_origins.append(o)
+        self.BACKEND_CORS_ORIGINS = cleaned_origins
+
+        if is_prod:
             if len(self.SECRET_KEY) < 32 or "insecure" in self.SECRET_KEY.lower():
                 raise ValueError("Production requires an environment-supplied SECRET_KEY of at least 32 characters")
             if backend_name != "postgresql":
                 raise ValueError("Production requires an explicitly configured PostgreSQL DATABASE_URL")
 
         if self.ALLOW_DEV_DEMO_FIXTURES:
-            if self.ENV.lower() not in {"development", "demo"}:
+            if env_lower not in {"development", "demo"}:
                 raise ValueError("ALLOW_DEV_DEMO_FIXTURES is forbidden outside development/demo environments")
-            if "edunavika_runtime.db" in raw_url.lower() or raw_url.lower().endswith("/edunavika.db"):
-                raise ValueError("ALLOW_DEV_DEMO_FIXTURES cannot target protected runtime or historical databases")
+            if backend_name != "sqlite":
+                raise ValueError("ALLOW_DEV_DEMO_FIXTURES is only permitted for disposable SQLite databases")
+            db_target = (parsed_url.database or "").strip()
+            if db_target and db_target != ":memory:":
+                raw_path = Path(db_target)
+                candidate = raw_path if raw_path.is_absolute() else (_REPO_ROOT / raw_path)
+                resolved = candidate.resolve()
+                if (
+                    raw_path.name.lower() in _PROTECTED_DB_FILENAMES
+                    or resolved.name.lower() in _PROTECTED_DB_FILENAMES
+                    or resolved in _PROTECTED_DB_RESOLVED_PATHS
+                ):
+                    raise ValueError("ALLOW_DEV_DEMO_FIXTURES cannot target protected runtime, historical, or staging databases")
         return self
 
 

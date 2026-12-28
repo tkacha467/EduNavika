@@ -44,7 +44,7 @@ import {
   CurriculumHierarchyResponse,
 } from '../../services/curriculumService';
 import { STUDENT, getCurrentUser } from '../../services/authService';
-import { resolveActiveGrade } from '../../utils/productScope';
+import { resolveActiveGrade, EXAM_SUBJECT_ELIGIBILITY } from '../../utils/productScope';
 import { adaptiveService } from '../../services/adaptiveService';
 import { explanationService } from '../../services/explanationService';
 import { teacherService } from '../../services/teacherService';
@@ -2524,10 +2524,15 @@ export async function loadCurriculumHierarchy(force: boolean = false): Promise<v
   try {
     const data = await curriculumService.getHierarchy(resolveActiveGrade(getCurrentUser()));
     if (data) {
-      hierarchyState.data = data;
-      if (!hierarchyState.selectedSubjectId && data.subjects.length > 0) {
-        const preferred = data.subjects.find(s => s.name.toLowerCase().includes('mathematics')) || data.subjects[0];
-        hierarchyState.selectedSubjectId = preferred ? preferred.id : data.subjects[0].id;
+      const selectedExam = getSelectedExam();
+      const allowed = EXAM_SUBJECT_ELIGIBILITY[selectedExam];
+      const filteredSubjects = allowed
+        ? data.subjects.filter(s => allowed.some(a => s.name.toLowerCase().includes(a.toLowerCase())))
+        : data.subjects;
+      hierarchyState.data = { ...data, subjects: filteredSubjects };
+      if (!hierarchyState.selectedSubjectId || !filteredSubjects.some(s => s.id === hierarchyState.selectedSubjectId)) {
+        const preferred = filteredSubjects.find(s => s.name.toLowerCase().includes('physics')) || filteredSubjects[0];
+        hierarchyState.selectedSubjectId = preferred ? preferred.id : undefined;
       }
     }
   } catch (err) {

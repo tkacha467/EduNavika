@@ -18,10 +18,12 @@ from backend.tests.test_sprint1_batch2_batch5_exams import _auth_headers
 
 
 def _make_topic(db_session):
-    std = Standard(grade_number=10, name=f"Std 10 {uuid.uuid4().hex[:4]}", is_active=True)
-    db_session.add(std)
-    db_session.flush()
-    subj = Subject(standard_id=std.id, name="Science", code=f"SCI-{uuid.uuid4().hex[:4]}", is_active=True)
+    std = db_session.query(Standard).filter(Standard.grade_number == 11).first()
+    if not std:
+        std = Standard(grade_number=11, name=f"Std 11 {uuid.uuid4().hex[:4]}", is_active=True)
+        db_session.add(std)
+        db_session.flush()
+    subj = Subject(standard_id=std.id, name="Chemistry", code=f"CHEM-{uuid.uuid4().hex[:4]}", is_active=True)
     db_session.add(subj)
     db_session.flush()
     ch = Chapter(subject_id=subj.id, chapter_number=1, title="Chemical Reactions", is_active=True)
@@ -124,7 +126,9 @@ def test_blueprints_and_academic_review_version_bound_workflow(client, db_sessio
         topic_id=top.id,
         title="Lime water reaction",
         content_type=ContentType.EXPLANATION,
-        content_text="CO2 reacts with Ca(OH)2 to form insoluble CaCO3.",
+        content_text="Carbon dioxide reacts with aqueous calcium hydroxide (lime water) to form insoluble white calcium carbonate.",
+        source_document="Std-11_Chemistry.pdf",
+        source_page=12,
     )
     db_session.add(lc)
     db_session.flush()
@@ -139,7 +143,7 @@ def test_blueprints_and_academic_review_version_bound_workflow(client, db_sessio
         option_c="Nitrogen",
         option_d="Hydrogen",
         correct_option=OptionKey.A,
-        explanation="CO2 reacts with Ca(OH)2 to form insoluble CaCO3.",
+        explanation="Carbon dioxide reacts with aqueous calcium hydroxide (lime water) to form an insoluble white precipitate of calcium carbonate.",
         difficulty=QuestionDifficulty.EASY,
         status=QuestionStatus.DRAFT,
         language="en",
@@ -152,8 +156,16 @@ def test_blueprints_and_academic_review_version_bound_workflow(client, db_sessio
     h_rev = _auth_headers(db_session, reviewer)
     h_stu = _auth_headers(db_session, student)
 
-    # Blueprints cover all 5 pilot topics = 330 items
-    bp = ResearchPilotReadinessService(db_session).get_pilot_topic_blueprints()
+    # Blueprints cover all 5 active Std 11 pilot topics = 330 items
+    from backend.app.services.research_pilot_readiness_service import PilotTopicSpec
+    std11_specs = [
+        PilotTopicSpec(top.id, top.title, "Ch. 1"),
+        PilotTopicSpec(str(uuid.uuid4()), "Laws of Motion", "Ch. 2"),
+        PilotTopicSpec(str(uuid.uuid4()), "Work, Energy and Power", "Ch. 3"),
+        PilotTopicSpec(str(uuid.uuid4()), "Thermodynamics", "Ch. 4"),
+        PilotTopicSpec(str(uuid.uuid4()), "Chemical Bonding", "Ch. 5"),
+    ]
+    bp = ResearchPilotReadinessService(db_session).get_pilot_topic_blueprints(pilot_topics=std11_specs)
     assert bp["total_planned_items"] == 330
     assert len(bp["topics"]) == 5
 

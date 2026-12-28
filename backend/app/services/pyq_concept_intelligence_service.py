@@ -38,6 +38,29 @@ def _tokenize(text: str) -> Set[str]:
     return {t for t in tokens if len(t) >= 3 and t not in _STOPWORDS}
 
 
+_SCIENTIFIC_SYNONYMS = {
+    "capacitance": ["capacitor", "dielectric", "farad", "electrostatic"],
+    "inductance": ["inductor", "solenoid", "faraday", "lenz", "emf"],
+    "thermodynamics": ["enthalpy", "entropy", "gibbs", "isothermal", "adiabatic", "carnot"],
+    "equilibrium": ["kp", "kc", "le", "chatelier", "buffer", "ph"],
+    "genetics": ["dna", "rna", "transcription", "translation", "mendel", "allele", "codon"],
+    "photosynthesis": ["chloroplast", "calvin", "rubisco", "atp", "nadph", "psii"],
+    "cell": ["mitosis", "meiosis", "prophase", "metaphase", "anaphase", "cytokinesis"],
+    "optics": ["lens", "mirror", "refraction", "diffraction", "snell", "focal"],
+    "waves": ["frequency", "wavelength", "doppler", "resonance", "shm", "oscillation"],
+    "bonding": ["hybridisation", "hybridization", "vsepr", "orbital", "sigma", "dipole"],
+}
+
+
+def _expand_scientific_tokens(tokens: Set[str]) -> Set[str]:
+    out = set(tokens)
+    for k, syns in _SCIENTIFIC_SYNONYMS.items():
+        if k in out or any(s in out for s in syns):
+            out.add(k)
+            out.update(syns)
+    return out
+
+
 class PYQConceptIntelligenceService:
     """Explainable PYQ-to-Standard-11/12 concept mapping and historical statistics."""
 
@@ -45,6 +68,83 @@ class PYQConceptIntelligenceService:
 
     def __init__(self, db: Session):
         self.db = db
+
+    def map_text_hybrid(
+        self,
+        *,
+        question_text: str,
+        corpus_items: List[Dict[str, Any]],
+        min_score: float = 0.25,
+        min_margin: float = 0.03,
+        top_k: int = 3,
+    ) -> Dict[str, Any]:
+        """
+        Evidence-based hybrid BM25 + Jaccard ranking with multi-skill support
+        and strict confidence-based abstention. Never forces assignments.
+        """
+        from rank_bm25 import BM25Okapi
+
+        if not corpus_items:
+            return {"status": "UNMAPPED_ABSTAINED", "top_k": [], "verified_student_knowledge": False}
+
+        qtoks = _expand_scientific_tokens(_tokenize(question_text))
+        if not qtoks:
+            return {"status": "UNMAPPED_ABSTAINED", "top_k": [], "verified_student_knowledge": False}
+
+        docs = [sorted(_expand_scientific_tokens(set(it["tokens"]))) for it in corpus_items]
+        bm25 = BM25Okapi(docs)
+        bm_scores = bm25.get_scores(sorted(qtoks))
+        max_bm = float(max(bm_scores)) if len(bm_scores) else 0.0
+
+        scored = []
+        for idx, it in enumerate(corpus_items):
+            dtoks = set(docs[idx])
+            bm_norm = (float(bm_scores[idx]) / max_bm) if max_bm > 0 else 0.0
+            inter = len(qtoks & dtoks)
+            jaccard = (inter / len(qtoks | dtoks)) if (qtoks or dtoks) else 0.0
+            h_score = round(0.60 * bm_norm + 0.40 * jaccard, 4)
+            if h_score > 0:
+                scored.append((h_score, it))
+        scored.sort(key=lambda x: x[0], reverse=True)
+
+        top_candidates = [
+            {
+                "topic_id": c["topic_id"],
+                "topic_title": c.get("topic_title", ""),
+                "chapter_id": c.get("chapter_id"),
+                "chapter_title": c.get("chapter_title", ""),
+                "score": sc,
+            }
+            for sc, c in scored[:top_k]
+        ]
+
+        if not scored or scored[0][0] < min_score:
+            return {
+                "status": "UNMAPPED_ABSTAINED",
+                "top_k": top_candidates,
+                "human_review_state": "REVIEW_PENDING",
+                "verified_student_knowledge": False,
+            }
+
+        top_sc, top_it = scored[0]
+        sec_sc, sec_it = scored[1] if len(scored) > 1 else (0.0, None)
+        margin = round(top_sc - sec_sc, 4)
+
+        if margin >= min_margin:
+            status = "MAPPED_CANDIDATE"
+        elif sec_it and sec_sc >= min_score and top_it.get("chapter_id") != sec_it.get("chapter_id"):
+            status = "MULTI_SKILL_CANDIDATE"
+        else:
+            status = "AMBIGUOUS_ABSTAINED"
+
+        return {
+            "status": status,
+            "confidence": top_sc,
+            "margin": margin,
+            "top_k": top_candidates,
+            "human_review_state": "REVIEW_PENDING",
+            "verified_student_knowledge": False,
+        }
 
     def _load_std11_12_concepts(self, subject_name: Optional[str] = None) -> List[Dict[str, Any]]:
         q = (

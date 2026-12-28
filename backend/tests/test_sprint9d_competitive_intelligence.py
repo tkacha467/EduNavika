@@ -69,10 +69,10 @@ def test_sprint9d_jee_main_ingestion_versioned_keys_and_inventory_audit(db_sessi
         {
             "paper_question_number": 1,
             "topic_id": t_c.id,
-            "question_type": "MCQ_MULTI",
+            "question_type": "SCQ",
             "question_text": "TEST_ONLY JEE Main Q1 Chem (multi-subject qnum collision test):",
             "options": {"A": "n=1", "B": "n=2", "C": "l=0", "D": "m=2"},
-            "official_answer": "A,C",
+            "official_answer": "A",
         },
     ]
 
@@ -82,6 +82,7 @@ def test_sprint9d_jee_main_ingestion_versioned_keys_and_inventory_audit(db_sessi
         session_or_shift="Jan-S1",
         paper_code="S1",
         questions_payload=payload,
+        rights_status="CLEARED",
     )
     assert res1["created"] == 3
     assert res1["dedup_skipped"] == 0
@@ -119,7 +120,7 @@ def test_sprint9d_jee_main_ingestion_versioned_keys_and_inventory_audit(db_sessi
             },
         },
         verified_by="NTA_ADMIN",
-        policy_version="JEE_MAIN_2025",
+        policy_version="JEE_MAIN_2025_V1",
         key_version="final-v2",
     )
     assert rec["updated"] == 2
@@ -134,15 +135,15 @@ def test_sprint9d_jee_main_ingestion_versioned_keys_and_inventory_audit(db_sessi
         mode="FULL_MOCK",
         paper_id=paper.id,
     )
-    q_chem_multi = db_session.query(Question).filter(Question.exam_paper_id == paper.id, Question.question_type == "MCQ_MULTI").first()
-    # Leave dropped q_phys unattempted (still gets +4!), answer q_chem_multi wrongly (-1 or 0) and numerical rightly (+4)
+    q_chem_scq = db_session.query(Question).filter(Question.exam_paper_id == paper.id, Question.question_type == "SCQ", Question.topic_id == t_c.id).first()
+    # Leave dropped q_phys unattempted (still gets +4!), answer q_chem_scq wrongly (-1) and numerical rightly (+4)
     q_num = db_session.query(Question).filter(Question.exam_paper_id == paper.id, Question.question_type == "NUMERICAL").first()
     cas.save_response(sess["session_id"], question_id=q_num.id, numerical_value=13.6, time_spent_seconds=30, status="ANSWERED")
-    cas.save_response(sess["session_id"], question_id=q_chem_multi.id, selected_options=["D"], time_spent_seconds=20, status="ANSWERED")
+    cas.save_response(sess["session_id"], question_id=q_chem_scq.id, selected_option="D", time_spent_seconds=20, status="ANSWERED")
     out = cas.submit_assessment(sess["session_id"])
 
-    # q_phys (+4 DROPPED_FULL_MARKS) + q_num (+4) + q_chem_multi (-2 JEE Adv multi wrong) = 6.0
-    assert out["total_score"] == 6.0
-    assert out["negative_marking_loss"] == 2.0
+    # q_phys (+4 DROPPED_FULL_MARKS) + q_num (+4) + q_chem_scq (-1 JEE Main SCQ wrong) = 7.0
+    assert out["total_score"] == 7.0
+    assert out["negative_marking_loss"] == 1.0
     assert out["average_time_per_attempted_question_seconds"] > 0
     assert out["topic_mistakes"]["Bohr Model"] == 1

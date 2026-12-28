@@ -7,8 +7,19 @@ import {
 } from '../../services/chapterExamService';
 import { escapeHtml } from '../../utils/sanitize';
 import { bindCopilotWidgetEvents, renderCopilotWidget } from './CopilotDrawer';
+import { getSelectedExam } from '../../services/examService';
+import { EXAM_SUBJECT_ELIGIBILITY } from '../../utils/productScope';
 
 export type SimulationKind = 'OHMS_LAW' | 'KINEMATICS' | 'QUADRATIC' | 'PROJECTILE' | 'IDEAL_GAS';
+
+export function recommendSimulationForTopic(topicTitle: string, subjectName: string = ''): SimulationKind {
+  const s = `${subjectName} ${topicTitle}`.toLowerCase();
+  if (s.includes('projectile') || s.includes('motion in a plane') || s.includes('trajectory')) return 'PROJECTILE';
+  if (s.includes('kinematic') || s.includes('motion in a straight') || s.includes('velocity') || s.includes('acceleration')) return 'KINEMATICS';
+  if (s.includes('thermo') || s.includes('kinetic theory') || s.includes('ideal gas') || s.includes('gas') || s.includes('states of matter')) return 'IDEAL_GAS';
+  if (s.includes('quadratic') || s.includes('polynomial') || s.includes('equation') || s.includes('math')) return 'QUADRATIC';
+  return 'OHMS_LAW';
+}
 
 export interface OhmsLawResult {
   equivalentResistanceOhm: number;
@@ -155,14 +166,30 @@ export const conceptLabState = {
 
 let labTopicsLoaded = false;
 
+export function resetConceptLabCache(): void {
+  labTopicsLoaded = false;
+  conceptLabState.topics = [];
+  conceptLabState.selectedTopicId = '';
+  conceptLabState.labData = null;
+  conceptLabState.error = null;
+  conceptLabState.loading = false;
+}
+
 export async function loadConceptLab(topicId?: string): Promise<void> {
+  if (typeof localStorage !== 'undefined' && !localStorage.getItem('edunavika_token')) {
+    return;
+  }
   if (conceptLabState.loading) return;
   conceptLabState.loading = true;
   conceptLabState.error = null;
   try {
     if (!labTopicsLoaded || conceptLabState.topics.length === 0) {
       const mapRes = await chapterExamService.getConceptPerformanceMap();
-      conceptLabState.topics = mapRes.concepts || [];
+      const allowed = EXAM_SUBJECT_ELIGIBILITY[getSelectedExam()];
+      const allTopics = mapRes.concepts || [];
+      conceptLabState.topics = allowed
+        ? allTopics.filter((c: any) => !c.subject_name || allowed.some(a => String(c.subject_name).toLowerCase().includes(a.toLowerCase())))
+        : allTopics;
       labTopicsLoaded = true;
     }
     const targetId =
@@ -172,6 +199,12 @@ export async function loadConceptLab(topicId?: string): Promise<void> {
     if (targetId) {
       conceptLabState.selectedTopicId = targetId;
       conceptLabState.labData = await chapterExamService.getConceptLab(targetId);
+      const matched = conceptLabState.topics.find((c: any) => c.topic_id === targetId);
+      if (matched) {
+        const mTitle = (matched as any).topic_title || (matched as any).title || '';
+        const mSubj = (matched as any).subject_name || '';
+        conceptLabState.activeSim = recommendSimulationForTopic(mTitle, mSubj);
+      }
     }
   } catch (err: any) {
     conceptLabState.error = err?.message || 'Unable to load Concept Lab.';

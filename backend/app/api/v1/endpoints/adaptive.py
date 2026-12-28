@@ -34,6 +34,8 @@ class RevisionOutcomeRequest(BaseModel):
     response_time_ms: Optional[int] = Field(None, ge=0)
     session_id: Optional[str] = None
     idempotency_key: Optional[str] = None
+    question_id: Optional[str] = None
+    selected_answer: Optional[str] = None
 
 
 
@@ -181,6 +183,83 @@ def get_personalized_explanation(
         )
 
 
+def _evaluate_revision_research_eligibility(
+    db: Session,
+    *,
+    student_id: str,
+    topic_id: str,
+    question: Any,
+    session_id: Optional[str],
+    response_time_ms: Optional[int],
+    idempotency_key: Optional[str],
+) -> tuple[bool, Optional[str]]:
+    """
+    Server-verified correctness alone never authorizes research inclusion.
+    Requires STRICT_RESEARCH protocol, assigned round+item, academic approval,
+    active consent + ResearchApprovalRecord, valid timing, and idempotency key.
+    """
+    from datetime import datetime, timezone
+    from backend.app.domain.enums import QuestionStatus
+    from backend.app.models.longitudinal_models import (
+        AssessmentProtocol,
+        LongitudinalCycle,
+        LongitudinalRoundRecord,
+        ResearchPseudonym,
+        RoundItemAssignment,
+    )
+    from backend.app.services.longitudinal_service import LongitudinalAssessmentService
+
+    if not idempotency_key or not idempotency_key.strip():
+        return False, "MISSING_IDEMPOTENCY_KEY"
+    if response_time_ms is None or response_time_ms <= 0:
+        return False, "MISSING_OR_INVALID_TIMING"
+    if not session_id:
+        return False, "NO_STRICT_RESEARCH_SESSION"
+    if not getattr(question, "formal_assessment_eligible", False) or not getattr(question, "reviewer_id", None) or not getattr(question, "reviewed_at", None):
+        return False, "ITEM_NOT_ACADEMICALLY_APPROVED"
+    q_status = question.status.value if hasattr(question.status, "value") else str(question.status)
+    if q_status not in (QuestionStatus.APPROVED.value, QuestionStatus.PUBLISHED.value):
+        return False, "ITEM_STATUS_NOT_ELIGIBLE"
+
+    round_rec = db.query(LongitudinalRoundRecord).filter(LongitudinalRoundRecord.id == session_id).first()
+    if not round_rec:
+        return False, "ASSIGNED_ROUND_NOT_FOUND"
+    cycle = db.query(LongitudinalCycle).filter(
+        LongitudinalCycle.id == round_rec.cycle_id,
+        LongitudinalCycle.student_id == student_id,
+        LongitudinalCycle.topic_id == topic_id,
+    ).first()
+    if not cycle:
+        return False, "CYCLE_TOPIC_OR_STUDENT_MISMATCH"
+    proto = db.query(AssessmentProtocol).filter(AssessmentProtocol.id == cycle.protocol_id).first()
+    if not proto or proto.question_selection_policy != "STRICT_RESEARCH":
+        return False, "PROTOCOL_NOT_STRICT_RESEARCH"
+
+    assignment = db.query(RoundItemAssignment).filter(
+        RoundItemAssignment.round_record_id == round_rec.id,
+        RoundItemAssignment.question_id == question.id,
+    ).first()
+    if not assignment:
+        return False, "ITEM_NOT_ASSIGNED_TO_ROUND"
+
+    pseudo = db.query(ResearchPseudonym).filter(ResearchPseudonym.student_id == student_id).first()
+    now = datetime.now(timezone.utc)
+    if not pseudo or pseudo.consent_status != "CONSENTED" or pseudo.withdrawn_at is not None:
+        return False, "CONSENT_NOT_ACTIVE"
+    if pseudo.consent_expires_at and pseudo.consent_expires_at <= now:
+        return False, "CONSENT_EXPIRED"
+    if not pseudo.institutional_approval_ref:
+        return False, "MISSING_INSTITUTIONAL_APPROVAL_REF"
+    try:
+        LongitudinalAssessmentService.verify_institutional_approval_record(
+            db, pseudo.institutional_approval_ref, protocol_version=proto.version
+        )
+    except Exception:
+        return False, "INVALID_OR_EXPIRED_APPROVAL_RECORD"
+
+    return True, None
+
+
 @router.post(
     "/revision-outcome",
     summary="Process a completed revision attempt and drive signal lifecycle"
@@ -198,18 +277,53 @@ def process_revision_outcome(
             detail=f"Student profile {payload.student_id} not found"
         )
 
+    # Server-authoritative scoring when question_id + selected_answer are provided;
+    # server-verified correctness alone NEVER authorizes research inclusion.
+    effective_score = payload.score
+    effective_correctness = payload.correctness
+    telemetry_trust = "CLIENT_REPORTED_UNVERIFIED"
+    research_eligible = False
+    research_exclusion_reason: Optional[str] = "CLIENT_REPORTED_UNVERIFIED"
+
+    if payload.question_id is not None:
+        from backend.app.models import MCQQuestion
+        q = db.query(MCQQuestion).filter(MCQQuestion.id == payload.question_id).first()
+        if not q:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Question not found")
+        if q.topic_id != payload.topic_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Question topic_id does not match payload.topic_id")
+        if payload.selected_answer is None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="selected_answer required when question_id is provided")
+        effective_correctness = (payload.selected_answer.strip().upper() == str(q.correct_option).strip().upper())
+        effective_score = 100.0 if effective_correctness else 0.0
+        telemetry_trust = "SERVER_VERIFIED"
+        research_eligible, research_exclusion_reason = _evaluate_revision_research_eligibility(
+            db,
+            student_id=payload.student_id,
+            topic_id=payload.topic_id,
+            question=q,
+            session_id=payload.session_id,
+            response_time_ms=payload.response_time_ms,
+            idempotency_key=payload.idempotency_key,
+        )
+
     # Record longitudinal REVISION learning event
     event = EventRecorderService.record_event(
         db=db,
         student_id=payload.student_id,
         topic_id=payload.topic_id,
         event_type=EventType.REVISION,
-        score=payload.score,
-        correctness=payload.correctness,
+        score=effective_score,
+        correctness=effective_correctness,
         response_time_ms=payload.response_time_ms,
         session_id=payload.session_id,
         idempotency_key=payload.idempotency_key,
-        event_metadata={"revision_flow": True},
+        event_metadata={
+            "revision_flow": True,
+            "telemetry_trust": telemetry_trust,
+            "research_eligible": research_eligible,
+            "research_exclusion_reason": research_exclusion_reason,
+        },
         auto_commit=False,
     )
 
@@ -217,11 +331,18 @@ def process_revision_outcome(
         db=db,
         student_id=payload.student_id,
         topic_id=payload.topic_id,
-        score=payload.score,
-        correctness=payload.correctness,
+        score=effective_score,
+        correctness=effective_correctness,
         response_time_ms=payload.response_time_ms
     )
-    return {"status": "SUCCESS", "lifecycle_update": result, "event_id": event.id}
+    return {
+        "status": "SUCCESS",
+        "lifecycle_update": result,
+        "event_id": event.id,
+        "telemetry_trust": telemetry_trust,
+        "research_eligible": research_eligible,
+        "research_exclusion_reason": research_exclusion_reason,
+    }
 
 
 class CompleteAssessmentRequest(BaseModel):
@@ -258,11 +379,18 @@ def complete_assessment(
             detail=f"Topic '{payload.topic_id}' could not be resolved"
         )
 
+    if payload.correct_answers > payload.total_questions:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="correct_answers cannot exceed total_questions",
+        )
+    server_score = round((payload.correct_answers / payload.total_questions) * 100.0, 2)
+
     revision_plan = adaptive_service.evaluate_assessment_performance(
         db=db,
         student_id=student.id,
         topic_id=topic.id,
-        score=payload.score,
+        score=server_score,
         total_questions=payload.total_questions,
         correct_answers=payload.correct_answers,
     )
@@ -271,7 +399,9 @@ def complete_assessment(
         "status": "SUCCESS",
         "student_id": student.id,
         "topic_id": topic.id,
-        "score": payload.score,
+        "score": server_score,
+        "telemetry_trust": "CLIENT_REPORTED_FORMATIVE_ONLY",
+        "research_eligible": False,
         "revision_required": revision_plan is not None,
         "revision_plan_id": revision_plan.id if revision_plan else None,
         "priority": revision_plan.priority.value if revision_plan else None,

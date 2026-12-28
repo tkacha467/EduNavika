@@ -27,9 +27,22 @@ export function getCsrfCookie(): string | null {
   return raw ? decodeURIComponent(raw) : null;
 }
 
+function clearStoredAuthAndNotify(): void {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEY_TOKEN);
+    localStorage.removeItem(STORAGE_KEY_USER);
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('edunavika:authExpired'));
+  }
+}
+
 async function tryRefreshAccessToken(): Promise<string | null> {
   const csrf = getCsrfCookie();
-  if (!csrf || typeof fetch === 'undefined') return null;
+  if (!csrf || typeof fetch === 'undefined') {
+    clearStoredAuthAndNotify();
+    return null;
+  }
 
   if (refreshPromise) return refreshPromise;
 
@@ -44,9 +57,8 @@ async function tryRefreshAccessToken(): Promise<string | null> {
         },
       });
       if (!resp.ok) {
-        if (resp.status === 401 && typeof localStorage !== 'undefined') {
-          localStorage.removeItem(STORAGE_KEY_TOKEN);
-          localStorage.removeItem(STORAGE_KEY_USER);
+        if (resp.status === 401) {
+          clearStoredAuthAndNotify();
         }
         return null;
       }
@@ -55,6 +67,7 @@ async function tryRefreshAccessToken(): Promise<string | null> {
         localStorage.setItem(STORAGE_KEY_TOKEN, data.access_token);
         return data.access_token as string;
       }
+      clearStoredAuthAndNotify();
       return null;
     } catch {
       return null;
@@ -101,6 +114,7 @@ export async function request<T>(
       if (newToken) {
         return request<T>(endpoint, { ...options, _retried: true });
       }
+      clearStoredAuthAndNotify();
     }
 
     if (!response.ok) {

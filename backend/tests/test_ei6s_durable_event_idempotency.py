@@ -80,7 +80,9 @@ def test_ei6s_disposable_runtime_clone_migration_roundtrip(tmp_path, monkeypatch
     rev_before = c0.execute("SELECT version_num FROM alembic_version").fetchone()[0]
     ev_before = c0.execute("SELECT COUNT(*) FROM learning_events").fetchone()[0]
     c0.close()
-    assert rev_before == "m9b0c1d2e3f4"
+    assert rev_before in {"m9b0c1d2e3f4", "n0c1d2e3f4a5"}
+    if rev_before == "n0c1d2e3f4a5":
+        command.downgrade(cfg, "m9b0c1d2e3f4")
 
     # Upgrade to n0c1d2e3f4a5
     command.upgrade(cfg, "n0c1d2e3f4a5")

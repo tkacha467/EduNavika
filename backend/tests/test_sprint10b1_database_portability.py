@@ -89,7 +89,7 @@ def test_disposable_alembic_upgrade_downgrade_portability(tmp_path: Path, monkey
     try:
         with eng.connect() as conn:
             rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-            assert rev == "l8a9b0c1d2e3"
+            assert rev == "n0c1d2e3f4a5"
     finally:
         eng.dispose()
 
@@ -100,7 +100,7 @@ def test_disposable_alembic_upgrade_downgrade_portability(tmp_path: Path, monkey
     try:
         with eng2.connect() as conn:
             rev2 = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
-            assert rev2 == "l8a9b0c1d2e3"
+            assert rev2 == "n0c1d2e3f4a5"
     finally:
         eng2.dispose()
 

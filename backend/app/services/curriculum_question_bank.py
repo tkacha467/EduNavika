@@ -1969,10 +1969,13 @@ CANONICAL_CURRICULUM_BANK["ca0f1790-74e6-4214-919b-47dfb6eedb5c"] = CANONICAL_CU
 
 def sync_canonical_questions_to_db(db) -> int:
     """
-    Idempotently synchronizes all canonical curriculum questions into the SQLite `mcq_questions` table.
-    Ensures real database persistence, valid foreign keys to `topics` and `learning_contents`,
-    and full provenance tracking.
+    Legacy test-only helper that synchronizes canonical sample questions into an isolated test DB.
+    Strictly forbidden outside ENV=testing to prevent Grade 10-to-11 reassignment in runtime/demo DBs.
     """
+    import os
+    from backend.app.core.config import settings as _cfg
+    if (_cfg.ENV or "").lower() != "testing" and os.getenv("ENV", "").lower() != "testing":
+        raise RuntimeError("sync_canonical_questions_to_db is strictly restricted to isolated ENV=testing suites.")
     from backend.app.models.assessment_models import MCQQuestion, OptionKey, QuestionDifficulty, QuestionStatus
     from backend.app.models import Topic, Chapter, Subject, Standard, LearningContent
     import uuid
@@ -2005,28 +2008,27 @@ def sync_canonical_questions_to_db(db) -> int:
                 subj_canonical = "Mathematics"
             elif any(k in subj_raw.lower() for k in ["chem", "phys", "bio", "science"]):
                 subj_canonical = "Science & Technology"
-            elif "eng" in subj_raw.lower():
-                subj_canonical = "English Literature & Language"
-            elif "social" in subj_raw.lower():
-                subj_canonical = "Social Science"
+            elif "eng" in subj_raw.lower() or "social" in subj_raw.lower():
+                continue
             else:
                 subj_canonical = subj_raw
 
+            s11 = db.query(Standard).filter(Standard.grade_number == 11).first()
+            if not s11:
+                s11 = Standard(grade_number=11, name="Standard 11", description="Active Standard 11 Science", is_active=True)
+                db.add(s11)
+                db.flush()
             subj = db.query(Subject).filter(
-                (Subject.name == subj_canonical) | (Subject.name.ilike(f"%{subj_canonical}%"))
+                Subject.standard_id == s11.id,
+                (Subject.name == subj_canonical) | (Subject.name.ilike(f"%{subj_canonical}%")),
             ).first()
             if not subj:
-                s10 = db.query(Standard).filter((Standard.grade_number == 10) | (Standard.name.ilike("%10%"))).first()
-                if not s10:
-                    s10 = Standard(grade_number=10, name="Standard 10", description="GSEB Standard 10")
-                    db.add(s10)
-                    db.flush()
                 subj = Subject(
                     id=str(uuid.uuid4()),
-                    standard_id=s10.id,
+                    standard_id=s11.id,
                     name=subj_canonical,
-                    code=subj_canonical.lower().replace(" ", "_").replace("&", "and"),
-                    description=f"GSEB Standard 10 {subj_canonical}",
+                    code=f"11-{subj_canonical.lower().replace(' ', '_').replace('&', 'and')}",
+                    description=f"Standard 11 {subj_canonical}",
                     is_active=True
                 )
                 db.add(subj)

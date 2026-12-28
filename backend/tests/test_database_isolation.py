@@ -219,7 +219,7 @@ def test_7_persistent_database_remains_completely_unmodified(isolated_db_info):
     assert state["integrity"] == [("ok",)], f"Integrity check failed: {state['integrity']}"
     assert state["foreign_keys"] == [], f"Foreign key violations found: {state['foreign_keys']}"
     if state["alembic_version"]:
-        assert state["alembic_version"] in (["f1e2d3c4b5a6"], ["a1b2c3d4e5f6"], ["b2c3d4e5f6a7"]), f"Alembic version corrupted: {state['alembic_version']}"
+        assert state["alembic_version"] in (["e025394444f5"], ["f1e2d3c4b5a6"], ["a1b2c3d4e5f6"], ["b2c3d4e5f6a7"]), f"Alembic version corrupted: {state['alembic_version']}"
 
     # Verify core table row counts match expected baseline
     counts = state["row_counts"]
@@ -287,7 +287,7 @@ def test_9_canonical_question_sync_idempotency_and_no_duplicate_standards(db_ses
     first_sync = sync_canonical_questions_to_db(db_session)
     stds = db_session.query(Standard).all()
     assert len(stds) == 1, f"Expected exactly 1 standard created, got {len(stds)}"
-    assert stds[0].grade_number == 10
+    assert stds[0].grade_number == 11
     assert first_sync > 0, "Expected questions to be synced on first run"
 
     # Repeated sync

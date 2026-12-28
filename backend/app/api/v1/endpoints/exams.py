@@ -108,7 +108,7 @@ def _resolve_student_profile_id(current_user: User, db: Session) -> str:
 class StartChapterExamRequest(BaseModel):
     exam_code: str = Field(default="NCERT_CHAPTER")
     mode: str = Field(default="SINGLE_CHAPTER")
-    chapter_ids: List[str] = Field(..., min_length=1)
+    chapter_ids: List[str] = Field(default_factory=list)
     question_count: int = Field(default=10, ge=1, le=100)
     duration_minutes: int = Field(default=30, ge=1, le=240)
     allow_repeat: bool = Field(default=False)

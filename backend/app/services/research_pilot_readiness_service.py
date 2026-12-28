@@ -77,13 +77,13 @@ class ResearchPilotReadinessService:
     def __init__(self, db: Session):
         self.db = db
 
-    def audit_pilot_question_bank(self) -> Dict[str, Any]:
+    def audit_pilot_question_bank(self, pilot_topics: Optional[List[PilotTopicSpec]] = None) -> Dict[str, Any]:
         topic_reports: List[Dict[str, Any]] = []
         total_target = 0
         total_formal_eligible = 0
         total_candidates = 0
 
-        for spec in PILOT_TOPICS:
+        for spec in (pilot_topics if pilot_topics is not None else PILOT_TOPICS):
             total_target += spec.total_target
             qs = self.db.query(MCQQuestion).filter(MCQQuestion.topic_id == spec.topic_id).all()
             lc_count = self.db.query(LearningContent).filter(LearningContent.topic_id == spec.topic_id).count()
@@ -126,7 +126,7 @@ class ResearchPilotReadinessService:
             "total_existing_candidates": total_candidates,
             "total_formal_eligible": total_formal_eligible,
             "total_shortfall": max(0, total_target - total_formal_eligible),
-            "pilot_question_bank_status": "READY" if total_formal_eligible >= total_target else "NOT_READY",
+            "pilot_question_bank_status": "READY" if (total_target > 0 and total_formal_eligible >= total_target) else "NOT_READY",
             "topics": topic_reports,
         }
 
@@ -503,10 +503,10 @@ class ResearchPilotReadinessService:
             "seed": seed,
         }
 
-    def get_pilot_topic_blueprints(self) -> Dict[str, Any]:
+    def get_pilot_topic_blueprints(self, pilot_topics: Optional[List[PilotTopicSpec]] = None) -> Dict[str, Any]:
         """Return structured authoring blueprints across active Standard 11-12 Science pilot topics."""
         blueprints: List[Dict[str, Any]] = []
-        for spec in PILOT_TOPICS:
+        for spec in (pilot_topics if pilot_topics is not None else PILOT_TOPICS):
             lc_cnt = self.db.query(LearningContent).filter(LearningContent.topic_id == spec.topic_id).count()
             existing_qs = self.db.query(MCQQuestion).filter(MCQQuestion.topic_id == spec.topic_id).all()
             formal_cnt = sum(
@@ -526,7 +526,7 @@ class ResearchPilotReadinessService:
                 "slot_quotas": dict(SLOT_QUOTAS),
                 "authoring_status": "CANDIDATES_STAGED_AWAITING_REVIEW" if len(existing_qs) >= spec.total_target else "BLUEPRINT_READY_FOR_AUTHORING",
             })
-        return {"total_planned_items": sum(s.total_target for s in PILOT_TOPICS), "topics": blueprints}
+        return {"total_planned_items": sum(b["total_target"] for b in blueprints), "topics": blueprints}
 
     def get_pilot_readiness_report(self) -> Dict[str, Any]:
         bank = self.audit_pilot_question_bank()

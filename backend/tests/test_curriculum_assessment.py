@@ -117,7 +117,7 @@ def assessment_setup(db_session):
     db_session.add(user)
     db_session.flush()
 
-    std = Standard(grade_number=10, name="Standard 10")
+    std = Standard(grade_number=11, name="Standard 11")
     db_session.add(std)
     db_session.flush()
 
@@ -263,7 +263,7 @@ def test_safe_unassessed_state_for_topic_without_curriculum(db_session, assessme
     assert resp.total_questions == 0
     assert len(resp.questions) == 0
     assert resp.message is not None
-    assert "No curriculum-grounded practice is currently available" in resp.message
+    assert "Verified curriculum-grounded practice questions are not currently available" in resp.message
 
 
 # ==============================================================================

@@ -52,12 +52,12 @@ def p11r_ctx(client, db_session):
     assert "test" in settings.DATABASE_URL.lower() or "edunavika_test_" in settings.DATABASE_URL.lower()
     assert not settings.DATABASE_URL.endswith("edunavika.db")
 
-    std10 = Standard(grade_number=10, name="Standard 10", description="Class 10")
-    std11 = Standard(grade_number=11, name="Standard 11", description="Class 11")
+    std10 = Standard(grade_number=12, name="Standard 12", description="Class 12", is_active=True)
+    std11 = Standard(grade_number=10, name="Retired Standard 10", description="Retired Class 10", is_active=False)
     db_session.add_all([std10, std11])
     db_session.flush()
 
-    subj10 = Subject(standard_id=std10.id, name="Science", code="SCI-10", description="Class 10 Science")
+    subj10 = Subject(standard_id=std10.id, name="Chemistry", code="CHEM-12", description="Class 12 Chemistry", is_active=True)
     subj11 = Subject(standard_id=std11.id, name="Physics", code="PHY-11", description="Class 11 Physics")
     db_session.add_all([subj10, subj11])
     db_session.flush()
@@ -72,6 +72,7 @@ def p11r_ctx(client, db_session):
     db_session.add_all([topic10, topic11])
     db_session.flush()
 
+    from backend.app.domain.enums import QuestionStatus
     mcq10 = MCQQuestion(
         topic_id=topic10.id,
         question_text="Which gas evolves with Zn + H2SO4?",
@@ -81,6 +82,7 @@ def p11r_ctx(client, db_session):
         option_d="Cl2",
         correct_option="B",
         difficulty="EASY",
+        status=QuestionStatus.APPROVED,
     )
     mcq11 = MCQQuestion(
         topic_id=topic11.id,
@@ -112,6 +114,9 @@ def p11r_ctx(client, db_session):
     student_b = _register_and_login(client, "sb_11r@edunavika.org", "Student B")
     prof_a = db_session.query(StudentProfile).filter(StudentProfile.user_id == student_a["user"]["id"]).first()
     prof_b = db_session.query(StudentProfile).filter(StudentProfile.user_id == student_b["user"]["id"]).first()
+    prof_a.standard_id = std10.id
+    prof_b.standard_id = std10.id
+    db_session.commit()
 
     ta_tok = client.post("/api/v1/auth/login", json={"email": "ta_11r@edunavika.org", "password": "Pass123!"}).json()["access_token"]
     tb_tok = client.post("/api/v1/auth/login", json={"email": "tb_11r@edunavika.org", "password": "Pass123!"}).json()["access_token"]
@@ -145,7 +150,7 @@ def test_topic_study_authorization_and_idor(client, p11r_ctx):
 
     # Anonymous rejected
     assert client.post(f"/api/v1/topics/{t10}/study", json={"student_id": sid_a, "dwell_time_seconds": 30}).status_code == 401
-    # Student A own study succeeds
+    # Student A own study succeeds (same standard: Grade 12)
     r_ok = client.post(f"/api/v1/topics/{t10}/study", json={"student_id": sid_a, "dwell_time_seconds": 30}, headers=ha)
     assert r_ok.status_code == 201
     assert r_ok.json()["student_id"] == sid_a
@@ -154,8 +159,8 @@ def test_topic_study_authorization_and_idor(client, p11r_ctx):
     assert client.post(f"/api/v1/topics/{t10}/study", json={"student_id": "forged-id", "dwell_time_seconds": 30}, headers=ha).status_code == 403
     # Invalid topic rejected
     assert client.post("/api/v1/topics/nonexistent-topic/study", json={"student_id": sid_a}, headers=ha).status_code == 404
-    # Class 10 student cannot log study on Class 11 topic
-    assert client.post(f"/api/v1/topics/{t11}/study", json={"student_id": sid_a}, headers=ha).status_code == 403
+    # Retired Class 10 topic rejected
+    assert client.post(f"/api/v1/topics/{t11}/study", json={"student_id": sid_a}, headers=ha).status_code in (403, 404)
 
 
 def test_mcq_practice_authorization_and_idor(client, p11r_ctx):
@@ -167,7 +172,7 @@ def test_mcq_practice_authorization_and_idor(client, p11r_ctx):
 
     # Anonymous rejected
     assert client.post(f"/api/v1/mcqs/{m10}/practice", json={"student_id": sid_a, "selected_option": "B"}).status_code == 401
-    # Student A legitimate practice succeeds
+    # Student A legitimate practice succeeds (same standard: Grade 12)
     r_ok = client.post(f"/api/v1/mcqs/{m10}/practice", json={"student_id": sid_a, "selected_option": "B"}, headers=ha)
     assert r_ok.status_code == 200
     assert r_ok.json()["is_correct"] is True
@@ -176,8 +181,8 @@ def test_mcq_practice_authorization_and_idor(client, p11r_ctx):
     assert client.post(f"/api/v1/mcqs/{m10}/practice", json={"student_id": "forged-id", "selected_option": "B"}, headers=ha).status_code == 403
     # Invalid question rejected
     assert client.post("/api/v1/mcqs/nonexistent-mcq/practice", json={"student_id": sid_a, "selected_option": "B"}, headers=ha).status_code == 404
-    # Class 10 student cannot practice Class 11 MCQ
-    assert client.post(f"/api/v1/mcqs/{m11}/practice", json={"student_id": sid_a, "selected_option": "B"}, headers=ha).status_code == 403
+    # Retired Class 10 MCQ rejected
+    assert client.post(f"/api/v1/mcqs/{m11}/practice", json={"student_id": sid_a, "selected_option": "B"}, headers=ha).status_code in (403, 404)
 
 
 def test_users_student_and_teacher_security(client, p11r_ctx):
@@ -279,5 +284,5 @@ def test_teacher_scope_and_competitive_seed_and_regression(client, p11r_ctx):
 
     # Public curriculum APIs remain available
     assert client.get("/api/v1/standards").status_code == 200
-    assert client.get("/api/v1/curriculum/hierarchy").status_code == 200
+    assert client.get("/api/v1/curriculum/hierarchy?grade=12").status_code == 200
     assert client.get("/api/v1/competitive/exams").status_code == 200

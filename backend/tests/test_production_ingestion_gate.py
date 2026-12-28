@@ -180,7 +180,11 @@ def test_1_valid_reviewed_text_only_question(disposable_gate_db):
     assert q.options[0].is_correct is True
     assert q.options[1].is_correct is False
 
-    # Verify assessment engine / API visibility
+    # Verify assessment engine / API visibility (after explicit rights & publication clearance)
+    q.answer_verification_status = "VERIFIED"
+    q.rights_status = "CLEARED"
+    q.publish_permission = "APPROVED"
+    session.commit()
     assess_svc = CompetitiveAssessmentService(session)
     sess_data = assess_svc.start_assessment_session(
         student_id="student_123",

@@ -293,10 +293,13 @@ def test_ei4r_disposable_runtime_clone_migration_roundtrip(tmp_path, monkeypatch
     before_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     before_rev = conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
     conn.close()
-    assert before_rev == "l8a9b0c1d2e3"
+    assert before_rev in {"l8a9b0c1d2e3", "m9b0c1d2e3f4", "n0c1d2e3f4a5"}
 
     monkeypatch.setenv("DATABASE_URL", db_url)
     cfg = Config(str(REPO_ROOT / "backend" / "alembic.ini"))
+
+    if before_rev != "l8a9b0c1d2e3":
+        command.downgrade(cfg, "l8a9b0c1d2e3")
 
     command.upgrade(cfg, "m9b0c1d2e3f4")
     eng = create_engine(db_url)

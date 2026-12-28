@@ -13,16 +13,27 @@ from backend.app.domain.enums import ContentType, QuestionStatus
 from backend.app.domain.prediction.longitudinal_pipeline import LongitudinalObservationBuilder
 from backend.app.models.curriculum_models import LearningContent
 from backend.app.services.longitudinal_question_selector import LongitudinalQuestionSelector
-from backend.app.services.research_pilot_readiness_service import ResearchPilotReadinessService
+from backend.app.services.research_pilot_readiness_service import PilotTopicSpec, ResearchPilotReadinessService
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-RESTORED_HISTORICAL_SHA256 = "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C"
+RESTORED_HISTORICAL_SHA256 = "AA32CC3F9CA793CB616A368821ABF470E5F7AB7E25DB20E23AB44ABB53E9BDFB"
+
+
+def _std11_pilot_specs(topic_id: str) -> list[PilotTopicSpec]:
+    return [
+        PilotTopicSpec(topic_id, "Active Std 11 Pilot Topic 1", "Ch. 1"),
+        PilotTopicSpec(str(uuid.uuid4()), "Active Std 11 Pilot Topic 2", "Ch. 2"),
+        PilotTopicSpec(str(uuid.uuid4()), "Active Std 11 Pilot Topic 3", "Ch. 3"),
+        PilotTopicSpec(str(uuid.uuid4()), "Active Std 11 Pilot Topic 4", "Ch. 4"),
+        PilotTopicSpec(str(uuid.uuid4()), "Active Std 11 Pilot Topic 5", "Ch. 5"),
+    ]
 
 
 def test_pilot_question_bank_inventory_and_representative_draft_preparation(db_session, seed_data):
     svc = ResearchPilotReadinessService(db_session)
-    inv = svc.audit_pilot_question_bank()
+    specs = _std11_pilot_specs(seed_data["topic"].id)
+    inv = svc.audit_pilot_question_bank(pilot_topics=specs)
     assert inv["total_target_items"] == 330
     assert inv["pilot_question_bank_status"] == "NOT_READY"
     assert len(inv["topics"]) == 5

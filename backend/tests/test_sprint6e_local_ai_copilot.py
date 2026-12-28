@@ -31,12 +31,12 @@ from backend.app.services.learning_copilot_service import (
 
 
 def test_gguf_artifact_verification_rejects_placeholder_and_corrupt_files(tmp_path: Path):
-    # 1. Existing repo placeholder (1,028 bytes) must be rejected
-    repo_placeholder = Path(__file__).resolve().parents[2] / "models" / "qwen2.5-0.5b-instruct-q4_k_m.gguf"
-    if repo_placeholder.exists():
-        res = verify_gguf_artifact(repo_placeholder)
-        assert res["valid"] is False
-        assert res["reason"] == "PLACEHOLDER_OR_TRUNCATED_FILE"
+    # 1. Placeholder (1,028 bytes) must be rejected
+    repo_placeholder = tmp_path / "stub_placeholder.gguf"
+    repo_placeholder.write_bytes(b"GGUF" + b"\x00" * 1024)
+    res = verify_gguf_artifact(repo_placeholder)
+    assert res["valid"] is False
+    assert res["reason"] == "PLACEHOLDER_OR_TRUNCATED_FILE"
 
     # 2. Missing file
     missing = verify_gguf_artifact(tmp_path / "missing.gguf")
@@ -64,10 +64,12 @@ def test_gguf_artifact_verification_rejects_placeholder_and_corrupt_files(tmp_pa
     assert valid["valid"] is True
     assert valid["reason"] == "VERIFIED_GGUF"
 
-    # Provider detection stays MODEL_UNAVAILABLE when llama_cpp is not installed
+    # Provider detection reflects actual llama_cpp availability
+    import importlib.util
+    has_llama = importlib.util.find_spec("llama_cpp") is not None
     prov = detect_local_generative_provider(good_gguf, expected_sha256=expected)
-    assert prov["runtime_installed"] is False
-    assert prov["model_status"] == "MODEL_UNAVAILABLE"
+    assert prov["runtime_installed"] is has_llama
+    assert prov["model_status"] == ("MODEL_READY" if has_llama else "MODEL_UNAVAILABLE")
 
 
 def test_copilot_grounded_generation_citation_validation_and_fallbacks(db_session, seed_data):

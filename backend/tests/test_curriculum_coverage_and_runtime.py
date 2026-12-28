@@ -34,16 +34,34 @@ def db_session():
 
 
 def test_1_subject_level_topic_resolution(db_session):
-    """Verify all student-visible subjects and diagnostic queries resolve to valid topics with practice questions."""
+    """Verify all active Std 11-12 Science subjects resolve to valid topics."""
+    import uuid
+    from backend.app.models import Standard, Subject, Chapter, Topic
+    s11 = db_session.query(Standard).filter(Standard.grade_number == 11).first()
+    if not s11:
+        s11 = Standard(grade_number=11, name="Standard 11", is_active=True)
+        db_session.add(s11)
+        db_session.flush()
+    for sname, scode, ch_title, t_title in [
+        ("Physics", "11-PHY", "Laws of Motion", "Newton Second Law"),
+        ("Chemistry", "11-CHEM", "Thermodynamics", "Enthalpy"),
+        ("Biology", "11-BIO", "Cell Biology", "Cell Cycle"),
+    ]:
+        if not db_session.query(Subject).filter(Subject.standard_id == s11.id, Subject.name == sname).first():
+            sub = Subject(id=str(uuid.uuid4()), standard_id=s11.id, name=sname, code=scode, is_active=True)
+            db_session.add(sub)
+            db_session.flush()
+            ch = Chapter(id=str(uuid.uuid4()), subject_id=sub.id, chapter_number=1, title=ch_title, is_active=True)
+            db_session.add(ch)
+            db_session.flush()
+            db_session.add(Topic(id=str(uuid.uuid4()), chapter_id=ch.id, topic_order=1, title=t_title, is_active=True))
+    db_session.commit()
     subjects_to_test = [
         "Mathematics",
         "math",
-        "Science",
         "Physics",
         "Chemistry",
         "Biology",
-        "English",
-        "Diagnostic Check",
     ]
     for subj in subjects_to_test:
         topic = resolve_topic(db_session, subj)

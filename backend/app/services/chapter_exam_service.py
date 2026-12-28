@@ -301,7 +301,44 @@ class ChapterExamService:
         paper_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         if not chapter_ids:
-            raise ValueError("At least one chapter_id must be selected.")
+            if mode == "WEAK_CONCEPT":
+                from backend.app.models import TopicPerformance
+                weak_rows = (
+                    self.db.query(Topic.chapter_id)
+                    .join(TopicPerformance, TopicPerformance.topic_id == Topic.id)
+                    .filter(TopicPerformance.student_id == student_id, TopicPerformance.accuracy < 60.0)
+                    .distinct()
+                    .all()
+                )
+                if not weak_rows:
+                    weak_rows = (
+                        self.db.query(Topic.chapter_id)
+                        .join(TopicPerformance, TopicPerformance.topic_id == Topic.id)
+                        .filter(TopicPerformance.student_id == student_id)
+                        .distinct()
+                        .all()
+                    )
+                chapter_ids = [r[0] for r in weak_rows]
+            elif mode == "FULL_MOCK":
+                subj_filter = (
+                    ("Physics", "Chemistry", "Biology")
+                    if exam_code.upper().startswith("NEET")
+                    else ("Physics", "Chemistry", "Mathematics")
+                )
+                ch_rows = (
+                    self.db.query(Chapter.id)
+                    .join(Subject, Chapter.subject_id == Subject.id)
+                    .join(Standard, Subject.standard_id == Standard.id)
+                    .filter(
+                        Standard.grade_number.in_([11, 12]),
+                        Standard.is_active.is_(True),
+                        Subject.name.in_(subj_filter),
+                    )
+                    .all()
+                )
+                chapter_ids = [r[0] for r in ch_rows]
+            if not chapter_ids:
+                raise ValueError("At least one chapter_id must be selected.")
 
         pool = self._collect_eligible_pool(chapter_ids=chapter_ids, student_id=student_id)
         unseen = pool["unseen"]

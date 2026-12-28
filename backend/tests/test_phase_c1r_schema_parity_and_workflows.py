@@ -59,7 +59,7 @@ def test_c1r_01_single_head_and_fresh_schema_matches_orm(monkeypatch):
     cfg = Config(ALEMBIC_INI)
     script = ScriptDirectory.from_config(cfg)
     heads = script.get_heads()
-    assert heads == ["l8a9b0c1d2e3"]
+    assert heads == ["n0c1d2e3f4a5"]
 
     db_path = _new_temp_db()
     try:
@@ -70,7 +70,7 @@ def test_c1r_01_single_head_and_fresh_schema_matches_orm(monkeypatch):
 
         conn = sqlite3.connect(db_path)
         c = conn.cursor()
-        assert c.execute("SELECT version_num FROM alembic_version").fetchall() == [("l8a9b0c1d2e3",)]
+        assert c.execute("SELECT version_num FROM alembic_version").fetchall() == [("n0c1d2e3f4a5",)]
         assert c.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         c.execute("PRAGMA foreign_keys = ON")
         assert c.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -117,7 +117,7 @@ def test_c1r_02_historical_clone_preserves_learning_quests_and_roles(monkeypatch
         command.upgrade(acfg, "head")
 
         post_conn = sqlite3.connect(db_path)
-        assert post_conn.execute("SELECT version_num FROM alembic_version").fetchall() == [("l8a9b0c1d2e3",)]
+        assert post_conn.execute("SELECT version_num FROM alembic_version").fetchall() == [("n0c1d2e3f4a5",)]
         assert post_conn.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert post_conn.execute("PRAGMA foreign_key_check").fetchall() == []
         post_quests = post_conn.execute(
@@ -220,11 +220,10 @@ def test_c1r_05_migration_backed_full_application_workflows(monkeypatch):
 
         # Seed minimal curriculum + reviewer user (no ORM create_all!)
         seed_db = MigSession()
-        std = Standard(id=str(uuid.uuid4()), grade_number=10, name="Standard 10")
-        std11 = Standard(id=str(uuid.uuid4()), grade_number=11, name="Class 11")
-        seed_db.add_all([std, std11])
+        std11 = Standard(id=str(uuid.uuid4()), grade_number=11, name="Class 11", is_active=True)
+        seed_db.add(std11)
         seed_db.flush()
-        subj = Subject(id=str(uuid.uuid4()), standard_id=std.id, name="Science & Technology", code="SCI-10")
+        subj = Subject(id=str(uuid.uuid4()), standard_id=std11.id, name="Chemistry", code="CHEM-11")
         subj11 = Subject(id=str(uuid.uuid4()), standard_id=std11.id, name="Physics", code="PHYS-11")
         seed_db.add_all([subj, subj11])
         seed_db.flush()
@@ -256,9 +255,11 @@ def test_c1r_05_migration_backed_full_application_workflows(monkeypatch):
             question_type="SCQ",
             question_text="SI unit of length is:",
             correct_answer_raw="A",
-            answer_verification_status="VERIFIED_OFFICIAL_KEY",
-            rights_status="APPROVED_OPEN",
-            publish_permission="ALLOWED",
+            answer_verification_status="VERIFIED",
+            rights_status="CLEARED",
+            publish_permission="APPROVED",
+            evaluation_policy="SCQ_EXACT",
+            scoring_policy_version="JEE_MAIN_2022_2024_V1",
             official_status="REGULAR",
             quarantine_status="CLEAN",
             eligibility_for_scoring="ELIGIBLE_FOR_SCORING",
@@ -284,7 +285,7 @@ def test_c1r_05_migration_backed_full_application_workflows(monkeypatch):
         seed_db.add(reviewer)
         seed_db.commit()
         topic_id = topic.id
-        std_id = std.id
+        std_id = std11.id
         subj_id = subj.id
         chap_id = chap.id
         seed_db.close()

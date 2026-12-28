@@ -198,53 +198,85 @@ def get_curriculum_hierarchy(
 
     valid_subjects = [s for s in subjects if not StudentProgressService._is_synthetic_subject(s)]
     canonical_topic_ids = set(CANONICAL_CURRICULUM_BANK.keys())
+    canonical_candidates = [
+        (
+            qlist[0]["topic_title"].lower().replace('&', 'and').replace('—', '-').strip(),
+            qlist[0]["chapter"].lower().replace('&', 'and').replace('—', '-').strip(),
+        )
+        for qlist in CANONICAL_CURRICULUM_BANK.values()
+        if qlist
+    ]
+
+    subject_ids = [s.id for s in valid_subjects]
+    chapters_by_subject: dict = {sid: [] for sid in subject_ids}
+    all_real_chapters = []
+    if subject_ids:
+        all_chapters = (
+            db.query(Chapter)
+            .filter(Chapter.subject_id.in_(subject_ids), Chapter.is_active == True)
+            .order_by(Chapter.chapter_number)
+            .all()
+        )
+        for c in all_chapters:
+            if c.chapter_number < 90 and "general content" not in (c.title or "").lower():
+                chapters_by_subject[c.subject_id].append(c)
+                all_real_chapters.append(c)
+
+    chapter_ids = [c.id for c in all_real_chapters]
+    topics_by_chapter: dict = {cid: [] for cid in chapter_ids}
+    all_topics = []
+    if chapter_ids:
+        t_query = db.query(Topic).filter(Topic.chapter_id.in_(chapter_ids), Topic.is_active == True)
+        if exam_code:
+            t_query = t_query.join(ExamTopic, ExamTopic.topic_id == Topic.id).filter(
+                ExamTopic.exam_code == exam_code,
+                ExamTopic.inclusion_status == "ACTIVE",
+            )
+        for t in t_query.order_by(Topic.topic_order).all():
+            if "general content" not in (t.title or "").lower():
+                topics_by_chapter[t.chapter_id].append(t)
+                all_topics.append(t)
+
+    topic_ids = [t.id for t in all_topics]
+    content_summary_by_topic: dict = {}
+    if topic_ids:
+        content_rows = (
+            db.query(LearningContent.topic_id, LearningContent.source_document, LearningContent.source_page)
+            .filter(LearningContent.topic_id.in_(topic_ids))
+            .all()
+        )
+        for tid, s_doc, s_page in content_rows:
+            entry = content_summary_by_topic.get(tid)
+            if entry is None:
+                content_summary_by_topic[tid] = [1, s_doc, s_page]
+            else:
+                entry[0] += 1
 
     result_subjects = []
     for s in valid_subjects:
-        chapters = db.query(Chapter).filter(
-            Chapter.subject_id == s.id,
-            Chapter.is_active == True
-        ).order_by(Chapter.chapter_number).all()
-
-        real_chapters = [c for c in chapters if c.chapter_number < 90 and "general content" not in (c.title or "").lower()]
-
         result_chapters = []
-        for c in real_chapters:
-            t_query = db.query(Topic).filter(
-                Topic.chapter_id == c.id,
-                Topic.is_active == True
-            )
-            if exam_code:
-                t_query = t_query.join(ExamTopic, ExamTopic.topic_id == Topic.id).filter(
-                    ExamTopic.exam_code == exam_code,
-                    ExamTopic.inclusion_status == "ACTIVE"
-                )
-            topics = t_query.order_by(Topic.topic_order).all()
-
+        for c in chapters_by_subject.get(s.id, []):
+            chap_title = (c.title or "").lower().replace('&', 'and').replace('—', '-').strip()
             result_topics = []
-            for t in topics:
-                if "general content" in (t.title or "").lower():
-                    continue
-
-                content_items = db.query(LearningContent).filter(LearningContent.topic_id == t.id).all()
-                content_count = len(content_items)
+            for t in topics_by_chapter.get(c.id, []):
+                c_info = content_summary_by_topic.get(t.id)
+                content_count = c_info[0] if c_info else 0
                 has_content = content_count > 0
-                source_doc = content_items[0].source_document if has_content else None
-                source_page = content_items[0].source_page if has_content else None
+                source_doc = c_info[1] if c_info else None
+                source_page = c_info[2] if c_info else None
 
                 norm_title = (t.title or "").lower().replace('&', 'and').replace('—', '-').strip()
-                chap_title = (c.title or "").lower().replace('&', 'and').replace('—', '-').strip()
                 has_practice = t.id in canonical_topic_ids
                 if not has_practice:
-                    for _cid, qlist in CANONICAL_CURRICULUM_BANK.items():
-                        if qlist:
-                            cand_title = qlist[0]["topic_title"].lower().replace('&', 'and').replace('—', '-').strip()
-                            cand_chap = qlist[0]["chapter"].lower().replace('&', 'and').replace('—', '-').strip()
-                            if (norm_title in cand_title or cand_title in norm_title or
-                                (len(norm_title) >= 4 and norm_title in cand_chap) or
-                                (chap_title and (chap_title in cand_chap or cand_chap in chap_title))):
-                                has_practice = True
-                                break
+                    for cand_title, cand_chap in canonical_candidates:
+                        if (
+                            norm_title in cand_title
+                            or cand_title in norm_title
+                            or (len(norm_title) >= 4 and norm_title in cand_chap)
+                            or (chap_title and (chap_title in cand_chap or cand_chap in chap_title))
+                        ):
+                            has_practice = True
+                            break
 
                 result_topics.append({
                     "id": t.id,

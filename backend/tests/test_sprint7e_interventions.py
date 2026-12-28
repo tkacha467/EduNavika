@@ -53,7 +53,7 @@ def test_sprint7e_interventions_governance_and_evidence(client, db_session):
     now_utc = datetime.now(timezone.utc)
 
     # Curriculum: std10 -> phy (approved topic + draft-only topic), chem (unassigned subject)
-    std10 = Standard(grade_number=10, name="Std 10 S7E", is_active=True)
+    std10 = Standard(grade_number=11, name="Std 11 S7E", is_active=True)
     db_session.add(std10)
     db_session.flush()
     phy = Subject(standard_id=std10.id, name="Physics", code=f"PHY-{uuid.uuid4().hex[:4]}", is_active=True)

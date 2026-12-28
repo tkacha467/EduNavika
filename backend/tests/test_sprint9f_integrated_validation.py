@@ -148,6 +148,7 @@ def test_sprint9f_competitive_identity_and_immutable_scoring_snapshot(db_session
         exam_year=2024,
         session_or_shift="Jan-S1",
         paper_code="S1",
+        rights_status="CLEARED",
         questions_payload=[
             {
                 "paper_question_number": 21,
@@ -180,7 +181,7 @@ def test_sprint9f_competitive_identity_and_immutable_scoring_snapshot(db_session
         paper_identifier=paper_id_str,
         key_entries={q_drop.id: {"official_status": "DROPPED_FULL_MARKS", "evidence": "NTA Final Key"}},
         verified_by="NTA_ADMIN",
-        policy_version="JEE_MAIN_2024",
+        policy_version="JEE_MAIN_2022_2024_V1",
         key_version="final-v1",
     )
 
@@ -209,7 +210,7 @@ def test_sprint9f_competitive_identity_and_immutable_scoring_snapshot(db_session
             }
         },
         verified_by="NTA_ADMIN",
-        policy_version="JEE_MAIN_2024",
+        policy_version="JEE_MAIN_2022_2024_V1",
         key_version="revised-v2",
     )
     res2 = comp_svc.submit_assessment(sid)

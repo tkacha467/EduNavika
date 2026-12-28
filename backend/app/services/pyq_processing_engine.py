@@ -20,7 +20,7 @@ import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence
 import uuid
 
-from backend.app.core.optional_deps import require_pymupdf
+from backend.app.core.optional_deps import PdfDependencyUnavailableError, require_pymupdf
 from sqlalchemy.orm import Session
 
 if TYPE_CHECKING:
@@ -217,6 +217,98 @@ def _segment_jee_pdf_questions(
     return segments
 
 
+def _segment_jee_pdf_questions_pdfium(
+    pdf_path: Path,
+    *,
+    max_pages: Optional[int] = None,
+    assets_dir: Optional[Path] = None,
+    asset_url_prefix: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Capability-based pypdfium2 fallback when PyMuPDF is blocked by OS AppControl."""
+    import pypdfium2
+
+    doc = pypdfium2.PdfDocument(str(pdf_path))
+    segments: List[Dict[str, Any]] = []
+    current: Optional[Dict[str, Any]] = None
+    current_section_type = "SCQ"
+    current_subject = "Mathematics"
+
+    def _flush() -> None:
+        nonlocal current
+        if current is None:
+            return
+        raw_body = "\n".join(c.strip() for c in current["chunks"] if c.strip())
+        if len(raw_body) >= 12:
+            segments.append(
+                {
+                    "qnum": current["qnum"],
+                    "subject": current["subject"],
+                    "question_type": current["question_type"],
+                    "source_pdf_page": current["page_idx"] + 1,
+                    "body": raw_body[:3500],
+                    "has_drawings": current["has_drawings"],
+                    "diagram_asset_url": current.get("diagram_asset_url"),
+                }
+            )
+        current = None
+
+    try:
+        page_limit = len(doc) if max_pages is None else min(len(doc), max_pages)
+        for page_idx in range(page_limit):
+            page = doc[page_idx]
+            txt = page.get_textpage().get_text_range()
+            if assets_dir and asset_url_prefix and len(txt.strip()) < 20:
+                try:
+                    from rapidocr_onnxruntime import RapidOCR
+                    img = page.render(scale=2).to_pil()
+                    ocr_res, _ = RapidOCR()(img)
+                    if ocr_res:
+                        txt = "\n".join(r[1] for r in ocr_res)
+                except Exception:
+                    pass
+
+            for line in txt.splitlines():
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                low = stripped.lower()
+                if re.match(r"^(mathematics|physics|chemistry)\b", low):
+                    if "physics" in low:
+                        current_subject = "Physics"
+                    elif "chemistry" in low:
+                        current_subject = "Chemistry"
+                    elif "mathematics" in low:
+                        current_subject = "Mathematics"
+                if "one or more than one" in low or "multiple correct" in low:
+                    current_section_type = "MCQ_MULTIPLE"
+                elif "matching list" in low or "match the following" in low:
+                    current_section_type = "MATCHING"
+                elif "integer" in low or "numerical" in low:
+                    current_section_type = "NUMERICAL"
+                elif "only one" in low or "single correct" in low:
+                    current_section_type = "SCQ"
+
+                qm = _Q_START_RE.match(stripped)
+                if qm:
+                    _flush()
+                    current = {
+                        "qnum": int(qm.group(1)),
+                        "subject": current_subject,
+                        "question_type": current_section_type,
+                        "page_idx": page_idx,
+                        "chunks": [stripped],
+                        "has_drawings": False,
+                        "diagram_asset_url": None,
+                    }
+                elif current is not None:
+                    current["chunks"].append(stripped)
+        _flush()
+    finally:
+        doc.close()
+
+    return segments
+
+
 class PYQProcessingEngine:
     """Resumable, provenance-preserving PYQ extraction & official key reconciliation engine."""
 
@@ -391,27 +483,36 @@ class PYQProcessingEngine:
             s: _ensure_fallback_topic_id(self.db, s)
             for s in ("Mathematics", "Physics", "Chemistry")
         }
-        pymupdf = require_pymupdf()
-        doc = pymupdf.open(str(pdf_path))
+        asset_subdir = paper_identifier.lower()
+        assets_dir = assets_root / asset_subdir
+        asset_url_prefix = f"/api/v1/exams/assets/{asset_subdir}"
+        segmentation_engine = "layout_block_v2"
+        try:
+            pymupdf = require_pymupdf()
+            doc = pymupdf.open(str(pdf_path))
+            try:
+                segments = _segment_jee_pdf_questions(
+                    doc,
+                    max_pages=max_pages,
+                    assets_dir=assets_dir,
+                    asset_url_prefix=asset_url_prefix,
+                )
+            finally:
+                doc.close()
+        except PdfDependencyUnavailableError:
+            segmentation_engine = "pdfium_fallback_v1"
+            segments = _segment_jee_pdf_questions_pdfium(
+                pdf_path,
+                max_pages=max_pages,
+                assets_dir=assets_dir,
+                asset_url_prefix=asset_url_prefix,
+            )
+
         extracted_count = 0
         updated_existing = 0
         skipped_duplicates = 0
         diagram_assets_saved = 0
         type_counts: Dict[str, int] = {}
-
-        asset_subdir = paper_identifier.lower()
-        assets_dir = assets_root / asset_subdir
-        asset_url_prefix = f"/api/v1/exams/assets/{asset_subdir}"
-
-        try:
-            segments = _segment_jee_pdf_questions(
-                doc,
-                max_pages=max_pages,
-                assets_dir=assets_dir,
-                asset_url_prefix=asset_url_prefix,
-            )
-        finally:
-            doc.close()
 
         for seq_idx, seg in enumerate(segments, start=1):
             subj = str(seg.get("subject", "Physics"))
@@ -447,7 +548,7 @@ class PYQProcessingEngine:
                     "subject": subj,
                     "subject_question_number": subj_qnum,
                     "has_drawings": bool(seg["has_drawings"]),
-                    "segmentation_engine": "layout_block_v2",
+                    "segmentation_engine": segmentation_engine,
                 }
             )
             if seg.get("diagram_asset_url"):
@@ -778,7 +879,14 @@ class PYQProcessingEngine:
                 numerical_min_val=item.get("numerical_min_val"),
                 numerical_max_val=item.get("numerical_max_val"),
                 numerical_tolerance_epsilon=item.get("numerical_tolerance_epsilon", 0.01 if qtype == "NUMERICAL" else None),
-                scoring_policy_version=f"JEE_MAIN_{exam_year}",
+                scoring_policy_version=(
+                    "JEE_MAIN_2015_2019_V1" if 2015 <= exam_year <= 2019
+                    else "JEE_MAIN_2020_V1" if exam_year == 2020
+                    else "JEE_MAIN_2021_V1" if exam_year == 2021
+                    else "JEE_MAIN_2022_2024_V1" if 2022 <= exam_year <= 2024
+                    else "JEE_MAIN_2025_V1" if exam_year == 2025
+                    else f"JEE_MAIN_{exam_year}_PENDING"
+                ),
                 scoring_policy_source="NTA Official Information Bulletin",
                 source_type="OFFICIAL_PYQ",
                 rights_status=rights_status,

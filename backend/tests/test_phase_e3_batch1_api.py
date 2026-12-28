@@ -22,13 +22,13 @@ from backend.app.services.longitudinal_service import LongitudinalAssessmentServ
 
 
 def _seed_api_fixtures(db):
-    std10 = Standard(id=str(uuid.uuid4()), grade_number=10, name="Class 10")
-    std11 = Standard(id=str(uuid.uuid4()), grade_number=11, name="Class 11")
+    std10 = Standard(id=str(uuid.uuid4()), grade_number=10, name="Class 10", is_active=False)
+    std11 = Standard(id=str(uuid.uuid4()), grade_number=11, name="Class 11", is_active=True)
     db.add_all([std10, std11])
     db.flush()
 
-    subj10 = Subject(id=str(uuid.uuid4()), standard_id=std10.id, name="Science", code="SCI10")
-    subj11 = Subject(id=str(uuid.uuid4()), standard_id=std11.id, name="Physics", code="PHY11")
+    subj10 = Subject(id=str(uuid.uuid4()), standard_id=std10.id, name="Science", code="SCI10", is_active=False)
+    subj11 = Subject(id=str(uuid.uuid4()), standard_id=std11.id, name="Physics", code="PHY11", is_active=True)
     db.add_all([subj10, subj11])
     db.flush()
 
@@ -61,8 +61,8 @@ def _seed_api_fixtures(db):
     db.add_all([u1, u2])
     db.flush()
 
-    s1 = StudentProfile(id=str(uuid.uuid4()), user_id=u1.id, standard_id=std10.id, preferred_language="en")
-    s2 = StudentProfile(id=str(uuid.uuid4()), user_id=u2.id, standard_id=std10.id, preferred_language="en")
+    s1 = StudentProfile(id=str(uuid.uuid4()), user_id=u1.id, standard_id=std11.id, preferred_language="en")
+    s2 = StudentProfile(id=str(uuid.uuid4()), user_id=u2.id, standard_id=std11.id, preferred_language="en")
     db.add_all([s1, s2])
     db.flush()
 
@@ -70,7 +70,7 @@ def _seed_api_fixtures(db):
     for idx in range(10):
         q = MCQQuestion(
             id=str(uuid.uuid4()),
-            topic_id=topic10.id,
+            topic_id=topic11.id,
             question_text=f"API Synthetic Question {idx + 1}",
             option_a="A",
             option_b="B",
@@ -96,18 +96,18 @@ def test_longitudinal_api_auth_ownership_and_curriculum_guards(client, db_sessio
     assert client.post("/api/v1/longitudinal/cycles", json={"topic_id": seeded["topic10"].id}).status_code == 401
     assert client.get("/api/v1/longitudinal/schedule").status_code == 401
 
-    # Class 10 student cannot enroll in Class 11 topic
+    # Active Grade 11 student cannot enroll in retired Grade 10 topic
     r_curr = client.post(
         "/api/v1/longitudinal/cycles",
-        json={"topic_id": seeded["topic11"].id},
+        json={"topic_id": seeded["topic10"].id},
         headers=h1,
     )
     assert r_curr.status_code == 403
 
-    # Valid cycle creation for s1
+    # Valid cycle creation for s1 (active Grade 11)
     r_create = client.post(
         "/api/v1/longitudinal/cycles",
-        json={"topic_id": seeded["topic10"].id},
+        json={"topic_id": seeded["topic11"].id},
         headers=h1,
     )
     assert r_create.status_code == 200
@@ -116,14 +116,14 @@ def test_longitudinal_api_auth_ownership_and_curriculum_guards(client, db_sessio
     # Resume vs strict duplicate rejection
     r_resume = client.post(
         "/api/v1/longitudinal/cycles",
-        json={"topic_id": seeded["topic10"].id, "resume_if_exists": True},
+        json={"topic_id": seeded["topic11"].id, "resume_if_exists": True},
         headers=h1,
     )
     assert r_resume.status_code == 200 and r_resume.json()["cycle_id"] == cid
 
     r_dup = client.post(
         "/api/v1/longitudinal/cycles",
-        json={"topic_id": seeded["topic10"].id, "resume_if_exists": False},
+        json={"topic_id": seeded["topic11"].id, "resume_if_exists": False},
         headers=h1,
     )
     assert r_dup.status_code == 409
@@ -143,7 +143,7 @@ def test_longitudinal_api_auth_ownership_and_curriculum_guards(client, db_sessio
     topics_list = client.get("/api/v1/longitudinal/topics", headers=h1)
     assert topics_list.status_code == 200
     t_ids = {t["topic_id"] for t in topics_list.json()["topics"]}
-    assert seeded["topic10"].id in t_ids and seeded["topic11"].id not in t_ids
+    assert seeded["topic11"].id in t_ids and seeded["topic10"].id not in t_ids
 
 
 def test_longitudinal_api_full_workflow_idempotency_and_timing(client, db_session, auth_headers_for):
@@ -170,7 +170,7 @@ def test_longitudinal_api_full_workflow_idempotency_and_timing(client, db_sessio
 
         c_resp = client.post(
             "/api/v1/longitudinal/cycles",
-            json={"topic_id": seeded["topic10"].id, "protocol_version": "v1-api-2items"},
+            json={"topic_id": seeded["topic11"].id, "protocol_version": "v1-api-2items"},
             headers=h1,
         )
         assert c_resp.status_code == 200
@@ -254,7 +254,7 @@ def test_longitudinal_api_full_workflow_idempotency_and_timing(client, db_sessio
                 LearningEvent(
                     id=str(uuid.uuid4()),
                     student_id=seeded["s1"].id,
-                    topic_id=seeded["topic10"].id,
+                    topic_id=seeded["topic11"].id,
                     event_type=EventType.PRACTICE,
                     timestamp=t0 + timedelta(minutes=1, seconds=k),
                 )

@@ -5,7 +5,7 @@ title EduNavika Launcher
 
 echo =====================================================================
 echo                    EDUNAVIKA APPLICATION LAUNCHER
-echo       GSEB Standard 10, JEE Main, JEE Advanced ^& NEET UG Platform
+echo       Standard 11-12 Science, JEE Main, JEE Advanced ^& NEET UG Platform
 echo =====================================================================
 echo.
 
@@ -86,9 +86,10 @@ echo [OK] Frontend dependencies installed.
 :: 4. Prepare isolated runtime SQLite DB (never touches protected edunavika.db)
 if not exist "%~dp0data" mkdir "%~dp0data"
 if not exist "%~dp0backups" mkdir "%~dp0backups"
-set "RUNTIME_DB=%~dp0data\edunavika_runtime.db"
+set "RUNTIME_DB=%~dp0data\demo\edunavika_final_rc.db"
 set "DATABASE_URL=sqlite:///%RUNTIME_DB:\=/%"
-if "%ENV%"=="" set "ENV=development"
+if "%ENV%"=="" set "ENV=demo"
+set "ALLOW_DEV_DEMO_FIXTURES=true"
 if /I "%ENV%"=="production" if "%SECRET_KEY%"=="" (
     echo [ERROR] Production mode requires an explicit SECRET_KEY environment variable.
     pause

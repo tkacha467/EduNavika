@@ -54,7 +54,7 @@ def _auth_headers(db_session, user: User) -> dict[str, str]:
 
 
 def test_sprint9e_unified_navigator_study_planner_reschedule_and_isolation(db_session):
-    std = Standard(grade_number=10, name="Std 10 9E", is_active=True)
+    std = Standard(grade_number=11, name="Std 11 9E", is_active=True)
     db_session.add(std)
     db_session.flush()
     subj = Subject(standard_id=std.id, name="Science", code=f"SCI-9E-{uuid.uuid4().hex[:4]}", is_active=True)
@@ -81,7 +81,7 @@ def test_sprint9e_unified_navigator_study_planner_reschedule_and_isolation(db_se
     svc = LearningNavigatorService(db_session)
 
     # 1. Unavailable content -> INSUFFICIENT_CONTENT
-    nav_empty = svc.recommend_pathway(student_id=sp_a.id, allowed_grade_numbers=[10], chapter_id=ch.id)
+    nav_empty = svc.recommend_pathway(student_id=sp_a.id, allowed_grade_numbers=[11], chapter_id=ch.id)
     assert nav_empty["primary_action"]["action_type"] == "INSUFFICIENT_CONTENT"
     assert nav_empty["primary_action"]["estimated_workload_minutes"] == 0
 
@@ -114,7 +114,7 @@ def test_sprint9e_unified_navigator_study_planner_reschedule_and_isolation(db_se
         )
     )
     db_session.flush()
-    nav_new = svc.recommend_pathway(student_id=sp_a.id, allowed_grade_numbers=[10])
+    nav_new = svc.recommend_pathway(student_id=sp_a.id, allowed_grade_numbers=[11])
     assert nav_new["primary_action"]["action_type"] == "INSUFFICIENT_EVIDENCE"
     assert nav_new["intelligence_layers"]["scientific_ml_predictions"] == "NOT_READY"
 

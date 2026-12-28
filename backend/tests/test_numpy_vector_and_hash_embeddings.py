@@ -25,7 +25,7 @@ def test_numpy_vector_store_and_hash_embeddings_roundtrip(tmp_path):
         {"chunk_id": "c3", "standard": 11, "subject": "Mathematics"},
     ]
 
-    store = get_vector_store(dimension=128, backend="auto", use_cosine_similarity=True)
+    store = get_vector_store(dimension=128, backend="numpy", use_cosine_similarity=True)
     assert isinstance(store, NumpyVectorStore)
     assert store.search(q1, top_k=3) == []
 

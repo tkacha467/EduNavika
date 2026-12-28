@@ -60,9 +60,11 @@ def auth_context(client, db_session):
     assert "test" in settings.DATABASE_URL.lower() or "edunavika_test_" in settings.DATABASE_URL.lower()
     assert not settings.DATABASE_URL.endswith("edunavika.db")
 
-    std = Standard(grade_number=10, name="Standard 10", description="GSEB Class 10")
-    db_session.add(std)
-    db_session.flush()
+    std = db_session.query(Standard).filter(Standard.grade_number == 11).first()
+    if not std:
+        std = Standard(grade_number=11, name="Standard 11", description="GSEB Class 11", is_active=True)
+        db_session.add(std)
+        db_session.flush()
 
     subj = Subject(standard_id=std.id, name="Science", code="SCI-10", description="Class 10 Science")
     db_session.add(subj)

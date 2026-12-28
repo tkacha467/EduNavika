@@ -22,25 +22,25 @@ from backend.app.services.curriculum_retrieval import CurriculumRetrievalService
 def retrieval_fixture(db_session):
     db = db_session
     # Check if Chemical Reactions exists in DB
-    topic_chem = db.query(Topic).filter(Topic.id == "5a321a44-bc06-4db4-a50f-5e53f913b612").first()
-    if not topic_chem:
-        # Create synthetic curriculum setup if testing against blank DB
-        std = db.query(Standard).filter(Standard.grade_number == 10).first()
+    topic_chem = None
+    if True:
+        # Create synthetic Std 11 Chemistry setup for active scope retrieval
+        std = db.query(Standard).filter(Standard.grade_number == 11).first()
         if not std:
-            std = Standard(grade_number=10, name="Standard 10")
+            std = Standard(grade_number=11, name="Standard 11", is_active=True)
             db.add(std)
             db.flush()
-        subj = Subject(name="Science & Technology", code="SCI-10", standard_id=std.id)
+        subj = Subject(name="Chemistry", code="CHEM-11", standard_id=std.id, is_active=True)
         db.add(subj)
         db.flush()
-        chap = Chapter(title="Chemical Reactions and Equations", chapter_number=1, subject_id=subj.id)
+        chap = Chapter(title="Chemical Reactions and Stoichiometry", chapter_number=1, subject_id=subj.id, is_active=True)
         db.add(chap)
         db.flush()
         topic_chem = Topic(
-            id="5a321a44-bc06-4db4-a50f-5e53f913b612",
             title="Chemical Reactions and Equations",
             chapter_id=chap.id,
             topic_order=1,
+            is_active=True,
         )
         db.add(topic_chem)
         db.flush()
@@ -51,7 +51,7 @@ def retrieval_fixture(db_session):
             content_type=ContentType.TEXT,
             title="Writing a Chemical Equation",
             content_text="Chemical Reactions and Equations: A complete chemical equation represents the reactants, products and their physical states.",
-            source_document="STD-10/Std-10_Science_English Medium.pdf",
+            source_document="STD-11/Std-11_Chemistry_English Medium.pdf",
             source_page=16,
         )
         db.add(c1)
@@ -64,8 +64,8 @@ def retrieval_fixture(db_session):
         u = User(name="Retrieval Demo Student", email="retrieval_demo@test.org", hashed_password="pw", role=UserRole.STUDENT)
         db.add(u)
         db.flush()
-        std10 = db.query(Standard).filter(Standard.grade_number == 10).first()
-        stu = StudentProfile(id=live_student_id, user_id=u.id, standard_id=std10.id if std10 else None, enrollment_number="RET-DEMO")
+        std11 = db.query(Standard).filter(Standard.grade_number == 11).first()
+        stu = StudentProfile(id=live_student_id, user_id=u.id, standard_id=std11.id if std11 else None, enrollment_number="RET-DEMO")
         db.add(stu)
         db.flush()
 
@@ -226,21 +226,22 @@ def test_retrieval_api_endpoint(retrieval_fixture):
     Test 8: POST /api/v1/retrieval/search returns 200 with grounded schema compliance.
     """
     client = TestClient(app)
+    topic_id = retrieval_fixture["topic_id"]
     payload = {
         "student_id": "e09699dd-0c64-44cc-82ef-ab41a832e072",
-        "topic_id": "5a321a44-bc06-4db4-a50f-5e53f913b612",
+        "topic_id": topic_id,
         "query": "chemical reactions and equations",
         "top_k": 3,
     }
     response = client.post("/api/v1/retrieval/search", json=payload)
     assert response.status_code == 200
     data = response.json()
-    assert data["topic_id"] == "5a321a44-bc06-4db4-a50f-5e53f913b612"
+    assert data["topic_id"] == topic_id
     assert data["total_results"] >= 1
     assert len(data["results"]) >= 1
 
     first = data["results"][0]
-    assert first["topic_id"] == "5a321a44-bc06-4db4-a50f-5e53f913b612"
+    assert first["topic_id"] == topic_id
     assert first["source_document"] is not None
     assert first["source_page"] is not None
     assert len(first["content_text"]) > 0

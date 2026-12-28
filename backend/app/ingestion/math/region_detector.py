@@ -7,8 +7,8 @@ using PDF layout and token analysis prior to rendering/cropping.
 from typing import List, Dict, Any, Tuple, Optional
 from pathlib import Path
 import re
-import pymupdf
 import numpy as np
+from backend.app.core.optional_deps import require_pymupdf
 
 
 class MathRegion:
@@ -61,6 +61,7 @@ class MathRegionDetector:
         """
         Scan a 1-indexed page in pdf_path and return detected mathematical regions.
         """
+        pymupdf = require_pymupdf()
         doc = pymupdf.open(pdf_path)
         if page_number < 1 or page_number > len(doc):
             return []

@@ -852,6 +852,10 @@ svg{display:block}
   .g-5{grid-template-columns:repeat(3,minmax(0,1fr))}
   .focus-grid{grid-template-columns:1fr}
   .rail{display:none}
+  .tb-search{min-width:150px;max-width:200px}
+  .tb-offline-pill{display:none !important}
+  .tb-profile .who{display:none}
+  .topbar{gap:10px;padding:0 16px}
 }
 @media(max-width:960px){
   :root{--sidebar-w:0px}
@@ -882,8 +886,9 @@ svg{display:block}
   .page{padding:16px 12px 80px}
   .card-h,.card-b,.card-f{padding-left:16px;padding-right:16px}
   .tabs{padding:0 12px}
-  .tb-offline-pill,.tb-lang-wrap{display:none !important}
-  .tb-exam-wrap select{max-width:118px;text-overflow:ellipsis}
+  .tb-offline-pill{display:none !important}
+  .tb-exam-wrap select{max-width:104px;text-overflow:ellipsis;font-size:11px !important;padding:3px 6px !important}
+  .tb-lang-wrap select{max-width:74px;font-size:11px !important;padding:3px 5px !important}
   .tb-right{gap:4px}
 }
 /* Mobile Bottom Navigation Bar */
@@ -945,7 +950,8 @@ svg{display:block}
 }
 
 /* Sprint 6D: Unified Design System, Focus Indicators & Purposeful Motion */
-.app,.content,.page{min-width:0;max-width:100%;overflow-x:clip}
+.app,.content,.page,.page-head,.card{min-width:0;max-width:100%;overflow-x:clip}
+.inp,.input,select.select{max-width:100%;box-sizing:border-box}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.nav-item:focus-visible,.qa-tile:focus-visible{
   outline:2px solid var(--indigo);
   outline-offset:2px;
@@ -989,9 +995,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;
   box-shadow:var(--sh-lg);
 }
+@media (max-width: 480px){
+  .crumb{display:none}
+  .tb-left{flex:0 0 auto}
+  .tb-right{flex:1;min-width:0;justify-content:flex-end;gap:4px}
+}
 @media (max-width: 400px){
-  .topbar{padding:0 10px;gap:6px}
-  .tb-offline-pill,.tb-lang-wrap{display:none !important}
+  .topbar{padding:0 6px;gap:4px}
+  .tb-offline-pill,.tb-profile{display:none !important}
+  .tb-exam-wrap{margin-right:0 !important}
+  .tb-lang-wrap{margin-right:0 !important}
+  .tb-exam-wrap select{max-width:74px;padding:3px 4px !important;font-size:10.5px !important}
+  .tb-lang-wrap select{max-width:58px;padding:3px 4px !important;font-size:10.5px !important}
+  .tb-ai{padding:5px 7px}
+  .tb-icon,.tb-burger{width:28px;height:28px}
   .main{padding:14px 10px 76px}
   .card{padding:14px}
   .btn,.qa-tile{min-height:40px}

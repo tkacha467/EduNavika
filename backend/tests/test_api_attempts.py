@@ -81,8 +81,26 @@ def test_assessment_and_student_attempt_flow(client, seed_data, db_session, auth
 
 
 def test_formative_practice_telemetry_flow(client, seed_data, db_session, student_auth_headers):
+    from backend.app.models.assessment_models import MCQQuestion
+    from backend.app.domain.enums import OptionKey, QuestionDifficulty, QuestionStatus
+
     student = seed_data["student_profile"]
     topic = seed_data["topic"]
+    for qid in ("mcq-real-numbers-1", "mcq-real-numbers-2"):
+        if not db_session.query(MCQQuestion).filter(MCQQuestion.id == qid).first():
+            db_session.add(MCQQuestion(
+                id=qid,
+                topic_id=topic.id,
+                question_text=f"Sample Physics formative question {qid}",
+                option_a="Opt A",
+                option_b="Opt B",
+                option_c="Opt C",
+                option_d="Opt D",
+                correct_option=OptionKey.B,
+                difficulty=QuestionDifficulty.EASY,
+                status=QuestionStatus.APPROVED,
+            ))
+    db_session.commit()
 
     # Practice question telemetry without assessment_id (as sent from frontend QuizRunner)
     payload = {

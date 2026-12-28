@@ -1,11 +1,11 @@
-# Reproducible isolated ED-RC-01 Release Candidate startup script
+# Reproducible isolated FINAL-RC Release Candidate startup script
 # Never targets protected runtime (data/edunavika_runtime.db) or historical (edunavika.db).
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
 $env:ENV = "demo"
-$env:DATABASE_URL = "sqlite:///./data/demo/edunavika_release_candidate.db"
+$env:DATABASE_URL = "sqlite:///./data/demo/edunavika_final_rc.db"
 $env:ALLOW_DEV_DEMO_FIXTURES = "true"
 if (-not $env:SECRET_KEY) {
     $env:SECRET_KEY = "edunavika-rc-demo-secret-key-at-least-32-chars"
@@ -13,7 +13,7 @@ if (-not $env:SECRET_KEY) {
 $env:VITE_PORT = "3013"
 $env:VITE_API_PROXY_TARGET = "http://127.0.0.1:8013"
 
-Write-Host "Starting EduNavika RC Backend on http://127.0.0.1:8013 (DB: data/demo/edunavika_release_candidate.db)..."
+Write-Host "Starting EduNavika FINAL-RC Backend on http://127.0.0.1:8013 (DB: data/demo/edunavika_final_rc.db)..."
 $be = Start-Process -FilePath "$RepoRoot\.venv\Scripts\python.exe" -ArgumentList "-m uvicorn backend.app.main:app --host 127.0.0.1 --port 8013" -WorkingDirectory $RepoRoot -PassThru
 
 Write-Host "Starting EduNavika RC Frontend on http://127.0.0.1:3013..."

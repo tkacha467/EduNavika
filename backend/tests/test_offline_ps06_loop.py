@@ -72,7 +72,7 @@ def ps06_offline_fixture(db_session):
     db_session.add(user)
     db_session.flush()
 
-    std = Standard(grade_number=10, name="Standard 10")
+    std = Standard(grade_number=11, name="Standard 11", is_active=True)
     db_session.add(std)
     db_session.flush()
 

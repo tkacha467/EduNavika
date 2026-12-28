@@ -36,9 +36,9 @@ def explanation_fixture():
     now = datetime.now(timezone.utc)
     ts = str(int(now.timestamp() * 1000))[-6:]
 
-    std = db.query(Standard).filter(Standard.grade_number == 10).first()
+    std = db.query(Standard).filter(Standard.grade_number == 11).first()
     if not std:
-        std = Standard(grade_number=10, name="Standard 10")
+        std = Standard(grade_number=11, name="Standard 11")
         db.add(std)
         db.flush()
 

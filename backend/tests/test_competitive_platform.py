@@ -351,11 +351,41 @@ def test_08_numerical_evaluation_bounds():
 # 5. Server-Authoritative Assessment Session & Expiry Tests
 # ==============================================================================
 
+def _seed_verified_test_questions(db_session, topic_id: str, count: int) -> None:
+    import uuid
+    from backend.app.models.competitive_models import Question, QuestionOption
+    for i in range(count):
+        q = Question(
+            id=str(uuid.uuid4()),
+            topic_id=topic_id,
+            paper_question_number=i + 1,
+            question_type="SCQ",
+            question_text=f"Test Kinematics Question {i + 1}?",
+            correct_answer_raw="A",
+            answer_verification_status="VERIFIED",
+            solution_text="Option A is correct.",
+            evaluation_policy="SCQ_EXACT",
+            scoring_policy_version="JEE_MAIN_2025_V1",
+            rights_status="CLEARED",
+            publish_permission="APPROVED",
+            quarantine_status="CLEAN",
+            eligibility_for_scoring="ELIGIBLE_FOR_SCORING",
+            content_hash=uuid.uuid4().hex,
+        )
+        q.options = [
+            QuestionOption(id=str(uuid.uuid4()), option_key="A", option_text="Correct", is_correct=True, sort_order=1),
+            QuestionOption(id=str(uuid.uuid4()), option_key="B", option_text="Wrong", is_correct=False, sort_order=2),
+        ]
+        db_session.add(q)
+    db_session.commit()
+
+
 def test_09_assessment_session_strips_secret_keys(db_session, competitive_test_env):
     """Verifies active assessment payload does NOT expose answer keys to student."""
-    service = CurriculumCoverageService(db_session)
+    from backend.app.models.curriculum_models import Topic
     ch = competitive_test_env["ch_kinematics"]
-    service.seed_supplementary_chapter_practice(ch.id, target_count=5)
+    top = db_session.query(Topic).filter(Topic.chapter_id == ch.id).first()
+    _seed_verified_test_questions(db_session, top.id, 5)
 
     assess_service = CompetitiveAssessmentService(db_session)
     session = assess_service.start_assessment_session(
@@ -377,9 +407,10 @@ def test_09_assessment_session_strips_secret_keys(db_session, competitive_test_e
 
 def test_10_assessment_submission_and_scoring(db_session, competitive_test_env):
     """Verifies assessment submission evaluates responses and unlocks solution review."""
-    service = CurriculumCoverageService(db_session)
+    from backend.app.models.curriculum_models import Topic
     ch = competitive_test_env["ch_kinematics"]
-    service.seed_supplementary_chapter_practice(ch.id, target_count=2)
+    top = db_session.query(Topic).filter(Topic.chapter_id == ch.id).first()
+    _seed_verified_test_questions(db_session, top.id, 2)
 
     assess_service = CompetitiveAssessmentService(db_session)
     session = assess_service.start_assessment_session(

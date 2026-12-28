@@ -39,8 +39,8 @@ def p11s_ctx(client, db_session):
     assert "test" in settings.DATABASE_URL.lower() or "edunavika_test_" in settings.DATABASE_URL.lower()
     assert not settings.DATABASE_URL.endswith("edunavika.db")
 
-    std10 = Standard(grade_number=10, name="Standard 10", description="Class 10")
-    std11 = Standard(grade_number=11, name="Standard 11", description="Class 11")
+    std10 = Standard(grade_number=12, name="Standard 12", description="Class 12", is_active=True)
+    std11 = Standard(grade_number=10, name="Retired Standard 10", description="Retired Class 10", is_active=False)
     db_session.add_all([std10, std11])
     db_session.flush()
 
@@ -179,9 +179,9 @@ def test_curriculum_hierarchy_authoring_admin_only(client, db_session, p11s_ctx)
 
 def test_curriculum_package_import_admin_only_and_rollback(client, db_session, p11s_ctx):
     # Export is Admin-only (Phase B.1.2)
-    assert client.get("/api/v1/curriculum/package/export?grade=10").status_code == 401
-    assert client.get("/api/v1/curriculum/package/export?grade=10", headers=p11s_ctx["teacher_headers"]).status_code == 403
-    exp = client.get("/api/v1/curriculum/package/export?grade=10", headers=p11s_ctx["admin_headers"])
+    assert client.get("/api/v1/curriculum/package/export?grade=12").status_code == 401
+    assert client.get("/api/v1/curriculum/package/export?grade=12", headers=p11s_ctx["teacher_headers"]).status_code == 403
+    exp = client.get("/api/v1/curriculum/package/export?grade=12", headers=p11s_ctx["admin_headers"])
     assert exp.status_code == 200
     bundle = exp.json()
 
@@ -207,10 +207,10 @@ def test_student_read_practice_and_boundary_regression(client, p11s_ctx):
 
     # Public curriculum reads work
     assert client.get("/api/v1/standards").status_code == 200
-    assert client.get("/api/v1/curriculum/hierarchy?grade=10").status_code == 200
+    assert client.get("/api/v1/curriculum/hierarchy?grade=12").status_code == 200
     assert client.get(f"/api/v1/topics/{t10}/content").status_code == 200
     assert client.get(f"/api/v1/topics/{t10}/mcqs").status_code == 200
 
-    # Student study on Class 10 succeeds, Class 11 blocked
+    # Student study on active Class 12 succeeds, retired Class 10 blocked
     assert client.post(f"/api/v1/topics/{t10}/study", json={"student_id": sid, "dwell_time_seconds": 15}, headers=hs).status_code == 201
-    assert client.post(f"/api/v1/topics/{t11}/study", json={"student_id": sid, "dwell_time_seconds": 15}, headers=hs).status_code == 403
+    assert client.post(f"/api/v1/topics/{t11}/study", json={"student_id": sid, "dwell_time_seconds": 15}, headers=hs).status_code in (403, 404)

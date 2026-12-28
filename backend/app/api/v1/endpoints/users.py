@@ -113,7 +113,9 @@ def get_student_profile(
     db: Session = Depends(get_db)
 ):
     verify_student_ownership(current_user, id, db)
-    profile = db.query(StudentProfile).filter(StudentProfile.id == id).first()
+    profile = db.query(StudentProfile).filter(
+        (StudentProfile.id == id) | (StudentProfile.user_id == id)
+    ).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
     return profile
@@ -126,7 +128,9 @@ def get_student_language(
     db: Session = Depends(get_db)
 ):
     verify_student_ownership(current_user, id, db)
-    profile = db.query(StudentProfile).filter(StudentProfile.id == id).first()
+    profile = db.query(StudentProfile).filter(
+        (StudentProfile.id == id) | (StudentProfile.user_id == id)
+    ).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
     return {
@@ -144,7 +148,9 @@ def update_student_language(
     db: Session = Depends(get_db)
 ):
     verify_student_ownership(current_user, id, db)
-    profile = db.query(StudentProfile).filter(StudentProfile.id == id).first()
+    profile = db.query(StudentProfile).filter(
+        (StudentProfile.id == id) | (StudentProfile.user_id == id)
+    ).first()
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not found")
     

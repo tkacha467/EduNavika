@@ -13,6 +13,8 @@ from backend.app.models.competitive_models import Examination, ExamPaper, Questi
 from backend.app.services.pyq_processing_engine import DEFAULT_PYQ_ASSETS_ROOT, PYQProcessingEngine
 
 
+import pytest
+@pytest.mark.native_pymupdf
 def test_jee_advanced_layout_aware_segmentation_prevents_collapse(db_session, tmp_path):
     pdf_path = Path("GSEB-Dataset/Dataset/Dataset/jee/2023_1_English.pdf")
     if not pdf_path.exists():
@@ -31,6 +33,7 @@ def test_jee_advanced_layout_aware_segmentation_prevents_collapse(db_session, tm
     assert all(q.eligibility_for_scoring == "INELIGIBLE_UNVERIFIED_KEY" for q in rows)
 
 
+@pytest.mark.native_pymupdf
 def test_neet_2021_visual_asset_recovery_keeps_quarantine(db_session, tmp_path):
     audit_path = Path("data/processed/neet_2021_quality_audit.json")
     pdf_path = Path("GSEB-Dataset/Dataset/Dataset/Neet/neet-2021.pdf")
@@ -159,6 +162,8 @@ def test_pyq_visual_asset_quarantine_and_role_authorization(
             diagram_asset_url="/api/v1/exams/assets/_test_tmp_role/approved.png",
             quarantine_status="CLEAN",
             publish_permission="APPROVED",
+            rights_status="CLEARED",
+            answer_verification_status="VERIFIED",
             verification_status="VERIFIED",
             eligibility_for_scoring="ELIGIBLE_FOR_SCORING",
             content_hash=f"h-a-{uuid.uuid4()}",

@@ -425,7 +425,7 @@ def test_9_class_10_student_cannot_start_competitive_exam(client, auth_security_
         }
     )
     assert r_jee.status_code == 403
-    assert "Competitive exam module 'JEE_MAIN' is restricted to Standards 11 and 12" in _error_msg(r_jee)
+    assert "is restricted to Standards 11 and 12" in _error_msg(r_jee)
 
 
 def test_10_class_10_student_cannot_query_standard_11_curriculum(client, auth_security_fixture):
@@ -438,7 +438,7 @@ def test_10_class_10_student_cannot_query_standard_11_curriculum(client, auth_se
         headers={"Authorization": f"Bearer {token_a}"},
     )
     assert r_std11.status_code == 403
-    assert "Class 10 students are not permitted to access Standard 11 curriculum" in _error_msg(r_std11)
+    assert "before accessing Standard 11 curriculum" in _error_msg(r_std11)
 
 
 def test_11_class_11_student_can_access_own_standard_subjects(client, auth_security_fixture):

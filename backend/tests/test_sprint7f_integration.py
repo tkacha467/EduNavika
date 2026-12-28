@@ -114,7 +114,7 @@ def test_sprint7f_migration_upgrade_downgrade_reupgrade_and_parity(tmp_path, mon
 def test_sprint7f_full_workflow_integrity_and_privacy(client, db_session):
     now_utc = datetime.now(timezone.utc)
 
-    std10 = Standard(grade_number=10, name="Std 10 S7F", is_active=True)
+    std10 = Standard(grade_number=11, name="Std 11 S7F", is_active=True)
     db_session.add(std10)
     db_session.flush()
     phy = Subject(standard_id=std10.id, name="Physics", code=f"PHY-7F-{uuid.uuid4().hex[:4]}", is_active=True)

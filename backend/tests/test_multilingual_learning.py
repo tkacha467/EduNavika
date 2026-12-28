@@ -30,7 +30,7 @@ from backend.app.services.curriculum_translations import (
 
 @pytest.fixture
 def multilingual_fixture(db_session):
-    """Sets up a complete Standard 10 curriculum environment with an active student."""
+    """Sets up a complete Standard 11 curriculum environment with an active student."""
     user = User(
         name="Devanshi Shah",
         email="devanshi@edunavika.org",
@@ -41,7 +41,7 @@ def multilingual_fixture(db_session):
     db_session.add(user)
     db_session.flush()
 
-    std = Standard(grade_number=10, name="Standard 10")
+    std = Standard(grade_number=11, name="Standard 11")
     db_session.add(std)
     db_session.flush()
 

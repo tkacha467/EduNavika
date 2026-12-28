@@ -2,13 +2,17 @@
 
 import { icon } from '../utils/icons';
 import { getCurrentUser, authService } from '../services/authService';
+import { tp } from '../utils/i18n';
 
 export function pageHead(kicker: string, title: string, sub = '', actions = ''): string {
+  const tk = tp(kicker);
+  const tt = tp(title);
+  const ts = sub ? tp(sub) : '';
   return `<div class="page-head mb-5" style="display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap">
-    <div style="flex:1;min-width:260px">
-      <div style="font-size:11.5px;font-weight:700;color:var(--indigo);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">${kicker}</div>
-      <h1 class="h1" style="margin-bottom:6px">${title}</h1>
-      ${sub ? `<p class="body" style="max-width:680px">${sub}</p>` : ''}
+    <div style="flex:1;min-width:220px;max-width:100%">
+      <div style="font-size:11.5px;font-weight:700;color:var(--indigo);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">${tk}</div>
+      <h1 class="h1" style="margin-bottom:6px">${tt}</h1>
+      ${ts ? `<p class="body" style="max-width:680px">${ts}</p>` : ''}
     </div>
     ${actions ? `<div class="flex wrap gap-2">${actions}</div>` : ''}
   </div>`;
@@ -38,7 +42,7 @@ export function statusBadge(status: string): string {
     scheduled: { c: 'teal', t: 'Scheduled' },
   };
   const m = map[status] || { c: 'grey', t: status };
-  return `<span class="badge ${m.c} dot">${m.t}</span>`;
+  return `<span class="badge ${m.c} dot">${tp(m.t)}</span>`;
 }
 
 export function riskBadge(risk: string): string {
@@ -48,7 +52,7 @@ export function riskBadge(risk: string): string {
     high: { c: 'coral', t: 'High risk' },
   };
   const m = map[risk] || { c: 'grey', t: risk };
-  return `<span class="badge ${m.c}">${m.t}</span>`;
+  return `<span class="badge ${m.c}">${tp(m.t)}</span>`;
 }
 
 export function aiInsight(title: string, text: string, actionLabel = '', action = ''): string {

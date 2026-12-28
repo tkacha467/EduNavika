@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 import numpy as np
 import pypdfium2 as pdfium
-import pymupdf
+from backend.app.core.optional_deps import require_pymupdf
 
 from backend.app.ingestion.math.base import MathExtractor
 from backend.app.ingestion.math.quality_gate import MathQualityGate
@@ -132,6 +132,7 @@ class TargetedMathExtractor(MathExtractor):
 
         # Step 4: Crop ONLY the detected math regions and run targeted OCR
         self.load_model()
+        pymupdf = require_pymupdf()
         doc = pymupdf.open(pdf_path)
         page = doc[page_num - 1]
         page_size_pts = (page.rect.width, page.rect.height)

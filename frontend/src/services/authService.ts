@@ -47,19 +47,27 @@ export class AuthService {
 
   constructor() {
     this.loadSession();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('edunavika:authExpired', () => {
+        this.currentUser = null;
+      });
+    }
   }
 
   private loadSession() {
     if (typeof localStorage === 'undefined') return;
     const savedUser = localStorage.getItem(STORAGE_KEY_USER);
+    const savedToken = localStorage.getItem(STORAGE_KEY_TOKEN);
     const savedRole = localStorage.getItem(STORAGE_KEY_ROLE) as Role | null;
 
-    if (savedUser) {
+    if (savedUser && savedToken) {
       try {
         this.currentUser = JSON.parse(savedUser);
       } catch {
         this.currentUser = null;
       }
+    } else {
+      this.currentUser = null;
     }
     if (savedRole && (savedRole === 'student' || savedRole === 'teacher' || savedRole === 'reviewer' || savedRole === 'admin')) {
       this.currentRole = savedRole;
@@ -91,7 +99,12 @@ export class AuthService {
   }
 
   public isAuthenticated(): boolean {
-    return this.currentUser !== null;
+    if (this.currentUser === null) return false;
+    if (typeof localStorage !== 'undefined') {
+      const tok = localStorage.getItem(STORAGE_KEY_TOKEN);
+      if (!tok) return false;
+    }
+    return true;
   }
 
   public updateUserContext(patch: Partial<User>): void {

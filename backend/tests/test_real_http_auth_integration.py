@@ -47,10 +47,10 @@ def live_uvicorn_server():
     from datetime import datetime, timezone
     now_iso = datetime.now(timezone.utc).isoformat()
     conn = sqlite3.connect(db_path)
-    conn.execute("INSERT INTO standards (id, grade_number, name, description, is_active, created_at, updated_at) VALUES ('std-10', 10, 'Standard 10', 'GSEB 10', 1, ?, ?)", (now_iso, now_iso))
-    conn.execute("INSERT INTO subjects (id, standard_id, name, code, description, is_active, created_at, updated_at) VALUES ('subj-10', 'std-10', 'Science', 'SCI-10', 'Science 10', 1, ?, ?)", (now_iso, now_iso))
-    conn.execute("INSERT INTO chapters (id, subject_id, chapter_number, title, source_reference, is_active, created_at, updated_at) VALUES ('chap-10', 'subj-10', 1, 'Chemical Reactions', 'Std10.pdf', 1, ?, ?)", (now_iso, now_iso))
-    conn.execute("INSERT INTO topics (id, chapter_id, topic_order, title, learning_objectives, is_active, created_at, updated_at) VALUES ('top-10', 'chap-10', 1, 'Balancing Equations', 'Balance equations', 1, ?, ?)", (now_iso, now_iso))
+    conn.execute("INSERT INTO standards (id, grade_number, name, description, is_active, created_at, updated_at) VALUES ('std-11', 11, 'Standard 11', 'GSEB 11', 1, ?, ?)", (now_iso, now_iso))
+    conn.execute("INSERT INTO subjects (id, standard_id, name, code, description, is_active, created_at, updated_at) VALUES ('subj-11', 'std-11', 'Physics', 'PHY11', 'Physics 11', 1, ?, ?)", (now_iso, now_iso))
+    conn.execute("INSERT INTO chapters (id, subject_id, chapter_number, title, source_reference, is_active, created_at, updated_at) VALUES ('chap-11', 'subj-11', 1, 'Laws of Motion', 'Std11.pdf', 1, ?, ?)", (now_iso, now_iso))
+    conn.execute("INSERT INTO topics (id, chapter_id, topic_order, title, learning_objectives, is_active, created_at, updated_at) VALUES ('top-11', 'chap-11', 1, 'Newtons Second Law', 'F=ma', 1, ?, ?)", (now_iso, now_iso))
     conn.commit()
     conn.close()
 
@@ -134,7 +134,7 @@ def test_real_http_auth_lifecycle_dashboard_and_concurrency(live_uvicorn_server)
         for ep in (
             f"/api/v1/adaptive/next-practice/{uid}",
             f"/api/v1/adaptive/progress/{uid}",
-            "/api/v1/curriculum/hierarchy?grade=10",
+            "/api/v1/curriculum/hierarchy?grade=11",
             "/api/v1/standards",
         ):
             r_ep = client.get(ep, headers=headers)
