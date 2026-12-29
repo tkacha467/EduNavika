@@ -2,9 +2,10 @@
 
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pytest
+
+joblib = pytest.importorskip("joblib", reason="Optional research ML dependency; install via requirements-research.txt")
 
 from backend.app.domain.prediction.temporal_retention_adapter import (
     EXCLUDED_LEAKY_OR_PRECOMPUTED_COLUMNS,

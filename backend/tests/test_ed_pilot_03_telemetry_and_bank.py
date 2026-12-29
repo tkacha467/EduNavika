@@ -2,6 +2,7 @@ import json
 import uuid
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.core.security import create_access_token
@@ -136,9 +137,23 @@ def test_revision_outcome_and_complete_assessment_prevent_client_score_manipulat
     assert norm_body["revision_required"] is True
 
 
-def test_ed_pilot_03_research_bank_integrity():
-    bank_path = ROOT / "data" / "staging" / "ed_pilot_03_research_bank.json"
+def validate_ed_pilot_03_research_bank(bank_path: Path, *, required: bool = False) -> dict:
+    """Validate the ED-PILOT-03 local research bank under an explicit availability policy."""
+    if not bank_path.exists():
+        msg = (
+            f"ED-PILOT-03 research bank artifact missing: {bank_path} "
+            "(git-ignored under .gitignore:64 data/*)."
+        )
+        if required:
+            raise FileNotFoundError(msg)
+        pytest.skip(msg)
+
     bank = json.loads(bank_path.read_text(encoding="utf-8"))
+    required_keys = {"status", "publication_eligible", "psychometrically_calibrated", "summary", "items", "within_skill_retention_pairs"}
+    missing = required_keys - set(bank.keys())
+    if missing:
+        raise ValueError(f"ED-PILOT-03 research bank missing required keys: {sorted(missing)}")
+
     assert bank["status"] == "DRAFT"
     assert bank["publication_eligible"] is False
     assert bank["psychometrically_calibrated"] is False
@@ -159,3 +174,12 @@ def test_ed_pilot_03_research_bank_integrity():
         assert acq["target_round"] == "R3"
         assert fol["target_round"] == "R4"
         assert pair["psychometrically_calibrated"] is False
+    return bank
+
+
+def test_ed_pilot_03_research_bank_integrity():
+    import os
+
+    bank_path = ROOT / "data" / "staging" / "ed_pilot_03_research_bank.json"
+    required = os.getenv("EDUNAVIKA_REQUIRE_RESEARCH_FIXTURES", "0") == "1"
+    validate_ed_pilot_03_research_bank(bank_path, required=required)

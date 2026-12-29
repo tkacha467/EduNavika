@@ -1,11 +1,12 @@
 # EduNavika Project Status (Living Document)
 
-**Last Updated:** 2026-12-28  
-**Branch / Baseline Commit:** `main` @ `13fa232` (renamed from `feat/longitudinal-assessment-engine`; `6d7915d -> a2e7cea -> 13fa232`, with `ED-QA-01`..`ED-QA-04`, `ED-DEMO-01`, `ED-ALIGN-01`, `ED-PILOT-01`..`04`, `ED-CONTENT-03`..`04`, `CE.4`..`CE.8`, `K.1`–`K.3`, `L.1`–`L.1-D`, and `FINAL-RC` layered locally)
+**Last Updated:** 2026-12-29  
+**Branch / Baseline Commit:** `main` @ `85da119` (hardened PR-04 longitudinal event recording; `PR-05.1`–`PR-05.7` research/corpus audits and optional research-dependency guards layered)
 
 ## 1. Subsystem Readiness
 | Subsystem | Status | Notes |
 |---|---|---|
+| PR-04 / PR-04.1 & PR-05.1–05.7 Research Foundation, Governance & Corpus Validation | **`ENGINEERING_VERIFIED / PILOT_NO_GO`** | `85da119` hardened `EventRecorderService` SQLite `BEGIN` guard, durable `idempotency_key`, and pagination; `requirements-research.txt` & `test_pr05_2_research_env_and_fixtures.py` (`15 passed, 3 skipped` targeted PR-04/PR-05.2 tests, `ruff` PASS on PR-05.2 test files); `84/84` Vitest + `tsc` + `vite build` PASS; `PR-05.1`–`PR-05.7` audits & ingestion architecture documented; **research approval, rights clearance, participant enrollment, and domain ML validation remain `NOT_READY` / `NO-GO`** |
 | Auth, Refresh Rotation, CSRF, IDOR, Authoring RBAC | **Implemented** | `54/54` core security tests pass reproducibly; live HTTP login `JSONResponse` fixed |
 | Curriculum, CBT Assessments, PYQ Reviewer | **Implemented** | Persistent CBT sessions + exam-specific marking (`+4/-1`, JEE Adv partial credit) |
 | Rule-Based Mastery, Decay & Revision Queue | **Implemented** | Deterministic thresholds & `[1, 3, 7, 14, 30]`-day intervals; `learning_pace=None` |
