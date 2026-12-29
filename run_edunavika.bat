@@ -85,6 +85,7 @@ echo [OK] Frontend dependencies installed.
 :FRONTEND_READY
 :: 4. Prepare isolated runtime SQLite DB (never touches protected edunavika.db)
 if not exist "%~dp0data" mkdir "%~dp0data"
+if not exist "%~dp0data\demo" mkdir "%~dp0data\demo"
 if not exist "%~dp0backups" mkdir "%~dp0backups"
 set "RUNTIME_DB=%~dp0data\demo\edunavika_final_rc.db"
 set "DATABASE_URL=sqlite:///%RUNTIME_DB:\=/%"
@@ -108,7 +109,7 @@ echo [*] Checking Alembic revision on runtime database: %RUNTIME_DB%
 set "CURRENT_REV=NONE"
 set "HEAD_REV=UNKNOWN"
 if exist "%RUNTIME_DB%" (
-    for /f "delims=" %%r in ('.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect(r'data\edunavika_runtime.db'); rows=c.execute('SELECT version_num FROM alembic_version').fetchall(); print(rows[0][0] if rows else 'NONE'); c.close()" 2^>nul') do set "CURRENT_REV=%%r"
+    for /f "delims=" %%r in ('.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect(r'%RUNTIME_DB%'); rows=c.execute('SELECT version_num FROM alembic_version').fetchall(); print(rows[0][0] if rows else 'NONE'); c.close()" 2^>nul') do set "CURRENT_REV=%%r"
 )
 for /f "tokens=1" %%h in ('.venv\Scripts\alembic.exe -c backend\alembic.ini heads 2^>nul') do set "HEAD_REV=%%h"
 echo [OK] Runtime DB revision: !CURRENT_REV! (head: !HEAD_REV!)

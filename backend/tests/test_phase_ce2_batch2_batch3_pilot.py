@@ -52,7 +52,9 @@ def test_std11_physics_part1_complete_pilot_ingestion_idempotency_and_retrieval(
 
     assert res1["total_pages_processed"] == 186
     assert res1["chapters_reconciled"] == 7
-    assert res1["topics_reconciled"] == 58
+    # Updated 58 -> 59 in Stage 1.6.1: fixing chapter-opening sidebar 'Exercises' guard
+    # genuinely recovered Ch 3 section '3.6 VECTOR ADDITION – ANALYTICAL' (PDF p.50 / printed p.33).
+    assert res1["topics_reconciled"] == 59
     assert db_session.query(TextbookVolume).count() == 1
     assert db_session.query(TextbookPageRecord).count() == 186
     # Ensure corrupted math pages are flagged NEEDS_MATH_REVIEW, never silently marked VERIFIED
@@ -78,8 +80,8 @@ def test_std11_physics_part1_complete_pilot_ingestion_idempotency_and_retrieval(
     assert db_session.query(TextbookVolume).count() == 1
     assert db_session.query(TextbookPageRecord).count() == 186
     assert db_session.query(Chapter).count() == 7
-    assert db_session.query(Topic).count() == 58
-    assert db_session.query(CurriculumConcept).count() == 58
+    assert db_session.query(Topic).count() == 59
+    assert db_session.query(CurriculumConcept).count() == 59
     assert db_session.query(LearningContent).count() == lc_before
 
     # 3. Grounded BM25 retrieval across all 7 chapters

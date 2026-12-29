@@ -141,10 +141,19 @@ class StructureParser:
         in_toc = False
         toc_page_indices = []
         toc_section_re = re.compile(r"^(\d+)\.(\d+)\s+.+?\s+(\d+)\s*$")
+        part1_ref_toc_re = re.compile(
+            r"\bCONTENTS\s+OF\b[\s\S]{0,60}\bPART\s*(?:I|1)\b(?!\s*I)",
+            re.IGNORECASE,
+        )
         for idx, page in enumerate(early_pages[:25]):
             if not page.cleaned_text:
                 continue
             text_upper = page.cleaned_text.upper()
+            # Skip cross-reference summaries of Part I embedded in Part II front matter
+            # (e.g. "CONTENTS OF CHEMISTRY PART I", "Contents of MATHEMATICS PART I").
+            if part1_ref_toc_re.search(text_upper[:250]):
+                in_toc = False
+                continue
             if "CONTENTS" in text_upper or "INDEX" in text_upper:
                 in_toc = True
                 toc_page_indices.append(idx)
@@ -207,8 +216,17 @@ class StructureParser:
                         if ncert_ch_header_re.match(nxt):
                             break
                         m_sec = toc_section_re.match(nxt)
+                        if not m_sec and re.match(rf"^{ch_num}\.\d+\s*$", nxt) and j + 1 < len(toc_lines):
+                            # Handle TOC entries split across consecutive lines (e.g. "13.1\nIntroduction 259")
+                            joined = f"{nxt} {self._normalize_spaced_keyword(toc_lines[j + 1].strip())}"
+                            m_sec = toc_section_re.match(joined)
+                            if m_sec:
+                                j += 1
                         if m_sec and int(m_sec.group(1)) == ch_num:
                             first_printed_page = int(m_sec.group(3))
+                            break
+                        if title_parts and re.match(r"^\d{1,3}$", nxt):
+                            first_printed_page = int(nxt)
                             break
                         if not toc_section_re.match(nxt) and len(title_parts) < 3:
                             title_parts.append(nxt)
@@ -316,13 +334,31 @@ class StructureParser:
         if not chapters:
             return
 
+        max_page = pages[-1].pdf_page_number if pages else 999
+        first_ch_printed = chapters[0].start_pdf_page
+        last_ch_printed = chapters[-1].start_pdf_page
+        is_continuation_volume = (
+            first_ch_printed > max_page
+            or last_ch_printed > max_page
+            or (chapters[0].chapter_number >= 2 and first_ch_printed > max_page // 2)
+        )
+
+        def _is_valid_offset(offset: int) -> bool:
+            if is_continuation_volume:
+                if not (-800 <= offset <= -1):
+                    return False
+                mapped_first = first_ch_printed + offset
+                return min_content_pdf_page <= mapped_first <= max_page
+            return 0 <= offset <= 80
+
         candidate_offsets: List[int] = []
 
         # Signal 1: direct printed_page_number vs pdf_page_number on body pages
+        # Allows negative offsets for continuation volumes (e.g., Part 2 starting at printed p. 167 on PDF p. 17)
         for p in pages:
             if p.pdf_page_number >= min_content_pdf_page and p.printed_page_number is not None:
                 off = p.pdf_page_number - p.printed_page_number
-                if 0 <= off <= 80:
+                if _is_valid_offset(off):
                     candidate_offsets.append(off)
 
         # Signal 2: multi-chapter title/heading anchors in top lines of body pages
@@ -342,7 +378,7 @@ class StructureParser:
                 matches = sum(1 for w in search_words if w in top_lines)
                 if (has_ch_hdr or len(search_words) >= 2) and matches == len(search_words):
                     off = p.pdf_page_number - ch.start_pdf_page
-                    if 0 <= off <= 80:
+                    if _is_valid_offset(off):
                         candidate_offsets.append(off)
                         break
 
@@ -353,11 +389,13 @@ class StructureParser:
             max_freq = max(counts.values())
             modes = sorted(k for k, v in counts.items() if v == max_freq)
             detected_offset = modes[len(modes) // 2]
+        elif first_ch_printed > max_page:
+            # Continuation volume without direct anchor: shift first chapter to min_content_pdf_page
+            detected_offset = min_content_pdf_page - first_ch_printed
         else:
-            detected_offset = max(0, min_content_pdf_page - chapters[0].start_pdf_page)
+            detected_offset = max(0, min_content_pdf_page - first_ch_printed)
 
         # Apply offset to all chapters and enforce strict monotonic boundaries
-        max_page = pages[-1].pdf_page_number if pages else 999
         for ch in chapters:
             ch.start_pdf_page = min(max_page, max(min_content_pdf_page, ch.start_pdf_page + detected_offset))
 
@@ -449,13 +487,21 @@ class StructureParser:
     ):
         """
         Scans pages within each chapter's boundaries to find topic candidates.
+
+        Stage 1.6 invariants:
+        - Defect A2 guard: numbered subsections must have sec_major == chapter.chapter_number.
+        - Defect A1 guard: when uppercase body-page headings are confirmed for a chapter,
+          only body-confirmed headings drive monotonic [start_pdf_page, end_pdf_page] boundaries.
+          Sidebar/TOC-only headings without a confirmed body heading are preserved with
+          confidence=LOW_CONFIDENCE and source_reference='UNRESOLVED_BODY_BOUNDARY' so they
+          cannot collapse or steal the chapter's entire page range.
         """
         page_map = {p.pdf_page_number: p for p in pages}
 
         for chapter in chapters:
             topics: List[TopicCandidate] = []
-            current_topic: Optional[TopicCandidate] = None
             seen_sec_nums: Dict[Tuple[int, int], int] = {}
+            body_confirmed_indices: set[int] = set()
             in_exercises = False
 
             for p_num in range(chapter.start_pdf_page, chapter.end_pdf_page + 1):
@@ -467,50 +513,96 @@ class StructureParser:
                 for line in lines:
                     line_str = line.strip()
                     if re.match(r"^(?:ADDITIONAL\s+)?EXERCISES\s*$", line_str, re.IGNORECASE):
-                        in_exercises = True
+                        # Ignore chapter-opening sidebar TOC entry "Exercises" on the first page
+                        if p_num > chapter.start_pdf_page:
+                            in_exercises = True
                         continue
                     if in_exercises:
                         continue
 
                     m = self.topic_pattern.match(line_str)
-                    if m:
-                        sec_major = int(m.group(1))
-                        sec_minor = int(m.group(2))
-                        if sec_major == chapter.chapter_number or len(topics) == 0:
-                            topic_title = m.group(3).strip()
-                            sec_key = (sec_major, sec_minor)
-                            if sec_key in seen_sec_nums:
-                                # Update title/page only if this is an uppercase body section heading
-                                if topic_title.isupper():
-                                    existing_idx = seen_sec_nums[sec_key]
-                                    if existing_idx < len(topics):
-                                        topics[existing_idx].topic_title = f"{sec_major}.{sec_minor} {topic_title}"
-                                        topics[existing_idx].start_pdf_page = p_num
-                                    elif current_topic and current_topic.topic_order - 1 == existing_idx:
-                                        current_topic.topic_title = f"{sec_major}.{sec_minor} {topic_title}"
-                                        current_topic.start_pdf_page = p_num
-                                continue
+                    if not m:
+                        continue
 
-                            if current_topic:
-                                current_topic.end_pdf_page = max(current_topic.start_pdf_page, p_num - 1)
-                                topics.append(current_topic)
+                    sec_major = int(m.group(1))
+                    sec_minor = int(m.group(2))
+                    # Defect A2: reject incompatible numbered headings for this chapter
+                    if sec_major != chapter.chapter_number:
+                        continue
 
-                            seen_sec_nums[sec_key] = len(topics)
-                            current_topic = TopicCandidate(
-                                topic_order=len(topics) + 1,
-                                topic_title=f"{sec_major}.{sec_minor} {topic_title}",
-                                start_pdf_page=p_num,
-                                end_pdf_page=p_num,
-                                confidence=StructureConfidence.CONFIDENT,
-                                detection_method=DetectionSource.HEADING,
-                            )
+                    topic_title = m.group(3).strip()
+                    # Skip prose references like "8.3 shows stress-strain curve..."
+                    if not topic_title.isupper() and re.match(
+                        r"^(?:shows|that|gives|is|are|was|were|can|may|in|for|of|the|a|an|and|or|to|with|from)\b",
+                        topic_title,
+                    ):
+                        continue
 
-            if current_topic:
-                current_topic.end_pdf_page = chapter.end_pdf_page
-                topics.append(current_topic)
+                    sec_key = (sec_major, sec_minor)
+                    is_body_heading = topic_title.isupper() and len(topic_title) >= 3
 
-            # If no numbered topics were found, create one primary topic for the chapter
-            if not topics:
+                    if sec_key in seen_sec_nums:
+                        existing_idx = seen_sec_nums[sec_key]
+                        # Upgrade sidebar TOC entry to body-confirmed when real heading appears
+                        if is_body_heading and existing_idx not in body_confirmed_indices:
+                            topics[existing_idx].topic_title = f"{sec_major}.{sec_minor} {topic_title}"
+                            topics[existing_idx].start_pdf_page = p_num
+                            topics[existing_idx].end_pdf_page = p_num
+                            topics[existing_idx].confidence = StructureConfidence.CONFIDENT
+                            body_confirmed_indices.add(existing_idx)
+                        continue
+
+                    idx = len(topics)
+                    seen_sec_nums[sec_key] = idx
+                    if is_body_heading:
+                        body_confirmed_indices.add(idx)
+
+                    topics.append(
+                        TopicCandidate(
+                            topic_order=idx + 1,
+                            topic_title=f"{sec_major}.{sec_minor} {topic_title}",
+                            start_pdf_page=p_num,
+                            end_pdf_page=p_num,
+                            confidence=StructureConfidence.CONFIDENT,
+                            detection_method=DetectionSource.HEADING,
+                        )
+                    )
+
+            # Recompute monotonic non-overlapping boundaries strictly from evidence
+            if topics:
+                if body_confirmed_indices:
+                    confirmed = sorted(
+                        (topics[i] for i in body_confirmed_indices),
+                        key=lambda t: (t.start_pdf_page, t.topic_order),
+                    )
+                    for pos, tc in enumerate(confirmed):
+                        if pos < len(confirmed) - 1:
+                            nxt_start = confirmed[pos + 1].start_pdf_page
+                            if nxt_start > tc.start_pdf_page:
+                                tc.end_pdf_page = nxt_start - 1
+                            else:
+                                tc.end_pdf_page = tc.start_pdf_page
+                        else:
+                            tc.end_pdf_page = chapter.end_pdf_page
+
+                    # Explicitly mark unconfirmed sidebar/TOC-only entries without inventing ranges
+                    for i, tc in enumerate(topics):
+                        if i not in body_confirmed_indices:
+                            tc.confidence = StructureConfidence.LOW_CONFIDENCE
+                            tc.end_pdf_page = tc.start_pdf_page
+                else:
+                    # Non-uppercase textbooks (e.g. Maths/Biology/Chemistry): monotonic across all
+                    for pos, tc in enumerate(topics):
+                        if pos < len(topics) - 1:
+                            nxt_start = topics[pos + 1].start_pdf_page
+                            if nxt_start > tc.start_pdf_page:
+                                tc.end_pdf_page = nxt_start - 1
+                            else:
+                                tc.end_pdf_page = tc.start_pdf_page
+                        else:
+                            tc.end_pdf_page = chapter.end_pdf_page
+            else:
+                # If no numbered topics were found, create one primary topic for the chapter
                 topics.append(
                     TopicCandidate(
                         topic_order=1,
