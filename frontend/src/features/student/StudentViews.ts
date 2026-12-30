@@ -3201,11 +3201,38 @@ export function studentProfile(): string {
 
 /* ---------- Settings ---------- */
 export function studentSettings(): string {
+  const u = getCurrentUser();
+  const activeExam = getSelectedExam();
   return `
   <div class="page">
     ${pageHead('Settings', 'Your preferences', 'Control how EduNavika works for you.')}
 
     <div class="grid g-2">
+      <div class="card" id="settingsAcademicScopeCard">
+        <div class="card-h"><h3>Academic &amp; Exam Scope</h3></div>
+        <div class="card-b">
+          <div class="field">
+            <label>Active Class</label>
+            <div class="flex-b" style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)">
+              <b>${u.grade_number === 11 || u.grade_number === 12 ? `Standard ${u.grade_number} Science` : 'Class not selected yet'}</b>
+              <button type="button" class="btn btn-sm" data-go="onboarding">Change Class</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="settingsExamSelect">Exam Goal</label>
+            <select id="settingsExamSelect" class="input select" onchange="window.setExam ? window.setExam(this.value) : null; toast('Exam goal updated','','good')">
+              <option value="GENERAL" ${activeExam === 'GENERAL' ? 'selected' : ''}>General School Study (GSEB / NCERT)</option>
+              <option value="JEE_MAIN" ${activeExam === 'JEE_MAIN' ? 'selected' : ''}>JEE Main (NTA)</option>
+              <option value="JEE_ADVANCED" ${activeExam === 'JEE_ADVANCED' ? 'selected' : ''}>JEE Advanced (IIT)</option>
+              <option value="NEET_UG" ${activeExam === 'NEET_UG' ? 'selected' : ''}>NEET UG (NMC)</option>
+            </select>
+          </div>
+          <div class="tiny" style="color:var(--text-3)">
+            Study mode: <b>Offline-ready core syllabus</b> · Practice &amp; revision plans run locally once synced.
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-h"><h3>Notifications</h3></div>
         <div class="card-b">
@@ -3247,9 +3274,9 @@ export function studentSettings(): string {
       </div>
 
       <div class="card">
-        <div class="card-h"><h3>Account & security</h3></div>
+        <div class="card-h"><h3>Account &amp; security</h3></div>
         <div class="card-b">
-          <div class="field"><label>Email</label><input class="input" value="${STUDENT.email}" disabled></div>
+          <div class="field"><label>Email</label><input class="input" value="${escapeHtml(u.email || STUDENT.email)}" disabled></div>
           <div class="field"><label>Password</label><input class="input" type="password" value="••••••••••"></div>
           <button class="btn" onclick="toast('Password reset link sent','','good')">Change password</button>
           <button class="btn btn-ghost" onclick="toast('Signed out from all devices','','warn')">Sign out from all devices</button>

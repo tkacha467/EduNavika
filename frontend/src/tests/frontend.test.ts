@@ -211,11 +211,13 @@ describe('Review 1 Transformation — Landing, Auth, Showcase & Security', () =>
   it('should render landing page with required hero headline and no fabricated stats', async () => {
     const { renderLanding } = await import('../features/auth/LandingView');
     const html = renderLanding();
-    expect(html).toContain('Learn Smarter. Remember Longer. Perform Better.');
-    expect(html).toContain('Class 11–12 Science');
+    expect(html).toContain('Learn smarter. Remember longer.');
+    expect(html).toContain('Standard 11');
+    expect(html).toContain('Standard 12');
+    expect(html).toContain('GSEB');
     expect(html).toContain('JEE Main');
     expect(html).toContain('JEE Advanced');
-    expect(html).toContain('NEET UG');
+    expect(html).toContain('NEET');
     expect(html).toContain('Review 1 Showcase');
   });
 

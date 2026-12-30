@@ -102,7 +102,7 @@ svg{display:block}
    LOGIN
    ============================================================ */
 .login{
-  min-height:100vh;display:grid;grid-template-columns:1fr 1fr;
+  min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1fr 1fr;
   background:var(--surface);
 }
 .login-left{
@@ -174,7 +174,7 @@ svg{display:block}
 .check input{accent-color:var(--indigo)}
 .login-row a{color:var(--indigo);font-weight:600}
 .btn-login{
-  width:100%;padding:12px;border-radius:var(--r-md);background:var(--indigo);color:#fff;
+  width:100%;min-height:46px;padding:12px;border-radius:var(--r-md);background:var(--indigo);color:#fff;
   font-weight:600;font-size:14px;transition:.18s;box-shadow:0 4px 14px -4px rgba(36,59,107,.5);
 }
 .btn-login:hover{background:var(--indigo-600);transform:translateY(-1px);box-shadow:0 8px 20px -4px rgba(36,59,107,.55)}
@@ -900,6 +900,9 @@ svg{display:block}
   .tb-offline-pill,.tb-exam-wrap,.tb-lang-wrap{display:none !important}
   .tb-right{flex:1;min-width:0;justify-content:flex-end;gap:6px}
   .side-r1-link{display:none !important}
+  .login-right{padding:24px 16px;align-items:flex-start}
+  .input{font-size:16px}
+  .pw-toggle{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 }
 /* Mobile Bottom Navigation Bar */
 .mobile-bottom-nav{

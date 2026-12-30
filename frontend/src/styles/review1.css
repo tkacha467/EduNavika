@@ -251,11 +251,46 @@
 /* Onboarding Cards */
 .onboard-wrap {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
+}
+.onboard-steps {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.onboard-step-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+}
+.onboard-step-pill.done {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+.onboard-step-pill.active {
+  background: var(--indigo-25);
+  border-color: var(--indigo);
+  color: var(--indigo);
+}
+.onboard-summary {
+  background: var(--indigo-25);
+  border: 1px solid var(--indigo-50);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text);
 }
 .onboard-card {
   background: var(--surface);
@@ -421,6 +456,13 @@
   }
   .landing-sec {
     padding: 32px 16px;
+  }
+  .onboard-wrap {
+    padding: 14px;
+    align-items: flex-start;
+  }
+  .onboard-card {
+    padding: 20px 16px;
   }
   .tb-search {
     display: none;
