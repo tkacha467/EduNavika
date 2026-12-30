@@ -5,6 +5,7 @@ disposable Alembic-initialized synthetic SQLite database and drives headless
 Chrome via Playwright across desktop and mobile viewports.
 """
 import os
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -23,11 +24,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
 
 from backend.app.core.security import get_password_hash
-from backend.app.domain.enums import UserRole
+from backend.app.domain.enums import ContentType, OptionKey, QuestionDifficulty, QuestionStatus, UserRole
 from backend.app.models import (
     Chapter,
     Examination,
     ExamPaper,
+    LearningContent,
+    MCQQuestion,
     Question,
     QuestionOption,
     Standard,
@@ -82,8 +85,39 @@ def _seed_synthetic_db(db_path: str) -> dict:
     topic10 = Topic(id=str(uuid.uuid4()), chapter_id=chap10.id, topic_order=1, title="Chemical Reactions and Equations")
     topic11 = Topic(id=str(uuid.uuid4()), chapter_id=chap11.id, topic_order=1, title="Physical Quantities")
     db.add_all([topic10, topic11])
+    db.flush()
+
+    lc11 = LearningContent(
+        id=str(uuid.uuid4()),
+        topic_id=topic11.id,
+        content_type=ContentType.TEXT,
+        title="SI Base Units",
+        content_text="The SI base unit of electric current is the ampere (A).",
+        source_document="Std11_Physics_Ch1.pdf",
+        source_page=18,
+    )
+    db.add(lc11)
+    db.flush()
 
     db.add(Examination(code="JEE_MAIN", name="JEE Main", conducting_body="NTA", is_active=True))
+    db.add(
+        MCQQuestion(
+            id=str(uuid.uuid4()),
+            topic_id=topic11.id,
+            question_text="Which of the following is the SI unit of electric current?",
+            option_a="Ampere",
+            option_b="Volt",
+            option_c="Ohm",
+            option_d="Watt",
+            correct_option=OptionKey.A,
+            explanation="Ampere (A) is the SI base unit of electric current.",
+            difficulty=QuestionDifficulty.EASY,
+            source_content_id=lc11.id,
+            status=QuestionStatus.APPROVED,
+            language="en",
+            formal_assessment_eligible=True,
+        )
+    )
     db.flush()
 
     paper = ExamPaper(
@@ -105,13 +139,15 @@ def _seed_synthetic_db(db_path: str) -> dict:
         question_type="SCQ",
         question_text="SI unit of electric current is:",
         correct_answer_raw="A",
-        answer_verification_status="VERIFIED_OFFICIAL_KEY",
-        rights_status="APPROVED_OPEN",
-        publish_permission="ALLOWED",
+        answer_verification_status="VERIFIED",
+        rights_status="OWNED_ORIGINAL",
+        publish_permission="APPROVED",
         official_status="REGULAR",
         quarantine_status="CLEAN",
         eligibility_for_scoring="ELIGIBLE_FOR_SCORING",
         verification_status="FULLY_VERIFIED",
+        evaluation_policy="JEE_MAIN_2025_V1",
+        scoring_policy_version="JEE_MAIN_2025_V1",
         content_hash="e2e_hash_1",
     )
     db.add(q11)
@@ -134,6 +170,7 @@ def _seed_synthetic_db(db_path: str) -> dict:
         "std10_id": std10.id,
         "std11_id": std11.id,
         "topic10_id": topic10.id,
+        "topic11_id": topic11.id,
         "paper_id": paper.id,
         "q11_id": q11.id,
         "reviewer_email": "reviewer.e2e@edunavika.org",
@@ -165,6 +202,7 @@ def run_e2e() -> None:
             env=env,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            start_new_session=(os.name != "nt"),
         )
         frontend_proc = subprocess.Popen(
             "npm run dev -- --host 127.0.0.1 --port 3000",
@@ -173,6 +211,7 @@ def run_e2e() -> None:
             shell=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            start_new_session=(os.name != "nt"),
         )
 
         _wait_http("http://127.0.0.1:8000/health", timeout=30.0)
@@ -254,8 +293,13 @@ def run_e2e() -> None:
 
             # 6. Full-stack API workflows inside live browser session (same origin Vite proxy -> FastAPI):
             #    practice submit, learning-event, mastery, revision, quests, unauthorized 403, refresh, logout
+            conn = sqlite3.connect(db_path)
+            conn.execute("UPDATE student_profiles SET standard_id = ?", (seed_info["std11_id"],))
+            conn.commit()
+            conn.close()
+
             workflow_res = page.evaluate(
-                """async ({stuEmail, stuPw, topic10Id, revEmail, revPw, paperId, q11Id, std11Id}) => {
+                """async ({stuEmail, stuPw, topic10Id, topic11Id, revEmail, revPw, paperId, q11Id, std11Id}) => {
                     const token = localStorage.getItem('edunavika_token') || sessionStorage.getItem('edunavika_token');
                     const meRes = await fetch('/api/v1/auth/login', {
                         method: 'POST',
@@ -267,18 +311,34 @@ def run_e2e() -> None:
                     const uid = meData.user.id;
                     const authH = {'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'};
 
-                    // Practice questions + submit + learning event + mastery + recommendations + gamification
-                    const pq = await fetch(`/api/v1/adaptive/practice/${uid}?topic_id=${topic10Id}&count=1`, {headers: authH});
-                    const pqJson = await pq.json();
-                    const sub = await fetch('/api/v1/adaptive/practice/submit', {
+                    // Negative-path scope check: retired Std 10 topic must be rejected
+                    const pqRetired = await fetch(`/api/v1/adaptive/practice/${uid}?topic_id=${topic10Id}&count=1`, {headers: authH});
+
+                    // Positive-path active Std 11 adaptive MCQ retrieval + submit + learning event + mastery + recommendations + gamification
+                    const pq = await fetch('/api/v1/students/me/adaptive-mcq/next', {
                         method: 'POST', headers: authH,
-                        body: JSON.stringify({student_id: uid, question_id: pqJson.questions[0].id, topic_id: topic10Id, selected_answer: 'WRONG', response_time_ms: 3500})
+                        body: JSON.stringify({topic_id: topic11Id})
+                    });
+                    const pqJson = await pq.json();
+                    const qObj = pqJson.selected_question || pqJson.question || (Array.isArray(pqJson.questions) ? pqJson.questions[0] : null);
+                    if (!pq.ok || !qObj || !qObj.id) {
+                        throw new Error(`Expected eligible Std 11 practice question, got status=${pq.status} body=${JSON.stringify(pqJson)}`);
+                    }
+                    const sub = await fetch('/api/v1/students/me/adaptive-mcq/submit', {
+                        method: 'POST', headers: authH,
+                        body: JSON.stringify({
+                            topic_id: topic11Id,
+                            question_id: qObj.id,
+                            selected_option: 'B',
+                            response_time_ms: 3500,
+                            selection_token: pqJson.selection_token
+                        })
                     });
                     const kp = await fetch(`/api/v1/adaptive/knowledge-profile/${uid}`, {headers: authH});
                     const kpJson = await kp.json();
                     const ev = await fetch('/api/v1/learning-events', {
                         method: 'POST', headers: authH,
-                        body: JSON.stringify({student_id: kpJson.student_id, topic_id: topic10Id, event_type: 'LEARN', response_time_ms: 12000})
+                        body: JSON.stringify({student_id: kpJson.student_id, topic_id: topic11Id, event_type: 'LEARN', response_time_ms: 12000})
                     });
                     const rec = await fetch(`/api/v1/adaptive/recommendations/${uid}`, {headers: authH});
                     const gam = await fetch(`/api/v1/adaptive/gamification/${uid}`, {headers: authH});
@@ -311,6 +371,7 @@ def run_e2e() -> None:
                     });
 
                     return {
+                        pqRetired: pqRetired.status,
                         pq: pq.status, sub: sub.status, ev: ev.status, kp: kp.status,
                         rec: rec.status, gam: gam.status, unauthRev: unauthRev.status,
                         ref: ref.status, out: out.status, postLogout: postLogout.status,
@@ -321,6 +382,7 @@ def run_e2e() -> None:
                     "stuEmail": stu_email,
                     "stuPw": stu_pw,
                     "topic10Id": seed_info["topic10_id"],
+                    "topic11Id": seed_info["topic11_id"],
                     "revEmail": seed_info["reviewer_email"],
                     "revPw": seed_info["reviewer_pw"],
                     "paperId": seed_info["paper_id"],
@@ -329,6 +391,7 @@ def run_e2e() -> None:
                 },
             )
             print("BROWSER_WORKFLOW_STATUSES:", workflow_res)
+            assert workflow_res["pqRetired"] in (400, 403, 404, 422)
             assert workflow_res["pq"] == 200
             assert workflow_res["sub"] == 200
             assert workflow_res["ev"] == 201
@@ -343,11 +406,6 @@ def run_e2e() -> None:
             assert workflow_res["revCheck"] == 200
 
             # 7. CBT assessment start, save, reload recovery, and server-authoritative submit for Class 11 student
-            conn = sqlite3.connect(db_path)
-            conn.execute("UPDATE student_profiles SET standard_id = ?", (seed_info["std11_id"],))
-            conn.commit()
-            conn.close()
-
             cbt_res = page.evaluate(
                 """async ({stuEmail, stuPw, paperId, q11Id}) => {
                     const l = await fetch('/api/v1/auth/login', {
@@ -395,7 +453,11 @@ def run_e2e() -> None:
         for proc in (frontend_proc, backend_proc):
             if proc is not None:
                 try:
-                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    if os.name == "nt":
+                        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    else:
+                        os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+                        proc.wait(timeout=5)
                 except Exception:
                     pass
         for s in ("", "-wal", "-shm"):
