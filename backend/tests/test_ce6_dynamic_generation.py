@@ -66,6 +66,7 @@ def test_ce6_pcmb_seeded_generation_and_negative_gates(
         )
 
 
+@pytest.mark.local_corpus
 def test_ce6_metrics_artifact():
     m = json.loads((ROOT / "data" / "processed" / "reports" / "ce6_generation_metrics.json").read_text(encoding="utf-8"))
     assert m["accepted_draft_count"] >= 10

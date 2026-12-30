@@ -60,6 +60,7 @@ def test_pr05_7_disposable_jee_2025_mismatch_repair_and_idempotency(tmp_path):
         assert updated.endswith("2025_1_English.pdf")
 
 
+@pytest.mark.local_corpus
 def test_pr05_7_manifest_v2_excludes_std9_10_and_preserves_scope():
     man_path = REPO_ROOT / "data/curriculum/canonical_curriculum_manifest_v2.json"
     assert man_path.exists()

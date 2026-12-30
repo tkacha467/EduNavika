@@ -1,3 +1,4 @@
+import pytest
 import json
 from pathlib import Path
 
@@ -61,6 +62,7 @@ def test_ce5r_hybrid_mapping_multi_skill_and_abstention(db_session):
     assert r2["verified_student_knowledge"] is False
 
 
+@pytest.mark.local_corpus
 def test_ce5r_comparison_and_jee_2026_audit_artifacts():
     rep = json.loads((ROOT / "data" / "processed" / "reports" / "ce5r_neet_mapping_comparison.json").read_text(encoding="utf-8"))
     comp = rep["neet_2021_comparison"]

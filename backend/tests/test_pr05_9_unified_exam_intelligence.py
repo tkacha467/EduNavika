@@ -20,6 +20,7 @@ from backend.app.services.question_ingestion_service import compute_content_hash
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.local_corpus
 def test_pr05_9_portability_cli_executes_cleanly():
     res = subprocess.check_output(
         [sys.executable, "-m", "backend.app.domain.curriculum.dataset_portability", "--validate-manifest", "--bundle"],
@@ -32,6 +33,7 @@ def test_pr05_9_portability_cli_executes_cleanly():
     assert len(payload["portable_bundle"]["assets"]) == 2
 
 
+@pytest.mark.local_corpus
 def test_pr05_9_versioned_exam_asset_registry_separates_families_and_reconciles_disk():
     reg = build_versioned_exam_asset_registry(REPO_ROOT)
     assert reg["disk_reconciliation"]["jee_advanced_disk_pdfs"] == 52

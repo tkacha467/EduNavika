@@ -14,6 +14,7 @@ from backend.app.models.curriculum_models import LearningContent
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.local_corpus
 def test_ed_content_04_pipeline_validation_and_duplicate_rejection():
     pkg = json.loads((ROOT / "data" / "staging" / "ed_content_03_pcmb_chapters.json").read_text(encoding="utf-8"))
     assert pkg["summary"]["complete_chapters"] == 4

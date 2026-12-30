@@ -31,6 +31,7 @@ GENERATOR_OUT = REPO_ROOT / "data" / "manifests" / "canonical_curriculum_manifes
 REL_JSON = REPO_ROOT / "data" / "curriculum" / "curriculum_knowledge_relationships_v2.json"
 
 
+@pytest.mark.local_corpus
 def test_source_section_registry_and_manifest_v2_completeness() -> None:
     assert REGISTRY_JSON.exists()
     assert MANIFEST_V2_JSON.exists()
@@ -48,6 +49,7 @@ def test_source_section_registry_and_manifest_v2_completeness() -> None:
     assert m2["student_visible_placeholders"] == 0
 
 
+@pytest.mark.local_corpus
 def test_deterministic_source_driven_manifest_generator(tmp_path: Path) -> None:
     out1 = tmp_path / "m1.json"
     out2 = tmp_path / "m2.json"
@@ -66,6 +68,7 @@ def test_deterministic_source_driven_manifest_generator(tmp_path: Path) -> None:
                     assert t["student_visible"] is True
 
 
+@pytest.mark.local_corpus
 def test_proposed_db_integrity_zero_active_placeholders_and_retired_scope() -> None:
     assert PROPOSED_DB.exists()
     conn = sqlite3.connect(f"file:{PROPOSED_DB.as_posix()}?mode=ro", uri=True)
@@ -89,6 +92,7 @@ def test_proposed_db_integrity_zero_active_placeholders_and_retired_scope() -> N
         conn.close()
 
 
+@pytest.mark.local_database
 def test_strengthened_disposable_db_guards_and_backup_api(tmp_path: Path) -> None:
     with pytest.raises(PermissionError):
         assert_safe_disposable_target(RUNTIME_DB)
@@ -124,6 +128,7 @@ def test_strengthened_disposable_db_guards_and_backup_api(tmp_path: Path) -> Non
     assert res["applied_count"] == 1
 
 
+@pytest.mark.local_corpus
 def test_downstream_learning_engine_on_proposed_topics() -> None:
     m2 = json.loads(MANIFEST_V2_JSON.read_text(encoding="utf-8"))
     new_topic = next(

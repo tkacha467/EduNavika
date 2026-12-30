@@ -133,6 +133,7 @@ def test_missing_manifest_file_fails_explicitly():
         extract_official_nta_manifest("non_existent_key.pdf", booklet_code="M4")
 
 
+@pytest.mark.local_database
 def test_persistent_db_isolation_guard():
     """Confirms conftest guard strictly blocks any test from opening edunavika.db."""
     from backend.tests.conftest import PERSISTENT_DB_PATH

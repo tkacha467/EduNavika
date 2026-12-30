@@ -77,6 +77,7 @@ def test_2_session_factory_bound_to_isolated_database(isolated_db_info):
         session.close()
 
 
+@pytest.mark.local_database
 def test_3_representative_write_does_not_reach_persistent_database(client, db_session, isolated_db_info):
     """
     3. A representative write through the application test client does not reach the persistent database.
@@ -114,6 +115,7 @@ def test_3_representative_write_does_not_reach_persistent_database(client, db_se
     )
 
 
+@pytest.mark.local_database
 def test_4_direct_imports_of_session_factory_cannot_bypass_isolation(isolated_db_info):
     """
     4. Direct imports of session factories cannot silently bypass isolation.
@@ -160,6 +162,7 @@ def test_4_direct_imports_of_session_factory_cannot_bypass_isolation(isolated_db
     )
 
 
+@pytest.mark.local_database
 def test_5_hard_guard_blocks_persistent_database_connections(isolated_db_info):
     """
     5. The hard blocker guard immediately stops any attempt to open a connection to edunavika.db.
@@ -208,6 +211,7 @@ def test_6_test_setup_and_teardown_lifecycle():
     assert not os.path.exists(tmp_path), "Disposable database file should be deleted upon teardown"
 
 
+@pytest.mark.local_database
 def test_7_persistent_database_remains_completely_unmodified(isolated_db_info):
     """
     7. Existing development database row counts and schema revision remain unchanged after isolation tests.
@@ -237,6 +241,7 @@ def test_7_persistent_database_remains_completely_unmodified(isolated_db_info):
         assert counts.get("topics") >= 45, f"Expected >= 45 topics, found {counts.get('topics')}"
 
 
+@pytest.mark.local_database
 def test_8_guard_blocks_all_path_variants_and_uris():
     """
     8. The hard blocker guard intercepts all URL variants targeting edunavika.db:

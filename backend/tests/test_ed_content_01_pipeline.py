@@ -1,3 +1,4 @@
+import pytest
 """Tests for ED-CONTENT-01 scientific validators, assessment quality gates, review lifecycle, and RAG isolation."""
 
 import json
@@ -65,6 +66,7 @@ def test_assessment_quality_gates_reject_invalid_and_duplicates():
     assert validate_assessment_candidate(pub).passed is False
 
 
+@pytest.mark.local_corpus
 def test_staged_pilot_artifacts_have_zero_live_promotion():
     path = Path("D:/EduNavika/data/staging/ed_content_01_candidates.json")
     assert path.exists()
