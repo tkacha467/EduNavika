@@ -20,6 +20,8 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
@@ -50,7 +52,7 @@ _INFERENCE_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="copi
 
 
 def get_available_ram_gb() -> Optional[float]:
-    """Return current available physical system RAM in GB (Windows/POSIX)."""
+    """Return current available physical system RAM in GB (Windows/Linux/macOS)."""
     try:
         if os.name == "nt":
             mem_cls = type(
@@ -74,6 +76,18 @@ def get_available_ram_gb() -> Optional[float]:
             stat.dwLength = ctypes.sizeof(stat)
             if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
                 return round(stat.ullAvailPhys / (1024**3), 2)
+        if sys.platform == "darwin":
+            res = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=2.0, check=False)
+            if res.returncode == 0 and res.stdout:
+                m_page = re.search(r"page size of (\d+) bytes", res.stdout)
+                page_size = int(m_page.group(1)) if m_page else 4096
+                avail_pages = 0
+                for key in ("Pages free", "Pages inactive", "Pages speculative", "Pages purgeable"):
+                    m_val = re.search(rf"^{re.escape(key)}:\s+(\d+)\.", res.stdout, flags=re.MULTILINE)
+                    if m_val:
+                        avail_pages += int(m_val.group(1))
+                if avail_pages > 0:
+                    return round((avail_pages * page_size) / (1024**3), 2)
         meminfo = Path("/proc/meminfo")
         if meminfo.is_file():
             for line in meminfo.read_text(encoding="utf-8").splitlines():
@@ -83,6 +97,26 @@ def get_available_ram_gb() -> Optional[float]:
     except Exception:
         return None
     return None
+
+
+def get_memory_summary_gb() -> Dict[str, Optional[float]]:
+    """Return total physical/unified memory and currently available runtime memory in GB."""
+    total_gb: Optional[float] = None
+    try:
+        if sys.platform == "darwin":
+            res = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=2.0, check=False)
+            if res.returncode == 0 and res.stdout.strip().isdigit():
+                total_gb = round(int(res.stdout.strip()) / (1024**3), 2)
+        elif os.name != "nt":
+            meminfo = Path("/proc/meminfo")
+            if meminfo.is_file():
+                for line in meminfo.read_text(encoding="utf-8").splitlines():
+                    if line.startswith("MemTotal:"):
+                        total_gb = round(int(line.split()[1]) / (1024**2), 2)
+                        break
+    except Exception:
+        total_gb = None
+    return {"total_gb": total_gb, "available_gb": get_available_ram_gb()}
 
 
 def _is_loopback_url(url: str) -> bool:
@@ -100,13 +134,23 @@ def detect_ollama_provider(
     min_ram_gb: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Inspect local Ollama runtime and verify configured model availability + RAM preflight."""
+    env_model = os.getenv("EDUNAVIKA_OLLAMA_MODEL")
+    if not model_name and not env_model:
+        try:
+            from backend.app.core.config import settings as _app_settings
+            env_model = _app_settings.EDUNAVIKA_OLLAMA_MODEL
+        except Exception:
+            env_model = None
     url = (base_url or os.getenv("EDUNAVIKA_OLLAMA_URL", "http://127.0.0.1:11434")).rstrip("/")
-    target_model = model_name or os.getenv("EDUNAVIKA_OLLAMA_MODEL", "gemma3:4b")
-    required_ram = (
-        min_ram_gb
-        if min_ram_gb is not None
-        else float(os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB", "6.0"))
-    )
+    target_model = model_name or env_model or "gemma3:4b"
+    if min_ram_gb is not None:
+        required_ram = float(min_ram_gb)
+    elif os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB"):
+        required_ram = float(os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB", "6.0"))
+    elif any(tag in target_model.lower() for tag in (":0.5b", ":1b", ":1.5b")):
+        required_ram = 1.0
+    else:
+        required_ram = 6.0
 
     if not _is_loopback_url(url):
         return {

@@ -1,5 +1,5 @@
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import List
 from urllib.parse import urlparse
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -10,6 +10,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _DEV_DEFAULT_CORS_ORIGINS: List[str] = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
     "http://localhost:3013",
     "http://127.0.0.1:3013",
     "http://localhost:3014",
@@ -66,7 +68,7 @@ class Settings(BaseSettings):
     # On-Device SLM (Small Language Model) Inference
     EDUNAVIKA_LOCAL_MODEL_PATH: str = Field(
         default=os.getenv("EDUNAVIKA_LOCAL_MODEL_PATH", ""),
-        description="Filesystem path to local GGUF model weights (e.g. D:/EduNavika/models/qwen2.5-0.5b-instruct-q4_k_m.gguf). If empty or invalid, system falls back to deterministic explanation engine."
+        description="Filesystem path to local GGUF model weights (e.g. models/qwen2.5-0.5b-instruct-q4_k_m.gguf). Relative paths resolve from repository root. If empty or invalid, system falls back to deterministic explanation engine."
     )
     LOCAL_LLM_N_THREADS: int = Field(
         default=4,
@@ -174,10 +176,16 @@ class Settings(BaseSettings):
                 resolved = candidate.resolve()
                 if (
                     raw_path.name.lower() in _PROTECTED_DB_FILENAMES
+                    or PureWindowsPath(db_target).name.lower() in _PROTECTED_DB_FILENAMES
                     or resolved.name.lower() in _PROTECTED_DB_FILENAMES
                     or resolved in _PROTECTED_DB_RESOLVED_PATHS
                 ):
                     raise ValueError("ALLOW_DEV_DEMO_FIXTURES cannot target protected runtime, historical, or staging databases")
+        if self.EDUNAVIKA_LOCAL_MODEL_PATH:
+            raw_model_path = self.EDUNAVIKA_LOCAL_MODEL_PATH.strip()
+            model_path_obj = Path(raw_model_path)
+            if not model_path_obj.is_absolute() and not (len(raw_model_path) >= 2 and raw_model_path[1] == ":"):
+                self.EDUNAVIKA_LOCAL_MODEL_PATH = str((_REPO_ROOT / model_path_obj).resolve())
         return self
 
 

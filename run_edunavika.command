@@ -1,190 +1,183 @@
 #!/bin/bash
 # =====================================================================
-#                    EDUNAVIKA APPLICATION LAUNCHER
-#          GSEB Adaptive Learning Platform Standards 9 to 12
+#                 EDUNAVIKA APPLICATION LAUNCHER (macOS)
+#       Standard 11-12 Science, JEE Main, JEE Advanced & NEET UG
 # =====================================================================
+set -u
 
-# 1. Resolve repository directory and switch to it
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$DIR"
+cd "$DIR" || exit 1
 
-# Set terminal tab/window title for the launcher
-echo -ne "\033]0;EduNavika Launcher\007"
-
-echo "====================================================================="
-echo "                   EDUNAVIKA APPLICATION LAUNCHER                    "
-echo "         GSEB Adaptive Learning Platform Standards 9 to 12           "
-echo "====================================================================="
-echo ""
-
-# 2. Ensure macOS package manager paths (Homebrew / local) are in PATH
 export PATH="/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:$PATH"
 
-# 3. Check Python and Virtual Environment
-VENV_PYTHON="$DIR/.venv/bin/python"
+EDUNAVIKA_HOST="${EDUNAVIKA_HOST:-127.0.0.1}"
+EDUNAVIKA_BACKEND_PORT="${EDUNAVIKA_BACKEND_PORT:-8001}"
+EDUNAVIKA_FRONTEND_PORT="${EDUNAVIKA_FRONTEND_PORT:-3001}"
+EDUNAVIKA_RUNTIME_DIR="${EDUNAVIKA_RUNTIME_DIR:-$DIR/output/runtime}"
+EDUNAVIKA_NO_BROWSER="${EDUNAVIKA_NO_BROWSER:-0}"
+NO_WAIT=0
 
-if [ -f "$VENV_PYTHON" ]; then
-    PYTHON_EXE="$VENV_PYTHON"
-    echo "[OK] Found virtual environment: .venv"
-else
-    echo "[*] Virtual environment not found. Checking system Python..."
-    SYS_PYTHON=""
-    for cmd in python3.12 python3.11 python3.10 python3; do
-        if command -v "$cmd" &>/dev/null; then
-            SYS_PYTHON="$cmd"
-            break
-        fi
-    done
+for arg in "$@"; do
+    case "$arg" in
+        --no-wait) NO_WAIT=1 ;;
+        --no-browser) EDUNAVIKA_NO_BROWSER=1 ;;
+    esac
+done
 
-    if [ -z "$SYS_PYTHON" ]; then
-        echo "[ERROR] Python 3 is not installed or not in your PATH."
-        echo "Please install Python 3.10+ (e.g., brew install python@3.12)."
-        echo ""
-        read -r -p "Press [Enter] to exit..." dummy
-        exit 1
+mkdir -p "$EDUNAVIKA_RUNTIME_DIR"
+BACKEND_PID_FILE="$EDUNAVIKA_RUNTIME_DIR/backend.pid"
+FRONTEND_PID_FILE="$EDUNAVIKA_RUNTIME_DIR/frontend.pid"
+BACKEND_LOG="$EDUNAVIKA_RUNTIME_DIR/backend.log"
+FRONTEND_LOG="$EDUNAVIKA_RUNTIME_DIR/frontend.log"
+
+log_info() { echo "[INFO] $(date '+%Y-%m-%d %H:%M:%S') $*"; }
+log_ok()   { echo "[OK]   $(date '+%Y-%m-%d %H:%M:%S') $*"; }
+log_err()  { echo "[ERR]  $(date '+%Y-%m-%d %H:%M:%S') $*" >&2; }
+
+check_port_free() {
+    local port="$1"
+    local label="$2"
+    local pids
+    pids="$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null || true)"
+    if [ -n "$pids" ]; then
+        log_err "Port $port ($label) is already in use by PID(s): $pids. Refusing to terminate existing process."
+        return 1
     fi
-
-    echo "[*] Creating virtual environment .venv with $SYS_PYTHON ..."
-    "$SYS_PYTHON" -m venv "$DIR/.venv"
-    if [ $? -ne 0 ]; then
-        echo "[ERROR] Failed to create virtual environment."
-        read -r -p "Press [Enter] to exit..." dummy
-        exit 1
-    fi
-
-    PYTHON_EXE="$DIR/.venv/bin/python"
-    echo "[*] Installing required Python packages from requirements.txt ..."
-    "$PYTHON_EXE" -m pip install --upgrade pip setuptools wheel
-    "$PYTHON_EXE" -m pip install -r "$DIR/requirements.txt"
-    if [ $? -ne 0 ]; then
-        echo "[ERROR] Failed to install Python dependencies."
-        read -r -p "Press [Enter] to exit..." dummy
-        exit 1
-    fi
-    echo "[OK] Python dependencies installed successfully."
-fi
-
-echo "[OK] Python runtime:"
-"$PYTHON_EXE" --version
-echo ""
-
-# 4. Check Node.js and npm
-if ! command -v node &>/dev/null; then
-    echo "[ERROR] Node.js is not found in your PATH."
-    echo "Please install Node.js (e.g., brew install node)."
-    read -r -p "Press [Enter] to exit..." dummy
-    exit 1
-fi
-echo "[OK] Node runtime: $(node --version)"
-
-if ! command -v npm &>/dev/null; then
-    echo "[ERROR] npm is not found in your PATH."
-    read -r -p "Press [Enter] to exit..." dummy
-    exit 1
-fi
-echo "[OK] npm runtime: $(npm --version)"
-echo ""
-
-# 5. Check and install frontend dependencies if missing
-if [ ! -d "$DIR/frontend/node_modules" ]; then
-    echo "[*] Installing frontend dependencies: npm install ..."
-    (cd "$DIR/frontend" && npm install)
-    if [ $? -ne 0 ]; then
-        echo "[ERROR] Failed to install frontend dependencies."
-        read -r -p "Press [Enter] to exit..." dummy
-        exit 1
-    fi
-    echo "[OK] Frontend dependencies installed."
-else
-    echo "[OK] Frontend node_modules verified."
-fi
-
-# 6. Clean up any stale processes listening on ports 8000 and 3000
-echo "[*] Checking for stale processes on ports 8000 and 3000..."
-lsof -ti :8000 | xargs kill -9 2>/dev/null || true
-lsof -ti :3000 | xargs kill -9 2>/dev/null || true
-
-echo ""
-echo "====================================================================="
-echo " Starting Backend and Frontend Services in Separate Terminals...     "
-echo "====================================================================="
-echo ""
-
-# 7. Launch Backend in a separate Terminal window
-echo "[*] Starting Backend Server on http://127.0.0.1:8000 ..."
-osascript - "$DIR" "$PYTHON_EXE" <<'EOF'
-on run argv
-    set workDir to item 1 of argv
-    set pyExe to item 2 of argv
-    tell application "Terminal"
-        activate
-        set newTab to do script "cd " & quoted form of workDir & " && " & quoted form of pyExe & " -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload"
-        set custom title of newTab to "EduNavika Backend"
-    end tell
-end run
-EOF
-
-# 8. Launch Frontend in a separate Terminal window
-echo "[*] Starting Frontend Server on http://localhost:3000 ..."
-osascript - "$DIR" <<'EOF'
-on run argv
-    set workDir to item 1 of argv
-    tell application "Terminal"
-        activate
-        set newTab to do script "cd " & quoted form of (workDir & "/frontend") & " && npm run dev"
-        set custom title of newTab to "EduNavika Frontend"
-    end tell
-end run
-EOF
-
-# 9. Wait for services to initialize
-echo "[*] Waiting for services to initialize..."
-sleep 4
-
-# 10. Open application in Google Chrome or default web browser
-echo "[*] Opening application in browser..."
-open -a "Google Chrome" "http://localhost:3000" 2>/dev/null || open "http://localhost:3000"
-
-echo ""
-echo "====================================================================="
-echo "                    SERVICES ARE RUNNING!                            "
-echo "====================================================================="
-echo ""
-echo "   * Frontend Web App:     http://localhost:3000"
-echo "   * Backend REST API:     http://localhost:8000/docs"
-echo ""
-echo "  Keep this window open. Press [Enter] to stop all EduNavika services."
-echo "====================================================================="
-echo ""
-
-# 11. Cleanup function on exit or interrupt
-cleanup() {
-    echo ""
-    echo "[*] Stopping EduNavika services..."
-    lsof -ti :8000 | xargs kill -9 2>/dev/null || true
-    lsof -ti :3000 | xargs kill -9 2>/dev/null || true
-    pkill -f "uvicorn backend.app.main:app" 2>/dev/null || true
-    pkill -f "vite" 2>/dev/null || true
-
-    # Optionally close the terminal windows opened for EduNavika
-    osascript <<'EOF' >/dev/null 2>&1
-    tell application "Terminal"
-        repeat with w in (every window)
-            try
-                if custom title of selected tab of w contains "EduNavika Backend" or custom title of selected tab of w contains "EduNavika Frontend" then
-                    close w saving no
-                end if
-            end try
-        end repeat
-    end tell
-EOF
-
-    echo "[OK] All EduNavika services stopped."
-    sleep 1
-    exit 0
+    return 0
 }
 
+clean_stale_pid_file() {
+    local pid_file="$1"
+    if [ -f "$pid_file" ]; then
+        local old_pid
+        old_pid="$(awk -F= '/^pid=/{print $2}' "$pid_file" 2>/dev/null || true)"
+        if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+            log_err "Tracked EduNavika process (PID $old_pid in $pid_file) is already running. Run stop_edunavika.command first."
+            return 1
+        fi
+        log_info "Removing stale PID file: $pid_file"
+        rm -f "$pid_file"
+    fi
+    return 0
+}
+
+echo "====================================================================="
+echo "                EDUNAVIKA APPLICATION LAUNCHER (macOS)               "
+echo "      Standard 11-12 Science, JEE Main, JEE Advanced & NEET UG       "
+echo "====================================================================="
+
+VENV_PYTHON="$DIR/.venv/bin/python"
+if [ ! -x "$VENV_PYTHON" ]; then
+    log_err "Dedicated virtual environment not found at $VENV_PYTHON. Create .venv and install requirements.txt first."
+    exit 1
+fi
+log_ok "Using EduNavika .venv: $("$VENV_PYTHON" --version 2>&1)"
+
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+    log_err "Node.js and npm are required in PATH."
+    exit 1
+fi
+log_ok "Node: $(node --version), npm: $(npm --version)"
+
+if [ ! -d "$DIR/frontend/node_modules" ]; then
+    log_err "frontend/node_modules is missing. Run 'cd frontend && npm ci' first."
+    exit 1
+fi
+
+clean_stale_pid_file "$BACKEND_PID_FILE" || exit 1
+clean_stale_pid_file "$FRONTEND_PID_FILE" || exit 1
+
+check_port_free "$EDUNAVIKA_BACKEND_PORT" "EduNavika Backend" || exit 1
+check_port_free "$EDUNAVIKA_FRONTEND_PORT" "EduNavika Frontend" || exit 1
+
+# Note: Never automatically recreate, seed, migrate, or promote protected databases.
+export EDUNAVIKA_OLLAMA_MODEL="${EDUNAVIKA_OLLAMA_MODEL:-qwen2.5:0.5b}"
+export BACKEND_CORS_ORIGINS="${BACKEND_CORS_ORIGINS:-[\"http://localhost:${EDUNAVIKA_FRONTEND_PORT}\",\"http://${EDUNAVIKA_HOST}:${EDUNAVIKA_FRONTEND_PORT}\"]}"
+
+log_info "Starting EduNavika Backend on http://${EDUNAVIKA_HOST}:${EDUNAVIKA_BACKEND_PORT} ..."
+"$VENV_PYTHON" -m uvicorn backend.app.main:app \
+    --host "$EDUNAVIKA_HOST" \
+    --port "$EDUNAVIKA_BACKEND_PORT" \
+    >"$BACKEND_LOG" 2>&1 &
+BE_PID=$!
+cat >"$BACKEND_PID_FILE" <<EOF
+pid=$BE_PID
+role=backend
+port=$EDUNAVIKA_BACKEND_PORT
+host=$EDUNAVIKA_HOST
+repo=$DIR
+marker=uvicorn backend.app.main:app
+EOF
+
+log_info "Starting EduNavika Frontend on http://${EDUNAVIKA_HOST}:${EDUNAVIKA_FRONTEND_PORT} (proxy -> ${EDUNAVIKA_HOST}:${EDUNAVIKA_BACKEND_PORT}) ..."
+(
+    cd "$DIR/frontend" || exit 1
+    export VITE_PORT="$EDUNAVIKA_FRONTEND_PORT"
+    export VITE_API_PROXY_TARGET="http://${EDUNAVIKA_HOST}:${EDUNAVIKA_BACKEND_PORT}"
+    if [ -x "$DIR/frontend/node_modules/.bin/vite" ]; then
+        exec "$DIR/frontend/node_modules/.bin/vite" --host "$EDUNAVIKA_HOST" --port "$EDUNAVIKA_FRONTEND_PORT" --strictPort
+    else
+        exec npm run dev -- --host "$EDUNAVIKA_HOST" --port "$EDUNAVIKA_FRONTEND_PORT" --strictPort
+    fi
+) >"$FRONTEND_LOG" 2>&1 &
+FE_PID=$!
+cat >"$FRONTEND_PID_FILE" <<EOF
+pid=$FE_PID
+role=frontend
+port=$EDUNAVIKA_FRONTEND_PORT
+host=$EDUNAVIKA_HOST
+repo=$DIR
+marker=vite
+EOF
+
+# Wait briefly for readiness
+READY=0
+for _ in $(seq 1 30); do
+    if ! kill -0 "$BE_PID" 2>/dev/null; then
+        log_err "Backend exited unexpectedly. Check $BACKEND_LOG"
+        "$DIR/stop_edunavika.command" >/dev/null 2>&1 || true
+        exit 1
+    fi
+    if ! kill -0 "$FE_PID" 2>/dev/null; then
+        log_err "Frontend exited unexpectedly. Check $FRONTEND_LOG"
+        "$DIR/stop_edunavika.command" >/dev/null 2>&1 || true
+        exit 1
+    fi
+    if "$VENV_PYTHON" -c "import urllib.request; urllib.request.urlopen('http://${EDUNAVIKA_HOST}:${EDUNAVIKA_BACKEND_PORT}/health', timeout=1)" >/dev/null 2>&1 && \
+       "$VENV_PYTHON" -c "import urllib.request; urllib.request.urlopen('http://${EDUNAVIKA_HOST}:${EDUNAVIKA_FRONTEND_PORT}/', timeout=1)" >/dev/null 2>&1; then
+        READY=1
+        break
+    fi
+    sleep 0.5
+done
+
+if [ "$READY" -ne 1 ]; then
+    log_err "Services did not become ready within timeout. Check $BACKEND_LOG and $FRONTEND_LOG"
+    "$DIR/stop_edunavika.command" >/dev/null 2>&1 || true
+    exit 1
+fi
+
+log_ok "EduNavika Backend running (PID $BE_PID): http://${EDUNAVIKA_HOST}:${EDUNAVIKA_BACKEND_PORT}/health"
+log_ok "EduNavika Frontend running (PID $FE_PID): http://${EDUNAVIKA_HOST}:${EDUNAVIKA_FRONTEND_PORT}/"
+log_info "PID files stored in $EDUNAVIKA_RUNTIME_DIR"
+
+if [ "$EDUNAVIKA_NO_BROWSER" != "1" ] && command -v open >/dev/null 2>&1; then
+    open "http://${EDUNAVIKA_HOST}:${EDUNAVIKA_FRONTEND_PORT}" >/dev/null 2>&1 || true
+fi
+
+if [ "$NO_WAIT" -eq 1 ]; then
+    log_info "Started in --no-wait mode. Run ./stop_edunavika.command to stop EduNavika."
+    exit 0
+fi
+
+cleanup() {
+    echo ""
+    log_info "Stopping EduNavika services..."
+    "$DIR/stop_edunavika.command"
+    exit 0
+}
 trap cleanup INT TERM
 
-read -r -p "Press [Enter] to stop EduNavika: " dummy
+echo "Press [Enter] to stop EduNavika services..."
+read -r _
 cleanup
