@@ -84,6 +84,7 @@ def test_allow_dev_demo_fixtures_security_guards() -> None:
     assert ok.ALLOW_DEV_DEMO_FIXTURES is True
 
 
+@pytest.mark.local_database
 def test_chapter_exam_cbt_lifecycle_scoring_and_idempotency(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert RC_DB.exists(), "Release candidate DB must exist"
     exam_db = create_disposable_copy(RC_DB, tmp_path / "exam_cbt_test.db")

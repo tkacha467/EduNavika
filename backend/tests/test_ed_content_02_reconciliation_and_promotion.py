@@ -27,6 +27,7 @@ STAGING_02_DB = Path("D:/EduNavika/data/staging/ed_content_02_staging.db")
 CANDS_02_JSON = Path("D:/EduNavika/data/staging/ed_content_02_candidates.json")
 
 
+@pytest.mark.local_corpus
 def test_staging_reconciliation_and_canonical_mapping_integrity():
     assert STAGING_02_DB.exists()
     con = sqlite3.connect(f"file:{STAGING_02_DB}?mode=ro", uri=True)
@@ -44,6 +45,7 @@ def test_staging_reconciliation_and_canonical_mapping_integrity():
     con.close()
 
 
+@pytest.mark.local_corpus
 def test_revised_candidates_preserve_versions_and_zero_approvals():
     data = json.loads(CANDS_02_JSON.read_text(encoding="utf-8"))
     qs = data["assessment_candidates"]
@@ -104,6 +106,7 @@ def test_scientific_validator_negative_cases():
     assert len(res_scq.reasons) >= 6
 
 
+@pytest.mark.local_corpus
 def test_promotion_dry_run_rollback_and_idempotency(tmp_path):
     data = json.loads(CANDS_02_JSON.read_text(encoding="utf-8"))
     qs = data["assessment_candidates"]

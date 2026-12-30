@@ -270,6 +270,7 @@ def test_safe_unassessed_state_for_topic_without_curriculum(db_session, assessme
 # PHASE 12.5 CONTENT-PROOF AUDIT AUTOMATED TESTS
 # ==============================================================================
 
+@pytest.mark.local_database
 def test_question_source_text_exists():
     """
     Every canonical question must cite a real LearningContent chunk present in edunavika.db,

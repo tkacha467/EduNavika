@@ -108,7 +108,8 @@ def test_pilot_readiness_report_ml_gate_and_historical_checksum(db_session):
     # Historical edunavika.db remains untouched
     hist_db = REPO_ROOT / "edunavika.db"
     if hist_db.exists():
-        actual_sha = hashlib.sha256(hist_db.read_bytes()).hexdigest().upper()
         import os
-    expected_env = os.getenv("EDUNAVIKA_EXPECTED_HISTORICAL_SHA256", "").strip().upper()
-    assert actual_sha in ({expected_env} if expected_env else KNOWN_HISTORICAL_SHA256S)
+
+        actual_sha = hashlib.sha256(hist_db.read_bytes()).hexdigest().upper()
+        expected_env = os.getenv("EDUNAVIKA_EXPECTED_HISTORICAL_SHA256", "").strip().upper()
+        assert actual_sha in ({expected_env} if expected_env else KNOWN_HISTORICAL_SHA256S)

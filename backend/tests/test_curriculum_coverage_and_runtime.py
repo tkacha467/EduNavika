@@ -132,6 +132,7 @@ def test_4_practice_generation_for_mathematics_and_subtopics(db_session):
     assert len(sci_resp.questions) == 3, f"Expected 3 questions for Science, got {len(sci_resp.questions)}"
 
 
+@pytest.mark.local_model
 def test_5_on_device_ai_runtime_diagnostic_endpoint(client):
     """Verify GET /api/v1/curriculum/runtime-status returns clean operational status without crashing."""
     resp = client.get("/api/v1/curriculum/runtime-status")

@@ -73,8 +73,8 @@ jobs:
       - name: Pytest collection check (0 errors)
         run: pytest backend/tests --collect-only -q
 
-      - name: Full backend regression suite (disposable SQLite)
-        run: pytest backend/tests -q --tb=short
+      - name: Full backend regression suite (self-contained CI tier, disposable SQLite)
+        run: pytest backend/tests -m "not local_corpus and not local_database and not local_model" -q --tb=short
 
   frontend-quality-and-build:
     name: Frontend Typecheck, Vitest & Build

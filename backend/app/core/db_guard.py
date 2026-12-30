@@ -162,7 +162,7 @@ def validate_migration_target(
             except OSError:
                 is_same_file = False
 
-        if norm_target == norm_hist or is_same_file:
+        if norm_target == norm_hist or norm_target.lower() == norm_hist.lower() or is_same_file:
             raise RuntimeError(
                 "Migration aborted: target resolves to protected historical database 'edunavika.db'. "
                 "Use the runtime database (sqlite:///./data/edunavika_runtime.db) or an isolated test database."

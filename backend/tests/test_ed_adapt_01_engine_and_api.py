@@ -52,6 +52,7 @@ def _make_state(
     )
 
 
+@pytest.mark.local_model
 def test_mode_separation_and_shadow_isolation():
     engine = AdaptiveRevisionDecisionEngine()
     st = _make_state(mastery="DEVELOPING")
@@ -89,6 +90,7 @@ def test_abstention_insufficient_history_unsupported_ood_and_horizon():
     assert engine.evaluate_decision(ood, mode=PredictionMode.RESEARCH_SIMULATION, horizons_hours=[168.0]).decision_status == DecisionStatus.OUT_OF_DISTRIBUTION
 
 
+@pytest.mark.local_model
 def test_research_simulation_and_policy_comparison():
     engine = AdaptiveRevisionDecisionEngine()
     s1 = _make_state(topic_id="t1", attempts=6, correct=2, accuracy_ewma=0.35, mastery="NOVICE")
@@ -113,6 +115,7 @@ def test_optional_pymupdf_dependency_boundary(monkeypatch):
         require_pymupdf()
 
 
+@pytest.mark.local_model
 def test_research_adaptive_api_disabled_by_default_and_role_gated(monkeypatch):
     from backend.app.api.v1.endpoints import research_adaptive
 

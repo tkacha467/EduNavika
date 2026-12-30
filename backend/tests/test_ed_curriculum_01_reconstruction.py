@@ -28,6 +28,7 @@ MANIFEST_JSON = REPO_ROOT / "data" / "staging" / "ed_curriculum_01_manifest.json
 CANDIDATES_JSON = REPO_ROOT / "data" / "staging" / "ed_content_02_candidates.json"
 
 
+@pytest.mark.local_corpus
 def test_reconstructed_db_integrity_and_uuid_preservation() -> None:
     assert RECONSTRUCTED_DB.exists(), "Reconstructed staging DB missing"
     assert MANIFEST_JSON.exists(), "Reconstructed manifest JSON missing"
@@ -59,6 +60,7 @@ def test_reconstructed_db_integrity_and_uuid_preservation() -> None:
         rc_conn.close()
 
 
+@pytest.mark.local_corpus
 def test_manifest_counts_and_candidate_alignment() -> None:
     manifest = json.loads(MANIFEST_JSON.read_text(encoding="utf-8"))
     topics = manifest["reconstructed_topics"]
@@ -86,6 +88,7 @@ def test_manifest_counts_and_candidate_alignment() -> None:
             rc_conn.close()
 
 
+@pytest.mark.local_database
 def test_plan_curriculum_migration_readonly_and_negative_guards(tmp_path: Path) -> None:
     disposable = tmp_path / "disposable_plan.db"
     shutil.copy2(RUNTIME_DB, disposable)
@@ -185,6 +188,7 @@ def test_plan_curriculum_migration_readonly_and_negative_guards(tmp_path: Path) 
     assert "RETIRED_GRADE_10" in reasons_by_tid[top10_id]
 
 
+@pytest.mark.local_database
 def test_disposable_migration_rollback_idempotency_and_protected_guard(tmp_path: Path) -> None:
     with pytest.raises(PermissionError):
         apply_curriculum_migration_disposable([], RUNTIME_DB)
@@ -234,6 +238,7 @@ def test_disposable_migration_rollback_idempotency_and_protected_guard(tmp_path:
     assert res2["skipped_idempotent_count"] == 2
 
 
+@pytest.mark.local_corpus
 def test_downstream_adaptive_engine_compatibility_with_reconstructed_topic() -> None:
     manifest = json.loads(MANIFEST_JSON.read_text(encoding="utf-8"))
     proposed = next(

@@ -1,3 +1,4 @@
+import pytest
 """Tests for ED-ML-03 isolated ResearchInferenceService, OOD, schema, and checksum guards."""
 
 import math
@@ -55,6 +56,7 @@ def _valid_model_b_features():
     }
 
 
+@pytest.mark.local_model
 def test_model_a_and_b_research_inference_with_explanations():
     svc = ResearchInferenceService()
 

@@ -165,7 +165,7 @@ def test_allow_dev_demo_fixtures_path_and_alias_hardening(tmp_path: Path) -> Non
         )
 
     # Symlink to protected runtime DB (if OS allows symlink creation in tmp_path)
-    runtime_db = Path(r"D:\EduNavika\data\edunavika_runtime.db")
+    runtime_db = Path(__file__).resolve().parents[2] / "data" / "edunavika_runtime.db"
     link_path = tmp_path / "alias_demo.db"
     try:
         os.symlink(runtime_db, link_path)
@@ -178,6 +178,19 @@ def test_allow_dev_demo_fixtures_path_and_alias_hardening(tmp_path: Path) -> Non
             )
     except (OSError, NotImplementedError):
         pass
+
+    # Explicit cross-platform protected filename checks (POSIX and Windows separators)
+    for protected_url in (
+        "sqlite:///tmp/edunavika_runtime.db",
+        r"sqlite:///D:\EduNavika\data\edunavika_runtime.db",
+    ):
+        with pytest.raises(ValueError, match="protected"):
+            Settings(
+                ENV="demo",
+                SECRET_KEY=VALID_SECRET,
+                DATABASE_URL=protected_url,
+                ALLOW_DEV_DEMO_FIXTURES=True,
+            )
 
     # Positive verification on disposable demo DB
     ok = Settings(

@@ -4,6 +4,7 @@ from backend.app.ingestion.ocr.ocr_auditor import OCRAuditor
 from backend.app.ingestion.structure_auditor import StructureAuditor
 
 
+@pytest.mark.local_corpus
 def test_structure_auditor_representative_books():
     dataset_dir = Path("GSEB-Dataset")
     if not dataset_dir.exists() or not list(dataset_dir.rglob("*.pdf")):
