@@ -842,14 +842,12 @@ export function studentDashboard(): string {
   <aside class="rail">
     <div class="rail-inner">
       <div class="card">
-        <div class="card-h" style="padding-bottom:10px"><h3 style="font-size:13.5px">Grounded Intelligence Status</h3></div>
-        <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--text-2)">
-          <div class="flex-b"><span>Learning Navigator</span><span class="status-pill ready">ACTIVE</span></div>
-          <div class="flex-b"><span>Learning Copilot</span><span class="status-pill ready">DETERMINISTIC</span></div>
-          <div class="flex-b"><span>Generative LLM</span><span class="status-pill unavailable">MODEL_UNAVAILABLE</span></div>
-          <div class="flex-b"><span>Retention ML</span><span class="status-pill unavailable">NOT_READY</span></div>
+        <div class="card-h" style="padding-bottom:10px"><h3 style="font-size:13.5px">Today's Study Focus</h3></div>
+        <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-2)">
+          <div class="flex-b"><span>Topics to Revise</span><span class="status-pill pending">${dueCount} due</span></div>
+          <div class="flex-b"><span>Study Mode</span><span class="status-pill ready">On-Device Ready</span></div>
           <p class="tiny" style="color:var(--text-3);margin-top:4px">
-            All recommendations use observed assessment evidence and approved content only. Pending or draft items are never shown as approved.
+            Start with one short practice or revision session to keep your topics fresh.
           </p>
         </div>
       </div>

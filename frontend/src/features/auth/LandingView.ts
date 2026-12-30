@@ -1,5 +1,4 @@
 // Public Landing Page for EduNavika
-import { icon } from '../../utils/icons';
 import { navigate } from '../../routes/router';
 
 export function renderLanding(): string {
@@ -15,9 +14,8 @@ export function renderLanding(): string {
         </div>
       </div>
       <nav class="landing-actions" aria-label="Landing navigation">
-        <button type="button" class="btn btn-sm" id="btnLandingShowcase">${icon('sparkles')} Review 1 Showcase</button>
         <button type="button" class="btn btn-sm" id="btnLandingLogin">Sign In</button>
-        <button type="button" class="btn btn-sm btn-primary" id="btnLandingRegister">Student Registration</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnLandingRegister">Get Started</button>
       </nav>
     </div>
   </header>
@@ -28,34 +26,32 @@ export function renderLanding(): string {
         <div class="landing-kicker">Class 11–12 Science · JEE Main · JEE Advanced · NEET UG</div>
         <h1>Learn Smarter. Remember Longer. Perform Better.</h1>
         <p>
-          EduNavika is a curriculum-grounded adaptive learning and Computer-Based Testing (CBT) platform.
-          It tracks topic-level study and practice telemetry, detects post-delay knowledge decay using auditable
-          rules, and schedules spaced revision so students retain concepts across school boards and entrance exams.
+          Learn your subjects, practise questions, revise at the right time and prepare for your
+          Class 11–12 Science, JEE, and NEET examinations in one place.
         </p>
         <div class="landing-cta">
-          <button type="button" class="btn btn-teal" id="btnHeroRegister">Get Started as Student</button>
-          <button type="button" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)" id="btnHeroLogin">Sign In to Portal</button>
-          <button type="button" class="btn" style="background:transparent;color:#93e5e5;border:1px solid rgba(147,229,229,.45)" id="btnHeroShowcase">View Review 1 Showcase →</button>
+          <button type="button" class="btn btn-teal" id="btnHeroRegister">Get Started</button>
+          <button type="button" class="btn" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)" id="btnHeroLogin">Sign In</button>
         </div>
       </div>
 
-      <aside class="landing-panel" aria-label="How EduNavika works">
-        <h3>End-to-End Learning Workflow</h3>
+      <aside class="landing-panel" aria-label="How EduNavika helps you study">
+        <h3>Simple Daily Study Flow</h3>
         <div class="landing-step">
           <div class="landing-step-num">1</div>
-          <div><b>Enroll &amp; Scope Curriculum</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Select Standard 11 or Standard 12 Science and your target competitive exam (JEE Main, JEE Advanced, or NEET UG).</div></div>
+          <div><b>Choose Your Subjects</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Pick Standard 11 or 12 Science and your exam goal (JEE Main, JEE Advanced, or NEET UG).</div></div>
         </div>
         <div class="landing-step">
           <div class="landing-step-num">2</div>
-          <div><b>Study &amp; Adaptive Practice</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Record topic study sessions, solve curriculum-grounded MCQs, and receive step-by-step explanations.</div></div>
+          <div><b>Learn &amp; Practise</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Read chapter concepts, solve practice questions, and see step-by-step solutions.</div></div>
         </div>
         <div class="landing-step">
           <div class="landing-step-num">3</div>
-          <div><b>Server-Authoritative CBT</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Take timed PYQ and mock tests with +4/-1 and JEE Advanced partial-credit scoring persisted on the server.</div></div>
+          <div><b>Take Mock Tests</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Practise previous-year papers and timed tests with instant score feedback.</div></div>
         </div>
         <div class="landing-step">
           <div class="landing-step-num">4</div>
-          <div><b>Decay Detection &amp; Spaced Revision</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Rule-based forgetting signals flag post-delay accuracy drops (&ge; 7 days) and prioritize revision queues.</div></div>
+          <div><b>Revise on Time</b><div style="font-size:12.5px;color:rgba(255,255,255,.78)">Get a daily revision plan focused on topics that need another look.</div></div>
         </div>
       </aside>
     </div>

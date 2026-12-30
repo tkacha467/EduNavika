@@ -62,7 +62,6 @@ export function renderLogin(currentRole: Role = 'student'): string {
     <form class="login-form" id="loginForm" onsubmit="return false;" novalidate>
       <div class="flex justify-between items-center mb-3 wrap gap-2">
         <a href="#/landing" class="tiny" style="color:var(--indigo);font-weight:700">&larr; Back to Home</a>
-        <a href="#/review1" class="tiny" style="color:var(--teal-600);font-weight:700">Review 1 Showcase</a>
       </div>
 
       <h2>Sign in to EduNavika</h2>

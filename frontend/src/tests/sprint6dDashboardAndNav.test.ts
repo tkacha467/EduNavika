@@ -39,7 +39,8 @@ describe('Sprint 6D — Unified Student Dashboard, Navigation & Copilot', () => 
     const html = studentDashboard();
     expect(html).toContain('Insufficient evidence');
     expect(html).toContain('NOT_READY');
-    expect(html).toContain('MODEL_UNAVAILABLE');
+    expect(html).toContain("Today's Study Focus");
+    expect(html).toContain('NOT_READY');
     expect(html).not.toContain('Active Knowledge Health');
     expect(html).not.toContain('Your Forgetting Timeline');
   });
@@ -128,10 +129,10 @@ describe('Sprint 6D — Unified Student Dashboard, Navigation & Copilot', () => 
     expect(groups).toEqual([
       'Home',
       'Learn',
-      'Practice and Exams',
-      'My Intelligence',
-      'Revision',
-      'Account',
+      'Practice',
+      'Revise',
+      'Exams',
+      'Progress & Profile',
     ]);
     const shellHtml = renderAppShell(TEST_USER, 'student/concept-lab', '<div>Concept Lab</div>');
     expect(shellHtml).toContain('mobile-bottom-nav');

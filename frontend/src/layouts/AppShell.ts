@@ -18,36 +18,36 @@ export const NAV: Record<'student' | 'teacher', NavGroup[]> = {
     {
       group: 'Learn',
       items: [
-        { id: 'student/learning', label: 'Learn by Chapter', icon: 'book' },
-        { id: 'student/concept-lab', label: 'Concept Lab', icon: 'sparkles' },
-        { id: 'student/checkpoints', label: 'Knowledge Checkpoints', icon: 'check' },
+        { id: 'student/learning', label: 'My Learning', icon: 'book' },
+        { id: 'student/concept-lab', label: 'Understand a Concept', icon: 'sparkles' },
       ],
     },
     {
-      group: 'Practice and Exams',
+      group: 'Practice',
       items: [
-        { id: 'student/practice', label: 'Practice MCQs', icon: 'target' },
-        { id: 'student/pyqs', label: 'Previous-Year Papers', icon: 'file' },
-        { id: 'student/assessments', label: 'Mock Tests', icon: 'clipboard' },
-      ],
-    },
-    {
-      group: 'My Intelligence',
-      items: [
-        { id: 'student/analytics', label: 'Knowledge DNA & Analytics', icon: 'chart' },
+        { id: 'student/practice', label: 'Practice for You', icon: 'target' },
+        { id: 'student/checkpoints', label: 'Check Your Understanding', icon: 'check' },
         { id: 'student/mistakes', label: 'Mistake Notebook', icon: 'edit' },
-        { id: 'student/knowledge', label: 'Topic Readiness', icon: 'brain' },
       ],
     },
     {
-      group: 'Revision',
+      group: 'Revise',
       items: [
-        { id: 'student/revision', label: 'Revision Planner', icon: 'refresh' },
+        { id: 'student/revision', label: 'Your Revision Plan', icon: 'refresh' },
       ],
     },
     {
-      group: 'Account',
+      group: 'Exams',
       items: [
+        { id: 'student/pyqs', label: 'Previous-Year Papers', icon: 'file' },
+        { id: 'student/assessments', label: 'Online Mock Tests', icon: 'clipboard' },
+      ],
+    },
+    {
+      group: 'Progress & Profile',
+      items: [
+        { id: 'student/analytics', label: 'Your Learning Progress', icon: 'chart' },
+        { id: 'student/knowledge', label: 'Topic Progress', icon: 'brain' },
         { id: 'student/profile', label: 'Profile', icon: 'users' },
         { id: 'student/settings', label: 'Settings', icon: 'cog' },
       ],
@@ -209,9 +209,6 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
       </button>
     </div>
     <nav class="side-nav" id="sideNav">${navHtml}</nav>
-    <button type="button" class="side-r1-link" data-go="review1" title="${escapeHtml(t('shell.review1Showcase', 'Review 1 Showcase'))}">
-      ${icon('sparkles')} <span class="lbl">${escapeHtml(t('shell.review1Showcase', 'Review 1 Showcase'))}</span>
-    </button>
     <div class="side-foot">
       <div class="av" id="sideAvatar">${escapeHtml(user.initials || 'U')}</div>
       <div class="info"><b id="sideName">${escapeHtml(user.full_name)}</b><span id="sideMeta">${escapeHtml(role === 'student' ? (needsProfileCorrection ? t('shell.setupRequired', 'Setup Required') : user.grade || t('shell.class1112', 'Class 11–12')) : t('shell.faculty', 'Faculty'))} &middot; ${role === 'student' ? examMeta.shortLabel : escapeHtml(user.section || t('shell.science', 'Science'))}</span></div>
@@ -290,14 +287,14 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
       <button type="button" class="mobile-nav-item ${['student/learning', 'student/concept-lab', 'student/checkpoints', 'student/subjects'].includes(currentRoute) ? 'on' : ''}" data-go="student/learning" aria-label="${escapeHtml(t('mobile.learn', 'Learn'))}">
         ${icon('book')}<span>${escapeHtml(t('mobile.learn', 'Learn'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${['student/practice', 'student/pyqs', 'student/assessments', 'student/exams'].includes(currentRoute) ? 'on' : ''}" data-go="student/practice" aria-label="${escapeHtml(t('mobile.practice', 'Practice'))}">
+      <button type="button" class="mobile-nav-item ${['student/practice', 'student/pyqs', 'student/assessments', 'student/exams', 'student/checkpoints', 'student/mistakes'].includes(currentRoute) ? 'on' : ''}" data-go="student/practice" aria-label="${escapeHtml(t('mobile.practice', 'Practice'))}">
         ${icon('target')}<span>${escapeHtml(t('mobile.practice', 'Practice'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${['student/analytics', 'student/knowledge', 'student/mistakes'].includes(currentRoute) ? 'on' : ''}" data-go="student/analytics" aria-label="${escapeHtml(t('mobile.intelligence', 'Intelligence'))}">
-        ${icon('chart')}<span>${escapeHtml(t('mobile.intelligence', 'Intelligence'))}</span>
+      <button type="button" class="mobile-nav-item ${currentRoute === 'student/revision' ? 'on' : ''}" data-go="student/revision" aria-label="${escapeHtml(t('mobile.revise', 'Revise'))}">
+        ${icon('refresh')}<span>${escapeHtml(t('mobile.revise', 'Revise'))}</span>
       </button>
-      <button type="button" class="mobile-nav-item ${currentRoute === 'student/revision' ? 'on' : ''}" data-go="student/revision" aria-label="${escapeHtml(t('mobile.revision', 'Revision'))}">
-        ${icon('refresh')}<span>${escapeHtml(t('mobile.revision', 'Revision'))}</span>
+      <button type="button" class="mobile-nav-item ${['student/analytics', 'student/knowledge', 'student/profile', 'student/settings'].includes(currentRoute) ? 'on' : ''}" data-go="student/analytics" aria-label="${escapeHtml(t('mobile.more', 'More'))}">
+        ${icon('chart')}<span>${escapeHtml(t('mobile.more', 'More'))}</span>
       </button>
     </nav>` : ''}
   </div>
