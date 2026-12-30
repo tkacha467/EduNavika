@@ -157,6 +157,7 @@ def run_e2e() -> None:
         env["ENV"] = "testing"
         env["DATABASE_URL"] = f"sqlite:///{db_path}"
         env["SECRET_KEY"] = "e2e-ephemeral-secret-key-32-chars-minimum"
+        env["VITE_API_PROXY_TARGET"] = "http://127.0.0.1:8000"
 
         backend_proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "backend.app.main:app", "--host", "127.0.0.1", "--port", "8000"],
