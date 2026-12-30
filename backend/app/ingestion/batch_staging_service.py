@@ -21,10 +21,12 @@ from backend.app.ingestion.scientific_recovery_service import ScientificRecovery
 from backend.app.ingestion.textbook_pilot_service import TextbookPilotIngestor
 from backend.app.models.textbook_models import TextbookPageRecord, TextbookRegionRecord, TextbookVolume
 
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+
 
 def build_13_textbook_staging_manifest(
-    ce1_inventory_path: Path = Path("D:/EduNavika/data/processed/reports/ce1_corpus_inventory.json"),
-    output_path: Path = Path("D:/EduNavika/data/processed/reports/ce3a_13_textbooks_staging_manifest.json"),
+    ce1_inventory_path: Path = _REPO_ROOT / "data/processed/reports/ce1_corpus_inventory.json",
+    output_path: Path = _REPO_ROOT / "data/processed/reports/ce3a_13_textbooks_staging_manifest.json",
 ) -> Dict[str, Any]:
     """Build the 13-textbook controlled staging manifest from CE.1 inventory."""
     inv = json.loads(ce1_inventory_path.read_text(encoding="utf-8"))
@@ -194,7 +196,7 @@ class BatchIngestionCoordinator:
 
 
 def build_ip_and_license_inventory(
-    output_path: Path = Path("D:/EduNavika/data/processed/reports/ce3a_ip_and_license_inventory.json"),
+    output_path: Path = _REPO_ROOT / "data/processed/reports/ce3a_ip_and_license_inventory.json",
 ) -> Dict[str, Any]:
     """Factual dependency & model-license inventory for commercial & IP governance."""
     components = [

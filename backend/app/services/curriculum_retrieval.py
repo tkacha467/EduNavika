@@ -199,3 +199,66 @@ class CurriculumRetrievalService:
             total_results=len(results),
             results=results,
         )
+
+    @staticmethod
+    def search_grounded(
+        db: Session,
+        request: RetrievalSearchRequest,
+        *,
+        requested_standard: Optional[int] = None,
+        requested_subject: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Execute BM25 curriculum retrieval followed by RAGEvidenceGate scope & sufficiency checks.
+        Enforces Std 11-12 Science scope and returns verified source citations or safe abstention.
+        """
+        from backend.app.retrieval.rag_guard import RAGEvidenceGate
+
+        gate = RAGEvidenceGate()
+        if requested_standard is not None and requested_standard not in (11, 12):
+            decision = gate.evaluate(
+                request.query or "",
+                [],
+                requested_standard=requested_standard,
+                requested_subject=requested_subject,
+            )
+            return {
+                "sufficient": False,
+                "reason": decision.reason,
+                "abstention_message": decision.abstention_message,
+                "supplied_chunk_ids": [],
+                "hits": [],
+            }
+
+        resp = CurriculumRetrievalService.search(db, request)
+        raw_hits = [
+            {
+                "chunk_id": item.content_id,
+                "topic_id": item.topic_id,
+                "topic_title": item.topic_title,
+                "retrieval_method": "lexical",
+                "score": item.score,
+                "source_document": item.source_document,
+                "source_page": item.source_page,
+                "metadata": {
+                    "chunk_id": item.content_id,
+                    "standard": requested_standard if requested_standard in (11, 12) else 11,
+                    "subject": item.subject_name,
+                    "content": item.content_text,
+                },
+            }
+            for item in resp.results
+        ]
+        decision = gate.evaluate(
+            request.query or "",
+            raw_hits,
+            requested_standard=requested_standard,
+            requested_subject=requested_subject,
+        )
+        return {
+            "sufficient": decision.sufficient,
+            "reason": decision.reason,
+            "abstention_message": decision.abstention_message,
+            "supplied_chunk_ids": decision.supplied_chunk_ids,
+            "hits": decision.eligible_hits if decision.sufficient else [],
+        }

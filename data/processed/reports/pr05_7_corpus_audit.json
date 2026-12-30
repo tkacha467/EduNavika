@@ -1,0 +1,657 @@
+{
+  "summary": {
+    "textbooks": {
+      "total": 13,
+      "readable": 13
+    },
+    "jee_advanced": {
+      "total": 52,
+      "readable": 52
+    },
+    "neet_ug": {
+      "total": 12,
+      "readable": 12
+    },
+    "staging_stats": {
+      "ce3b_reconstructed": {
+        "learning_contents": 1498,
+        "textbook_regions": 3286,
+        "topics": 365,
+        "duplicate_lc_texts": 6
+      },
+      "ed_content_02_staging": {
+        "learning_contents": 1498,
+        "textbook_regions": 3286,
+        "topics": 365,
+        "duplicate_lc_texts": 6
+      }
+    },
+    "runtime_topics_active": 624,
+    "runtime_std9_10_active_topics": 0,
+    "manifest_v2_total": 1297,
+    "manifest_v2_visible": 1297,
+    "jee_2025_exam_papers_in_runtime": []
+  },
+  "textbooks": [
+    {
+      "path": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Bilology_EnglishMedium.pdf",
+      "size_bytes": 40049505,
+      "sha256": "fc1a1a70e4168ce0fde5b0dee97b6ee0d140478d9b123851e4c3383b9ef417bc",
+      "pages": 266,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Chemistry Part-1_English Medium.pdf",
+      "size_bytes": 13718590,
+      "sha256": "44cdb0f4a5bcd54546064e40bcc489b3326930691426b191b547f50744a021dd",
+      "pages": 254,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Chemistry Part-2_English Medium.pdf",
+      "size_bytes": 4773315,
+      "sha256": "10469f4ec5f32be57b677f234e2393d989c2a46d23d1b962d07053cf679a36d8",
+      "pages": 110,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+      "size_bytes": 11967109,
+      "sha256": "366982e98b4a78828c8d30b4c724846c77a7a010d819330b634c2c0ef29ec001",
+      "pages": 186,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Physics Part 2_English Medium.pdf",
+      "size_bytes": 8823204,
+      "sha256": "45ec92c450936aaf0829143689e679c358f488d528dd71956c145e3d354811d4",
+      "pages": 166,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-11th/Std-11_Maths_EnglishMedium.pdf",
+      "size_bytes": 45287270,
+      "sha256": "00d9d4a07cc46a1d9e6e9934ef686e099b6558cdbb7ea552a5c06448779bab64",
+      "pages": 376,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12 Chemistry Part-2_EnglishMedium.pdf",
+      "size_bytes": 10479588,
+      "sha256": "dc0b11eab5f76b1d1fc59b84f98f8fcbfba225ed0f9902c31af5090d3b5a3b40",
+      "pages": 166,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Biology_EnglishMedium.pdf",
+      "size_bytes": 185354074,
+      "sha256": "9d292433d320dcda2c2553872d086963f3f1366d96446f14f98838a3245dc569",
+      "pages": 240,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Chemistry Part-1_EnglishMedium.pdf",
+      "size_bytes": 14014653,
+      "sha256": "c8950026b77f7820286004404d767434e5788b47ed589e51d05f69a182c56390",
+      "pages": 174,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Maths-Part1_EnglishMedium.pdf",
+      "size_bytes": 2735245,
+      "sha256": "4e99f9a4bae4b6c3b0a3aaf4d4c9defb79e828ebc842d89592158d3f91c05a13",
+      "pages": 236,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Maths-Part2_EnglishMedium.pdf",
+      "size_bytes": 3225997,
+      "sha256": "401e5477ec7e0693875fc9b2b35eb0fe2db63d00e8742e1f3550672f405959c5",
+      "pages": 248,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Physics Part-1_English Medium.pdf",
+      "size_bytes": 11722105,
+      "sha256": "12a7c373c1d116bf161bc4743ae8252fc5c6976cb2d2d504cd1293513d68d5da",
+      "pages": 238,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/STD-12th/SCIENCE/Std-12_Physics Part-2_English Medium.pdf",
+      "size_bytes": 6845831,
+      "sha256": "fcf006583855ca5007a4652c6ec461284bf57f28e219e8d16bcbd132537f96f3",
+      "pages": 152,
+      "readable": true,
+      "error": null
+    }
+  ],
+  "jee_advanced": [
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2007_1.pdf",
+      "size_bytes": 2950046,
+      "sha256": "6ac8408e2d9d735159dbcff0461d9e673b01032a63fb32a1006e0c8d716b1cae",
+      "pages": 30,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2007_2.pdf",
+      "size_bytes": 2859094,
+      "sha256": "1149bf2e4d02eb46c1fdc89704bd611feae82fd7e8074c6f8a837a4a1f9d66a4",
+      "pages": 28,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2008_1.pdf",
+      "size_bytes": 3257888,
+      "sha256": "fb027c6b88c31a67da5c7d7a20c5e7344bc64ae9006876c11221ed2560364527",
+      "pages": 24,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2008_2.pdf",
+      "size_bytes": 3480119,
+      "sha256": "c520afb15964cd7f59bbd642e7e5beb9003894d48f2ee4d1357b23c59368805f",
+      "pages": 28,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2009_1.pdf",
+      "size_bytes": 3216991,
+      "sha256": "97ff601dc4db9409a917012d66113398c2ec40afa28cc3af64fc0f99ee067051",
+      "pages": 19,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2009_2.pdf",
+      "size_bytes": 2688430,
+      "sha256": "950595581c1a4576d01eb18b9cc6af4e5919edb7fc9f2d9a36b280b3e74ddbec",
+      "pages": 17,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2010_1.pdf",
+      "size_bytes": 816471,
+      "sha256": "2e685bb2d93da6b8fd8f713ca8b59e88c40c06d3baf7e109805601326867b02e",
+      "pages": 24,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2010_2.pdf",
+      "size_bytes": 1068003,
+      "sha256": "d2d066f1fbaf4824a93056e88742ac51d31bf452c012bf9e69978430faad2dbf",
+      "pages": 22,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2011_1.pdf",
+      "size_bytes": 702119,
+      "sha256": "01fd6b9b2b22b7d03514594c890aebfc522cdf6f88e4fddea4048c56674ce1e2",
+      "pages": 30,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2011_2.pdf",
+      "size_bytes": 737442,
+      "sha256": "7424b1856832769c8640f4f4d47727a95531380a03726ca99d5510c3d4b4984a",
+      "pages": 26,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2012_1.pdf",
+      "size_bytes": 1349324,
+      "sha256": "a6e2eb4354717bf43582b9327efe217db8cf756ba2ff72e418bed0ff73ca8cab",
+      "pages": 24,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2012_2.pdf",
+      "size_bytes": 1711910,
+      "sha256": "03df348b61083db4ae5c7db78908f3f1d6a0b7361a1800bfc1a5154cd09de478",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2013_1.pdf",
+      "size_bytes": 1909990,
+      "sha256": "896aa077e9a16a8b71dfc4b54272dd23f28915a94df07a86a7eaf018a1dbd168",
+      "pages": 40,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2013_2.pdf",
+      "size_bytes": 2590054,
+      "sha256": "8f13e2ce46120c28a4be78577f59a24130f504309e27aebf74831c3f86887f7a",
+      "pages": 40,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2014_1.pdf",
+      "size_bytes": 324329,
+      "sha256": "01116559aeeaae65caeb90c9b02274b961e97d68a3ea22a57cd7d44685a75206",
+      "pages": 25,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2014_2.pdf",
+      "size_bytes": 565693,
+      "sha256": "ed3980423dd950ff3c8c24f7847242613f1de9e87f3d1fab180de5faf4c37963",
+      "pages": 38,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2015_1.pdf",
+      "size_bytes": 1640139,
+      "sha256": "9c6d7185c48e195c3da76fed4229a4fb552795f5f68553a63b46c7f4bfba478f",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2015_2.pdf",
+      "size_bytes": 1585299,
+      "sha256": "eea767abd87818f30fee413455dfeddde206671e14a3a64fd14d6ffd35055837",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2016_1.pdf",
+      "size_bytes": 3006394,
+      "sha256": "9fee74444cc8c5ece55b4c8a9c8b2013de37bdc3b230314b0fa43f9861739c1b",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2016_2.pdf",
+      "size_bytes": 3447124,
+      "sha256": "de782262250ee997d05db5f7720427ae3788dccffcb11deb58b6031d4e152e60",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2017_1.pdf",
+      "size_bytes": 10132054,
+      "sha256": "f230dc1dc1eb006fffca0de8a9d026c2c65360e514b2562398a3a94c13ad1962",
+      "pages": 32,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2017_2.pdf",
+      "size_bytes": 11830566,
+      "sha256": "624e95110d7b7cfcca7a199989bda9ff8516bc6e7b7e26d40e89d0a981eaf47c",
+      "pages": 32,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2018_1.pdf",
+      "size_bytes": 2411298,
+      "sha256": "aec96af9d9e03b865a799ba09ef859834edb852b43d40b84abfabed3ae152e3c",
+      "pages": 32,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2018_2.pdf",
+      "size_bytes": 618279,
+      "sha256": "18ba400526a46d56e12e347effb701c89514f8336c2c28ebe0f6e8f3d9ab11ef",
+      "pages": 33,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_1_English.pdf",
+      "size_bytes": 10246349,
+      "sha256": "c93299dddcdb2f0d90b86888e0143cbdefbbcc5aa48caa66d8568003df499ee5",
+      "pages": 28,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_1_Hindi.pdf",
+      "size_bytes": 10921415,
+      "sha256": "8b5167727ed2c648b89f16b42e10bb127cc3fb34160dfe0fd69c2f211a4e575d",
+      "pages": 30,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_2_English.pdf",
+      "size_bytes": 9738768,
+      "sha256": "6082e197772b7b715c1dc7e063e8b3f23797c07f9479f9bd695bd3d31752ae16",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_2_Hindi.pdf",
+      "size_bytes": 7509232,
+      "sha256": "6f0b33b30a3dcad6a13676abc4d538d88176e420703cae7adda19102fc22c849",
+      "pages": 33,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_1_English.pdf",
+      "size_bytes": 1715231,
+      "sha256": "2307b19c142793f32442342977e6f17a8b71cb725067e97d86bb1feddbe14407",
+      "pages": 24,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_1_Hindi.pdf",
+      "size_bytes": 3841617,
+      "sha256": "b8327cd3cb9d1df1ca1b6a60d9a2848516d4784dbcea3985e9e46074d475652e",
+      "pages": 27,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_2_English.pdf",
+      "size_bytes": 2005186,
+      "sha256": "667aa908e281ddeaa0d2ed2515ff22cd13203350cc938fbb0b36f9614580ed64",
+      "pages": 22,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_2_Hindi.pdf",
+      "size_bytes": 3673169,
+      "sha256": "9e94582a59f5429f5cfd632d707599f397241851d446188fd2e2906a95767f8b",
+      "pages": 24,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_1_English.pdf",
+      "size_bytes": 3237886,
+      "sha256": "513d0c9bd4bb602f4326d343edb2ab66a2bbe91f269b90381a99924b2d24fd40",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_1_Hindi.pdf",
+      "size_bytes": 4427642,
+      "sha256": "7b44a1f432ef43f629ebfdf935a87a44eada44a8755a1cbf0a41486b995edced",
+      "pages": 33,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_2_English.pdf",
+      "size_bytes": 3121110,
+      "sha256": "7c0efd42ce0ebc374a49c1de61b65da7aef67ec7e1d229a41519cdbfd96c55d6",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_2_Hindi.pdf",
+      "size_bytes": 4813066,
+      "sha256": "85e0104f5caead9b925300fd4afc14470a41a16a0c93a26bf74cc9a3269ddfa3",
+      "pages": 34,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_1_English.pdf",
+      "size_bytes": 5180040,
+      "sha256": "ff67ab84597e45dd99450ec61ec33d181e6c58570b0061ed7e8ff9ca73f8af58",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_1_Hindi.pdf",
+      "size_bytes": 12504766,
+      "sha256": "18c3dfc8db5cfce97fcf8800de549e2dafc9dce4fa73b01d6f6e07954f1af1f1",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_2_English.pdf",
+      "size_bytes": 4537759,
+      "sha256": "19fb87de938f6e45c1d6dfb5d482b83d02bec1130ae2ab0b7a834c301d969fe2",
+      "pages": 26,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_2_Hindi.pdf",
+      "size_bytes": 11409636,
+      "sha256": "746585af9ba6abfa9b8d7cb2e1cf1b863487613fe09955e469ffc290a4d3673a",
+      "pages": 29,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_1_English.pdf",
+      "size_bytes": 2570592,
+      "sha256": "7823ad451ebd269ffc1dcb36e2c29f2dff506a50a4a0f663f98b99864fa955be",
+      "pages": 30,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_1_Hindi.pdf",
+      "size_bytes": 2798360,
+      "sha256": "ac5916f05cc768c8065bf54d4b1cbb07688881a5734303c68b7639796c21c963",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_2_English.pdf",
+      "size_bytes": 2021375,
+      "sha256": "cef4c09da7aeebaaba90735ddf683b55d8dc76b146356bdba6b4b291aa20b210",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_2_Hindi.pdf",
+      "size_bytes": 2489112,
+      "sha256": "ca8bcf4c1f946def902a8df13f036e1be7b6282cfc280e553f63774323ab68df",
+      "pages": 32,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_1_English.pdf",
+      "size_bytes": 1835204,
+      "sha256": "d0f3ffd739772b80a06f7c65e9b161905a314853e79e0ea3f3994aa7c2d5c525",
+      "pages": 30,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_1_Hindi.pdf",
+      "size_bytes": 4713952,
+      "sha256": "495ee32085e1b45f5cff6446872486a024b9de340fc8e57f63924d36f6dab696",
+      "pages": 34,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_2_English.pdf",
+      "size_bytes": 5807895,
+      "sha256": "2f01767b18f95ff9dd520879ae139afd0ea824d95c41f885db618db1f4326b4b",
+      "pages": 26,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_2_Hindi.pdf",
+      "size_bytes": 8437372,
+      "sha256": "ca399e4f91e0e4f0cc78f0bd383a00d1b2d4fd6a40b44e01874efc45ec17e8ac",
+      "pages": 26,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_1_English.pdf",
+      "size_bytes": 5260166,
+      "sha256": "563a68ebca24815d1bee98c1025bc91437ccb96695bc5f1b6da1d6193567b920",
+      "pages": 31,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_1_Hindi.pdf",
+      "size_bytes": 4900829,
+      "sha256": "eb95db7039553cf5cc3b3b8c0ffc29861b5c60bad98db3e35a898b08af91c345",
+      "pages": 36,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_2_English.pdf",
+      "size_bytes": 4138409,
+      "sha256": "bdc7e174f608718a8e409e52bdfee43b22b74be8a01b6291761fdc0adf930bac",
+      "pages": 21,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_2_Hindi.pdf",
+      "size_bytes": 2072664,
+      "sha256": "a3401a31c97eddee354f1c86f2255324846a49957eb42371e2d5fa353748c734",
+      "pages": 24,
+      "readable": true,
+      "error": null
+    }
+  ],
+  "neet_ug": [
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-023.pdf",
+      "size_bytes": 899303,
+      "sha256": "abb6075d1e357deebd6ffa849bd3cd9b4de058e43c81c44aef60d8492a93be71",
+      "pages": 47,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2013.pdf",
+      "size_bytes": 7808526,
+      "sha256": "fbbfc95ce77986288632216a12f94cbd181b7cf3203f794313dabacd8664ae87",
+      "pages": 53,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2014.pdf",
+      "size_bytes": 3344354,
+      "sha256": "7ab3e8a418ec8644de9a2703c071b037f8cc1f7601a68943282ea3b2f74396a0",
+      "pages": 19,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2016.pdf",
+      "size_bytes": 1013195,
+      "sha256": "72511c97a413b6461ba38104da5057103dc65e1697330c3509615630edb92106",
+      "pages": 19,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2017.pdf",
+      "size_bytes": 6929155,
+      "sha256": "6b4c3b8cd57d4a72567244cb59306cbbc7e8bdbfd6bc3b164bb516a665a68d16",
+      "pages": 21,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2018.pdf",
+      "size_bytes": 1081669,
+      "sha256": "4d243d47f2f6d162c406d2c95eba7cb13b0a64d56586a003d21bca83b2b11ed8",
+      "pages": 44,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2019.pdf",
+      "size_bytes": 2635264,
+      "sha256": "19c4f1ebb2ff66bf011ded0bf295f12d190a8d0799b3a4be41ee6c2351693680",
+      "pages": 44,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2020.pdf",
+      "size_bytes": 325720,
+      "sha256": "44c28ebe28cb9465dca039790c3a5403d57415948e2bdef06b2ea04e675a04e1",
+      "pages": 21,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2021.pdf",
+      "size_bytes": 947343,
+      "sha256": "e9acdfb29dfcff0a3a186819f7336330af4ce51855990d1081c78637b338587a",
+      "pages": 28,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2022.pdf",
+      "size_bytes": 5379008,
+      "sha256": "a1453cbc8dd292119598e5b682e6f72dbdc7f5e81fdef56059ea531e005e05bf",
+      "pages": 26,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet-2024.pdf",
+      "size_bytes": 1319078,
+      "sha256": "8c417b14a0a6fd58c3336fc1e318af722e4de8464249d3eee04092d35626feaf",
+      "pages": 50,
+      "readable": true,
+      "error": null
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/neet/neet2-2016.pdf",
+      "size_bytes": 52654147,
+      "sha256": "5b1b356bbb475c1f46d3961a415f942d7ea91456f1255d554ad90de78bc60333",
+      "pages": 19,
+      "readable": true,
+      "error": null
+    }
+  ]
+}
