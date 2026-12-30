@@ -37,7 +37,9 @@ export class AdaptiveService {
     studentId: string,
     subjectId?: string,
     lang?: string,
-    examCode?: string | null
+    examCode?: string | null,
+    dailyBudgetMinutes?: number,
+    horizonDays?: number
   ): Promise<RevisionPlanResponse | null> {
     try {
       const selectedLang = lang || getLanguage();
@@ -46,10 +48,28 @@ export class AdaptiveService {
       if (subjectId) params.append('subject_id', subjectId);
       if (selectedLang) params.append('language', selectedLang);
       if (code) params.append('exam_code', code);
+      if (dailyBudgetMinutes !== undefined) params.append('daily_budget_minutes', String(dailyBudgetMinutes));
+      if (horizonDays !== undefined) params.append('horizon_days', String(horizonDays));
       const q = params.toString() ? `?${params.toString()}` : '';
       return await api.get<RevisionPlanResponse>(`/adaptive/revision-plan/${encodeURIComponent(studentId)}${q}`);
     } catch (err) {
       console.warn('Failed to retrieve student revision plan:', err);
+      return null;
+    }
+  }
+
+  public async updateRevisionPlanStatus(
+    studentId: string,
+    topicId: string,
+    completed: boolean
+  ): Promise<{ status: string; completion_state: string } | null> {
+    try {
+      return await api.post<{ status: string; completion_state: string }>(
+        `/adaptive/revision-plan/${encodeURIComponent(studentId)}/status`,
+        { topic_id: topicId, completed }
+      );
+    } catch (err) {
+      console.warn('Failed to update revision plan status:', err);
       return null;
     }
   }

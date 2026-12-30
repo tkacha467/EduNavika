@@ -1,0 +1,79 @@
+{
+  "register_version": "1.0.0",
+  "evaluated_at": "2026-12-30T19:05:00+05:30",
+  "levels": {
+    "LEVEL_1": "Artifact verified: trusted serialization, SHA-256 checksum, dependency compatibility",
+    "LEVEL_2": "Engineering verified: feature schema, deterministic behavior, causal guards, integration tests",
+    "LEVEL_3": "Historical benchmark verified: reproducible evaluation on valid historical data",
+    "LEVEL_4": "Independent temporal validation: untouched learner and temporal evaluation under documented protocol",
+    "LEVEL_5": "Target-population validation: consented EduNavika Std 11-12 learner outcome evidence",
+    "LEVEL_6": "Intervention validation: evidence that recommended revision schedules provide educational value",
+    "LEVEL_7": "Production approved: security, reliability, calibration, privacy, and deployment acceptance"
+  },
+  "models": {
+    "model_a_lightgbm_v1": {
+      "highest_level_achieved": "LEVEL_3",
+      "production_approved": false,
+      "supporting_evidence": [
+        "SHA-256 verified in RESEARCH_MODEL_REGISTRY and loaded cleanly in .venv-research",
+        "Passed test_ed_adapt_01_engine_and_api.py and test_ki01_knowledge_intelligence_validation.py",
+        "Reproduced Protocol B test_learner_grouped.csv (n=39939, 618 unseen learners): ROC-AUC=0.6913, PR-AUC=0.5110, Brier=0.1859, ECE10=0.0071"
+      ],
+      "missing_evidence": [
+        "LEVEL_4: No wall-clock elapsed-time horizon in ASSISTments 2009-2010 (sequential only)",
+        "LEVEL_5: 0 consented EduNavika Std 11-12 learner observations",
+        "LEVEL_6: No prospective revision intervention outcome trial",
+        "LEVEL_7: Core .venv excludes research packages; ENABLE_RESEARCH_ADAPTIVE_API=False"
+      ],
+      "permitted_use": "Offline sequential performance baseline & research shadow benchmarking only",
+      "prohibited_claims": [
+        "Time-dependent forgetting prediction",
+        "Student-facing retention forecasting",
+        "EduNavika Std 11-12 predictive validity"
+      ]
+    },
+    "model_b_lightgbm_v1": {
+      "highest_level_achieved": "LEVEL_3",
+      "production_approved": false,
+      "supporting_evidence": [
+        "SHA-256 verified in RESEARCH_MODEL_REGISTRY and loaded cleanly in .venv-research",
+        "Causal min-heap, OOD [1h, 2160h], and API guard tests passed",
+        "Exact Protocol B unseen-learner (n=63656, 2502 learners) metrics reproduced: ROC-AUC=0.6993, AP=0.4938, Brier=0.1881, LogLoss=0.5575",
+        "Global calendar holdout (2013-04-01 cutoff, n=124383) documented in ed_ml_02_model_b_metrics.json (ROC-AUC=0.6911)"
+      ],
+      "missing_evidence": [
+        "LEVEL_4: Learner-disjoint + single-cohort calendar holdout on 2012-2013 ASSISTments does not establish independent future-cohort external validation",
+        "LEVEL_5: 0 consented EduNavika Std 11-12 learner observations",
+        "LEVEL_6: Prospective intervention trial required (Task B2 observational selection bias)",
+        "LEVEL_7: Production deployment not approved"
+      ],
+      "permitted_use": "Offline temporal retention research & gated ADMIN/REVIEWER shadow simulation",
+      "prohibited_claims": [
+        "Latent cognitive forgetting measurement",
+        "Causal revision effectiveness without prospective trial",
+        "Student-facing probability display"
+      ]
+    },
+    "model_b_xgboost_v1": {
+      "highest_level_achieved": "LEVEL_3",
+      "production_approved": false,
+      "supporting_evidence": [
+        "SHA-256 verified in RESEARCH_MODEL_REGISTRY and loaded cleanly in .venv-research",
+        "Exact Protocol B unseen-learner (n=63656, 2502 learners) metrics reproduced: ROC-AUC=0.6998, AP=0.4951, Brier=0.1880, LogLoss=0.5570",
+        "Fastest single-sample latency (0.174 ms p50, 6.68 ms per 10k batch on M5 arm64)"
+      ],
+      "missing_evidence": [
+        "LEVEL_4: Evaluated on learner-disjoint split only (not independent future-cohort chronological external validation)",
+        "LEVEL_5: 0 consented EduNavika Std 11-12 learner observations",
+        "LEVEL_6: Prospective intervention trial required",
+        "LEVEL_7: Production deployment not approved"
+      ],
+      "permitted_use": "Offline temporal retention research champion & gated ADMIN/REVIEWER shadow simulation",
+      "prohibited_claims": [
+        "Latent cognitive forgetting measurement",
+        "Exact days-until-forgetting claims without survival calibration",
+        "Student-facing probability display"
+      ]
+    }
+  }
+}

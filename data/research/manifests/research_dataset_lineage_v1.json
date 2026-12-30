@@ -1,0 +1,83 @@
+{
+  "manifest_version": "1.0.0",
+  "generated_at": "2026-12-30T19:05:00+05:30",
+  "git_head": "e318c79",
+  "datasets": {
+    "model_a_assistments_2009_2010": {
+      "dataset_name": "ASSISTments 2009-2010 Skill-Builder (Corrected Collapsed)",
+      "source_dataset_id": "assistments_2009_2010_skill_builder",
+      "source_archive": "data/research/raw/assistments_2009_2010_skill_builder_corrected_collapsed.csv",
+      "source_sha256": "162ef8d2d28bcbfea6591a282994062bd8d5eaa00636544292a0d268dca6e5da",
+      "license": "Academic Research Use (ASSISTments Public Dataset)",
+      "adapter_module": "backend/app/domain/prediction/external_research_adapter.py",
+      "adapter_schema_version": "1.0.0",
+      "feature_schema_version": "1.0.0",
+      "target_definition": "target_incorrect = 1 - correct (sequential same-skill interaction)",
+      "eligibility_criteria": "prior_skill_attempts >= 2 and prior_skill_correct >= 1",
+      "pseudonymization": "sha256(f'{SOURCE_DATASET_ID}::{raw_user_id}')[:16]",
+      "split_protocol": "blake2b(learner_research_id, digest_size=4) % 100 (<70 train, <85 val, >=85 test)",
+      "learner_grouping_policy": "strictly_learner_disjoint",
+      "splits": {
+        "train": {"rows": 183006, "learners": 2676, "sha256": "749569ebd72ce9718b183c2ed012f584c342f2507f6aa33a8acf9860870ce10e"},
+        "val": {"rows": 42469, "learners": 556, "sha256": "8862578810569acb59a0a332b33eec4ca8224950a0c2e7cb1b98b3112f59b035"},
+        "test": {"rows": 39939, "learners": 618, "sha256": "aa29e3722916cd86fb3da41c48b1fa97f40b4125349a6d68fb2ce98a0db01f76"}
+      }
+    },
+    "model_b_assistments_2012_2013": {
+      "dataset_name": "ASSISTments 2012-2013 with Predictions",
+      "source_dataset_id": "assistments_2012_2013",
+      "source_archive": "data/research/raw/assistments_2012_2013_with_predictions.zip",
+      "source_sha256": "7bb18f932f97e63c2eb34bb869c44cd4f46f4adec4d7fe02298578dbba572445",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0), Figshare DOI 10.6084/m9.figshare.25310431",
+      "adapter_module": "backend/app/domain/prediction/temporal_retention_adapter.py",
+      "adapter_schema_version": "1.0.0",
+      "feature_schema_version": "1.0.0",
+      "target_definition": "target_incorrect = 1 - correct on delayed same-skill follow-up (elapsed_hours >= 1.0, prior_skill_correct >= 1, end_time >= start_time)",
+      "eligibility_criteria": "non-empty skill_id, binary correct in {0,1}, valid start_time/end_time with end_time >= start_time, elapsed_hours >= 1.0",
+      "pseudonymization": "sha256(f'assistments_2012_2013::{raw_user_id}')[:16]",
+      "split_protocol": "blake2b(learner_research_id, digest_size=4) % 100 (<70 train, <85 val, >=85 test)",
+      "learner_grouping_policy": "strictly_learner_disjoint",
+      "reconstructed_totals": {
+        "raw_rows": 6123270,
+        "valid_skill_events": 2711226,
+        "all_followup_with_prior_correct": 2105016,
+        "delayed_eligible_rows": 400325
+      },
+      "splits": {
+        "train": {"rows": 279331, "learners": 11559},
+        "val": {"rows": 57338, "learners": 2482},
+        "test": {"rows": 63656, "learners": 2502, "prevalence": 0.3006}
+      }
+    }
+  },
+  "research_environment": {
+    "python_version": "3.11.18",
+    "platform": "darwin-arm64",
+    "packages": {
+      "numpy": "1.26.4",
+      "pandas": "3.0.6",
+      "scipy": "1.17.1",
+      "scikit-learn": "1.9.1",
+      "joblib": "1.6.0",
+      "xgboost": "3.2.0",
+      "lightgbm": "4.7.0"
+    }
+  },
+  "registered_models": {
+    "model_a_lightgbm_v1": {
+      "path": "data/research/models/ed_ml_02/model_a_lightgbm_protocol_b.joblib",
+      "sha256": "4bf55b91bf4690209e905d5d0659eecebde3518be11acee11400281eae2ae66c",
+      "size_bytes": 699244
+    },
+    "model_b_lightgbm_v1": {
+      "path": "data/research/models/ed_ml_02/model_b_lightgbm_b2.joblib",
+      "sha256": "760805a7efdbf027a0e204a8b8f9931c0d0fa970b656162520a4fe21448fd668",
+      "size_bytes": 704940
+    },
+    "model_b_xgboost_v1": {
+      "path": "data/research/models/ed_ml_02/model_b_xgboost_b2.joblib",
+      "sha256": "190c11674f21b383dec9f9d96f2ef54d2544e1bbb04ddec3d64eb0a53294368a",
+      "size_bytes": 918777
+    }
+  }
+}

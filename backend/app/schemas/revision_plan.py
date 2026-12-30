@@ -31,6 +31,11 @@ class RevisionPlanItem(BaseModel):
     recommended_difficulty: str = Field(..., description="Difficulty tier: FOUNDATIONAL, GUIDED, APPLICATION, CHALLENGE")
     source_document: Optional[str] = Field(None, description="Textbook provenance document")
     source_page: Optional[int] = Field(None, description="Textbook page number")
+    estimated_duration_minutes: int = Field(default=20, ge=1, description="Heuristic estimated study duration in minutes")
+    duration_is_estimated: bool = Field(default=True, description="True when duration is a heuristic estimate")
+    scheduling_status: str = Field(default="SCHEDULED", description="'SCHEDULED' or 'DEFERRED'")
+    deferred_reason: Optional[str] = Field(default=None, description="Reason when task is deferred due to capacity")
+    reason_codes: List[str] = Field(default_factory=list, description="Machine-readable evidence reason codes")
 
 
 class RevisionPlanResponse(BaseModel):
@@ -48,3 +53,9 @@ class RevisionPlanResponse(BaseModel):
     medium_count: int = Field(..., description="Number of MEDIUM priority items")
     low_count: int = Field(..., description="Number of LOW priority items")
     revisions: List[RevisionPlanItem] = Field(default_factory=list, description="Ordered list of revision items")
+    daily_budget_minutes: Optional[int] = Field(default=None, description="Configured daily study budget in minutes")
+    allocated_study_minutes: int = Field(default=0, description="Total scheduled study minutes")
+    unallocated_study_minutes: int = Field(default=0, description="Remaining unallocated study minutes")
+    deferred_count: int = Field(default=0, description="Number of deferred items due to budget constraints")
+    plan_provenance: str = Field(default="HEURISTIC_ONLY", description="Decision engine provenance")
+    policy_version: str = Field(default="heuristic_v1", description="Scheduling policy version")

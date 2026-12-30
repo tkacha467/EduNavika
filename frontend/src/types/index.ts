@@ -367,6 +367,11 @@ export interface RevisionPlanItem {
   recommended_difficulty: string;
   source_document?: string | null;
   source_page?: number | null;
+  estimated_duration_minutes?: number;
+  duration_is_estimated?: boolean;
+  scheduling_status?: 'SCHEDULED' | 'DEFERRED';
+  deferred_reason?: string | null;
+  reason_codes?: string[];
 }
 
 export interface RevisionPlanResponse {
@@ -381,6 +386,12 @@ export interface RevisionPlanResponse {
   medium_count: number;
   low_count: number;
   revisions: RevisionPlanItem[];
+  daily_budget_minutes?: number | null;
+  allocated_study_minutes?: number;
+  unallocated_study_minutes?: number;
+  deferred_count?: number;
+  plan_provenance?: string;
+  policy_version?: string;
 }
 
 export interface NavItem {

@@ -566,24 +566,41 @@ from backend.app.schemas.revision_plan import RevisionPlanResponse
 from backend.app.services.revision_planner import revision_planner_service
 
 
+class RevisionPlanStatusRequest(BaseModel):
+    topic_id: str = Field(..., min_length=1, max_length=64)
+    completed: bool
+
+
 @router.get(
     "/revision-plan/{student_id}",
     response_model=RevisionPlanResponse,
-    summary="Get automated, personalized revision plan with spaced intervals and explainable reasons"
+    summary="Get automated, personalized revision plan with spaced intervals, optional study budget, and explainable reasons"
 )
 def get_student_revision_plan(
     student_id: str,
     subject_id: Optional[str] = Query(None, description="Optional subject id, code, or 'all' to scope revision plan"),
     language: Optional[str] = Query(None, description="Language code for presentation: en, hi, gu"),
     exam_code: Optional[str] = Query(None, description="Optional competitive exam code (e.g. JEE_MAIN, JEE_ADVANCED, NEET_UG)"),
+    daily_budget_minutes: Optional[int] = Query(None, ge=0, le=720, description="Optional daily study budget in minutes (0-720)"),
+    horizon_days: int = Query(1, ge=1, le=30, description="Planning horizon in days (1-30)"),
     current_user: User = Depends(get_current_student),
     db: Session = Depends(get_db),
 ):
     authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
     try:
-        return revision_planner_service.get_or_create_revision_plan(
+        if daily_budget_minutes is None and horizon_days == 1:
+            return revision_planner_service.get_or_create_revision_plan(
+                db=db,
+                student_id=authorized_student_id,
+                subject_id=subject_id,
+                language=language,
+                exam_code=exam_code,
+            )
+        return revision_planner_service.get_capacity_constrained_revision_plan(
             db=db,
             student_id=authorized_student_id,
+            daily_budget_minutes=daily_budget_minutes,
+            horizon_days=horizon_days,
             subject_id=subject_id,
             language=language,
             exam_code=exam_code,
@@ -595,6 +612,38 @@ def get_student_revision_plan(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Revision planning failed: {str(e)}"
         )
+
+
+@router.post(
+    "/revision-plan/{student_id}/status",
+    summary="Idempotently record revision plan completion or missed-session rescheduling"
+)
+def update_revision_plan_status(
+    student_id: str,
+    payload: RevisionPlanStatusRequest,
+    current_user: User = Depends(get_current_student),
+    db: Session = Depends(get_db),
+):
+    authorized_student_id = resolve_authorized_student_id(current_user, student_id, db)
+    plan = revision_planner_service.record_revision_outcome(
+        db=db,
+        student_id=authorized_student_id,
+        topic_id=payload.topic_id,
+        completed=payload.completed,
+    )
+    if not plan:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Active revision plan for topic not found",
+        )
+    return {
+        "status": "UPDATED",
+        "plan_id": plan.id,
+        "topic_id": plan.topic_id,
+        "completion_state": plan.completion_state.value if hasattr(plan.completion_state, "value") else str(plan.completion_state),
+        "priority": plan.priority.value if hasattr(plan.priority, "value") else str(plan.priority),
+        "recommended_revision_at": plan.recommended_revision_at.isoformat(),
+    }
 
 
 # ==================================================

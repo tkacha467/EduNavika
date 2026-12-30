@@ -77,7 +77,8 @@ class SpacedRepetitionScheduler:
         Schedules next routine review step in the initial deterministic [1, 3, 7, 14, 30] sequence.
         """
         now = now or datetime.now(timezone.utc)
-        step_idx = min(topic_perf.revision_count, len(cls.BASELINE_INTERVALS_DAYS) - 1)
+        rev_count = max(0, int(topic_perf.revision_count or 0))
+        step_idx = min(rev_count, len(cls.BASELINE_INTERVALS_DAYS) - 1)
         interval_days = cls.BASELINE_INTERVALS_DAYS[step_idx]
 
         priority = RevisionPriority.LOW if step_idx >= 3 else RevisionPriority.MEDIUM
