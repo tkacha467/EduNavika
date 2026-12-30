@@ -26,6 +26,8 @@ venv/
 ENV/
 .env
 .venv
+.venv-research/
+data/research/experiments/
 
 # Testing & Coverage
 .pytest_cache/
