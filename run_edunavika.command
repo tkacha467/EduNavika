@@ -79,16 +79,16 @@ if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
 fi
 log_ok "Node: $(node --version), npm: $(npm --version)"
 
-if [ ! -d "$DIR/frontend/node_modules" ]; then
-    log_err "frontend/node_modules is missing. Run 'cd frontend && npm ci' first."
-    exit 1
-fi
-
 clean_stale_pid_file "$BACKEND_PID_FILE" || exit 1
 clean_stale_pid_file "$FRONTEND_PID_FILE" || exit 1
 
 check_port_free "$EDUNAVIKA_BACKEND_PORT" "EduNavika Backend" || exit 1
 check_port_free "$EDUNAVIKA_FRONTEND_PORT" "EduNavika Frontend" || exit 1
+
+if [ ! -d "$DIR/frontend/node_modules" ]; then
+    log_err "frontend/node_modules is missing. Run 'cd frontend && npm ci' first."
+    exit 1
+fi
 
 # Note: Never automatically recreate, seed, migrate, or promote protected databases.
 export EDUNAVIKA_OLLAMA_MODEL="${EDUNAVIKA_OLLAMA_MODEL:-qwen2.5:0.5b}"
