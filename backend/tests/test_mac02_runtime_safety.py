@@ -110,6 +110,7 @@ def test_launcher_rejects_occupied_port_without_killing_owner(tmp_path: Path) ->
         env = os.environ.copy()
         env.update(
             {
+                "EDUNAVIKA_PYTHON": sys.executable,
                 "EDUNAVIKA_BACKEND_PORT": str(port_be),
                 "EDUNAVIKA_FRONTEND_PORT": str(port_fe),
                 "EDUNAVIKA_RUNTIME_DIR": str(runtime_dir),

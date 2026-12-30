@@ -66,7 +66,7 @@ echo "                EDUNAVIKA APPLICATION LAUNCHER (macOS)               "
 echo "      Standard 11-12 Science, JEE Main, JEE Advanced & NEET UG       "
 echo "====================================================================="
 
-VENV_PYTHON="$DIR/.venv/bin/python"
+VENV_PYTHON="${EDUNAVIKA_PYTHON:-$DIR/.venv/bin/python}"
 if [ ! -x "$VENV_PYTHON" ]; then
     log_err "Dedicated virtual environment not found at $VENV_PYTHON. Create .venv and install requirements.txt first."
     exit 1

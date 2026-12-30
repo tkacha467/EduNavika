@@ -185,5 +185,6 @@ def test_navigator_grade_boundary_and_historical_checksum(client, db_session, se
     hist_db = REPO_ROOT / "edunavika.db"
     if hist_db.exists():
         import os
-    expected_env = os.getenv("EDUNAVIKA_EXPECTED_HISTORICAL_SHA256", "").strip().upper()
-    assert hashlib.sha256(hist_db.read_bytes()).hexdigest().upper() in ({expected_env} if expected_env else KNOWN_HISTORICAL_SHA256S)
+
+        expected_env = os.getenv("EDUNAVIKA_EXPECTED_HISTORICAL_SHA256", "").strip().upper()
+        assert hashlib.sha256(hist_db.read_bytes()).hexdigest().upper() in ({expected_env} if expected_env else KNOWN_HISTORICAL_SHA256S)
