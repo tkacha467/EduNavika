@@ -1,25 +1,159 @@
 {
-  "total_audited": 2,
-  "passed_count": 1,
+  "total_audited": 3,
+  "passed_count": 3,
   "review_count": 0,
-  "failed_count": 1,
+  "failed_count": 0,
   "documents": [
     {
-      "document_name": "Std-11 Physics Part 1",
-      "relative_path": "STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
-      "expected_chapters": 7,
-      "detected_chapters": 1,
-      "expected_topics_approx": "~30-50",
-      "detected_topics": 1,
-      "status": "FAIL",
+      "document_name": "Std-11 Mathematics",
+      "relative_path": "STD-11th/SCIENCE/Std-11_Maths_EnglishMedium.pdf",
+      "expected_chapters": 14,
+      "detected_chapters": 14,
+      "expected_topics_approx": "~40-60",
+      "detected_topics": 14,
+      "status": "PASS",
       "diagnostic_notes": [
-        "Severe under-detection: 1 detected (expected 7)."
+        "Exact chapter count match: 14/14 chapters detected."
       ],
       "chapters": [
         {
           "chapter_number": 1,
-          "chapter_title": "General Curriculum Content",
-          "pages": "pp. 1-25",
+          "chapter_title": "Sets",
+          "pages": "pp. 13-24",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 2,
+          "chapter_title": "Relations and Functions",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 3,
+          "chapter_title": "Trigonometric Functions",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 4,
+          "chapter_title": "Complex Numbers and Quadratic Equations",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 5,
+          "chapter_title": "Linear Inequalities",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 6,
+          "chapter_title": "Permutations and Combinations",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 7,
+          "chapter_title": "Binomial Theorem",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 8,
+          "chapter_title": "Sequences and Series",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 9,
+          "chapter_title": "Straight Lines",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 10,
+          "chapter_title": "Conic Sections",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 11,
+          "chapter_title": "Introduction to Three Dimensional Geometry",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 12,
+          "chapter_title": "Limits and Derivatives",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 13,
+          "chapter_title": "Statistics",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 14,
+          "chapter_title": "Probability",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        }
+      ]
+    },
+    {
+      "document_name": "Std-11 Physics Part 1",
+      "relative_path": "STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+      "expected_chapters": 7,
+      "detected_chapters": 7,
+      "expected_topics_approx": "~30-50",
+      "detected_topics": 7,
+      "status": "PASS",
+      "diagnostic_notes": [
+        "Exact chapter count match: 7/7 chapters detected."
+      ],
+      "chapters": [
+        {
+          "chapter_number": 1,
+          "chapter_title": "UNITS AND MEASUREMENTS",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 2,
+          "chapter_title": "MOTION IN A STRAIGHT LINE",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 3,
+          "chapter_title": "MOTION IN A PLANE",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 4,
+          "chapter_title": "LAWS OF MOTION",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 5,
+          "chapter_title": "WORK, ENERGY AND POWER",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 6,
+          "chapter_title": "SYSTEM OF PARTICLES AND ROTATIONAL MOTION",
+          "pages": "pp. 25-25",
+          "topics_count": 1
+        },
+        {
+          "chapter_number": 7,
+          "chapter_title": "GRAVITATION",
+          "pages": "pp. 25-25",
           "topics_count": 1
         }
       ]
@@ -30,7 +164,7 @@
       "expected_chapters": 5,
       "detected_chapters": 5,
       "expected_topics_approx": "~25-40",
-      "detected_topics": 9,
+      "detected_topics": 11,
       "status": "PASS",
       "diagnostic_notes": [
         "Exact chapter count match: 5/5 chapters detected."
@@ -39,8 +173,8 @@
         {
           "chapter_number": 1,
           "chapter_title": "Solutions",
-          "pages": "pp. 16-24",
-          "topics_count": 5
+          "pages": "pp. 15-24",
+          "topics_count": 7
         },
         {
           "chapter_number": 2,

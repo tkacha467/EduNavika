@@ -1,0 +1,49 @@
+{
+  "phase": "CE.2",
+  "status": "ACQUISITION_BACKLOG_ONLY_NOT_EXECUTED",
+  "textbook_acquisition_and_verification": [
+    {
+      "item": "Std 12 Mathematics Part 1 & Part 2",
+      "local_status": "PRESENT_UNVERIFIED_EDITION",
+      "issue": "Front matter lacks NCERT/GSEB imprint and publication year",
+      "authorized_source": "https://ncert.nic.in/textbook.php",
+      "action_required": "Verify against official NCERT Class XII Mathematics Part I & II rationalised editions and confirm copyright/redistribution terms"
+    },
+    {
+      "item": "Std 11 Biology, Std 12 Chemistry Part 1 & 2, Std 12 Biology",
+      "local_status": "PRESENT_2020_EDITION",
+      "issue": "Front matter indicates 2020 edition (pre-2023/2024 rationalisation)",
+      "authorized_source": "https://ncert.nic.in/textbook.php",
+      "action_required": "Confirm syllabus alignment or acquire 2024-25 rationalised editions from official NCERT portal"
+    },
+    {
+      "item": "NCERT Exemplar (Std 11 & 12 Physics, Chemistry, Mathematics, Biology)",
+      "local_status": "MISSING",
+      "authorized_source": "https://ncert.nic.in/exemplar-problems.php",
+      "action_required": "Acquire authorized Exemplar PDFs for high-order concept & numerical practice"
+    }
+  ],
+  "competitive_exam_acquisition": [
+    {
+      "exam_family": "JEE Main Paper 1",
+      "target_years": "2015-2026",
+      "local_status": "MISSING_ALL_SESSIONS_AND_SHIFTS",
+      "authorized_sources": ["https://jeemain.nta.nic.in/", "https://nta.gov.in/documents/"],
+      "notes": "Requires multi-session (Jan/Apr) and multi-shift paper + official final answer key reconciliation"
+    },
+    {
+      "exam_family": "JEE Advanced Paper 1 & Paper 2",
+      "target_years": "2015-2026",
+      "local_status": "2015-2025_PRESENT_LOCAL_2026_MISSING",
+      "authorized_sources": ["https://jeeadv.ac.in/archive.html"],
+      "notes": "Acquire 2026 Paper 1 & 2; acquire separate official final answer keys for 2015-2020 and Hindi 2021-2025; OCR required for 2015, 2016, 2019 scanned PDFs"
+    },
+    {
+      "exam_family": "NEET UG / AIPMT",
+      "target_years": "2015-2026",
+      "local_status": "MISSING_2015_2025_2026_AND_OFFICIAL_KEYS",
+      "authorized_sources": ["https://neet.nta.nic.in/", "https://nta.gov.in/documents/"],
+      "notes": "2016-2024 present locally (2023/2024 carry aglasem.com headers); replace third-party copies with official NTA papers and reconcile official final answer keys (only neet_2021 is reconciled in edunavika.db)"
+    }
+  ]
+}

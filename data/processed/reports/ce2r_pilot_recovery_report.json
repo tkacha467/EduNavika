@@ -1,0 +1,24 @@
+{
+  "before_page_status_counts": {
+    "EXTRACTED_NO_CORRUPTION_DETECTED": 79,
+    "NEEDS_OCR": 8,
+    "NEEDS_MATH_REVIEW": 99
+  },
+  "after_page_status_counts": {
+    "EXTRACTED_NO_CORRUPTION_DETECTED": 79,
+    "BLANK_OR_NON_SUBSTANTIVE": 4,
+    "QUARANTINED_MATH_REGIONS": 81,
+    "MATH_RECOVERED_UNVERIFIED": 18,
+    "OCR_RECOVERED_UNVERIFIED": 4
+  },
+  "after_region_count": 343,
+  "after_region_status_counts": {
+    "AUTOMATICALLY_VALIDATED": 4,
+    "RECOVERED_UNVERIFIED": 143,
+    "QUARANTINED": 196
+  },
+  "safe_retrieval_items": 52,
+  "full_retrieval_items_including_quarantined": 422,
+  "quarantined_items_excluded_from_safe_retrieval": 370,
+  "elapsed_seconds": 60.42
+}

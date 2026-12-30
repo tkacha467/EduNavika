@@ -1,0 +1,127 @@
+{
+  "textbook_id": "9e88490c-a0be-48e1-b207-1415feddb00f",
+  "publication_stage": "QUALITY_ASSESSED",
+  "document_sha256": "68113b0fdfecf722617ed1b74e4bae6ebb5f63cb8c04492a9bb0927d142dcf72",
+  "total_pages_processed": 186,
+  "chapters_reconciled": 7,
+  "topics_reconciled": 59,
+  "concepts_created": 59,
+  "verification_status_counts": {
+    "EXTRACTED_NO_CORRUPTION_DETECTED": 79,
+    "NEEDS_OCR": 8,
+    "NEEDS_MATH_REVIEW": 99
+  },
+  "page_classification_counts": {
+    "MACHINE_READABLE": 91,
+    "SCANNED_IMAGE": 8,
+    "MIXED_LAYOUT": 87
+  },
+  "element_counts": {
+    "figures": 270,
+    "tables": 20,
+    "examples": 61,
+    "exercises": 127
+  },
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "title": "UNITS AND MEASUREMENTS",
+      "start_pdf_page": 26,
+      "end_pdf_page": 29,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 2,
+      "title": "MOTION IN A STRAIGHT LINE",
+      "start_pdf_page": 30,
+      "end_pdf_page": 43,
+      "topic_count": 4
+    },
+    {
+      "chapter_number": 3,
+      "title": "MOTION IN A PLANE",
+      "start_pdf_page": 44,
+      "end_pdf_page": 65,
+      "topic_count": 10
+    },
+    {
+      "chapter_number": 4,
+      "title": "LAWS OF MOTION",
+      "start_pdf_page": 66,
+      "end_pdf_page": 87,
+      "topic_count": 11
+    },
+    {
+      "chapter_number": 5,
+      "title": "WORK, ENERGY AND POWER",
+      "start_pdf_page": 88,
+      "end_pdf_page": 108,
+      "topic_count": 11
+    },
+    {
+      "chapter_number": 6,
+      "title": "SYSTEM OF PARTICLES AND ROTATIONAL MOTION",
+      "start_pdf_page": 109,
+      "end_pdf_page": 143,
+      "topic_count": 12
+    },
+    {
+      "chapter_number": 7,
+      "title": "GRAVITATION",
+      "start_pdf_page": 144,
+      "end_pdf_page": 160,
+      "topic_count": 10
+    }
+  ],
+  "grounded_retrieval_evidence": [
+    {
+      "expected_chapter": 1,
+      "query": "dimensional analysis significant figures international system of units",
+      "top_hit_chapter": 1,
+      "top_hit_pdf_page": 27,
+      "top_hit_score": 31.573
+    },
+    {
+      "expected_chapter": 2,
+      "query": "instantaneous velocity acceleration uniformly accelerated motion straight line",
+      "top_hit_chapter": 2,
+      "top_hit_pdf_page": 39,
+      "top_hit_score": 17.888
+    },
+    {
+      "expected_chapter": 3,
+      "query": "projectile motion uniform circular motion scalars vectors plane",
+      "top_hit_chapter": 3,
+      "top_hit_pdf_page": 44,
+      "top_hit_score": 26.136
+    },
+    {
+      "expected_chapter": 4,
+      "query": "Newton first law inertia conservation of momentum circular motion",
+      "top_hit_chapter": 4,
+      "top_hit_pdf_page": 66,
+      "top_hit_score": 15.727
+    },
+    {
+      "expected_chapter": 5,
+      "query": "work-energy theorem kinetic energy potential energy spring collisions",
+      "top_hit_chapter": 5,
+      "top_hit_pdf_page": 88,
+      "top_hit_score": 20.643
+    },
+    {
+      "expected_chapter": 6,
+      "query": "centre of mass torque angular momentum moment of inertia rotational",
+      "top_hit_chapter": 6,
+      "top_hit_pdf_page": 109,
+      "top_hit_score": 20.539
+    },
+    {
+      "expected_chapter": 7,
+      "query": "Kepler laws universal law of gravitation escape speed satellite",
+      "top_hit_chapter": 7,
+      "top_hit_pdf_page": 144,
+      "top_hit_score": 21.945
+    }
+  ]
+}

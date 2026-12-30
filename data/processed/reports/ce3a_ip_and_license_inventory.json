@@ -1,0 +1,113 @@
+{
+  "inventory_version": "ce3a-v1.0",
+  "components": [
+    {
+      "component": "pypdf",
+      "version": ">=6.0.0",
+      "source": "PyPI",
+      "code_license": "BSD-3-Clause",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "Standard attribution"
+    },
+    {
+      "component": "fonttools",
+      "version": ">=4.50.0,<5.0.0",
+      "source": "PyPI",
+      "code_license": "MIT",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "None beyond notice"
+    },
+    {
+      "component": "pymupdf",
+      "version": "1.27.2",
+      "source": "PyPI",
+      "code_license": "AGPL-3.0 (commercial license required for proprietary distribution)",
+      "weights_license": "N/A",
+      "commercial_use": "CONDITIONAL_AGPL_OR_COMMERCIAL_LICENSE",
+      "legal_review": "REQUIRED before commercial SaaS/binary distribution"
+    },
+    {
+      "component": "pypdfium2",
+      "version": "unpinned",
+      "source": "PyPI",
+      "code_license": "Apache-2.0 / BSD-3-Clause (PDFium)",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "Standard attribution"
+    },
+    {
+      "component": "rapidocr-onnxruntime",
+      "version": "unpinned",
+      "source": "PyPI / RapidAI",
+      "code_license": "Apache-2.0",
+      "weights_license": "PaddleOCR Apache-2.0",
+      "commercial_use": "Permitted",
+      "legal_review": "Verify model-weight provenance"
+    },
+    {
+      "component": "rapid_latex_ocr",
+      "version": ">=0.0.9",
+      "source": "PyPI / RapidAI",
+      "code_license": "MIT",
+      "weights_license": "MIT (converted LaTeX-OCR ONNX)",
+      "commercial_use": "Permitted",
+      "legal_review": "Retain copyright notice"
+    },
+    {
+      "component": "onnxruntime",
+      "version": "1.31.0",
+      "source": "PyPI / Microsoft",
+      "code_license": "MIT",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "Standard notice"
+    },
+    {
+      "component": "faiss-cpu",
+      "version": "1.13.2",
+      "source": "PyPI / Meta",
+      "code_license": "MIT",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "Standard notice"
+    },
+    {
+      "component": "rank-bm25",
+      "version": "PyPI",
+      "code_license": "Apache-2.0",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "Standard notice"
+    },
+    {
+      "component": "sympy",
+      "version": ">=1.14.0",
+      "source": "PyPI",
+      "code_license": "BSD-3-Clause",
+      "weights_license": "N/A",
+      "commercial_use": "Permitted",
+      "legal_review": "Standard notice"
+    },
+    {
+      "component": "sentence-transformers (optional)",
+      "version": "optional",
+      "source": "HuggingFace",
+      "code_license": "Apache-2.0",
+      "weights_license": "Model-dependent (e.g. Apache-2.0)",
+      "commercial_use": "Model-dependent",
+      "legal_review": "Verify selected checkpoint license"
+    },
+    {
+      "component": "NCERT / GSEB Textbook PDFs",
+      "version": "2020-2025",
+      "source": "Local GSEB-Dataset / ncert.nic.in",
+      "code_license": "N/A",
+      "weights_license": "Publisher Copyright",
+      "commercial_use": "RESTRICTED_COPYRIGHT_CHECK_REQUIRED",
+      "legal_review": "REQUIRED before publishing/redistributing verbatim textbook excerpts"
+    }
+  ],
+  "uid": "fe8a6fb7"
+}

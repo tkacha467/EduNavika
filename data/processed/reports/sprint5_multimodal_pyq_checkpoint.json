@@ -1,0 +1,49 @@
+{
+  "updated_at_utc": "2026-12-14T09:30:14.340486+00:00",
+  "neet_visual_recovery": {
+    "paper_identifier": "NEET_2021_M4",
+    "quarantined_total": 13,
+    "recovered_visual_assets": 13,
+    "missing_anchors": [],
+    "assets_dir": "D:\\EduNavika\\data\\processed\\pyq_assets\\neet_2021_m4"
+  },
+  "jee_advanced_reprocessed": [
+    {
+      "paper_identifier": "JEE_ADV_2023_P1_EN",
+      "segmented_total": 51,
+      "extracted_unverified": 51,
+      "updated_existing": 0,
+      "skipped_duplicates": 0,
+      "diagram_assets_saved": 26,
+      "question_types": {
+        "SCQ": 21,
+        "NUMERICAL": 18,
+        "MATCHING": 12
+      }
+    },
+    {
+      "paper_identifier": "JEE_ADV_2024_P1_EN",
+      "segmented_total": 51,
+      "extracted_unverified": 51,
+      "updated_existing": 0,
+      "skipped_duplicates": 0,
+      "diagram_assets_saved": 22,
+      "question_types": {
+        "SCQ": 39,
+        "MATCHING": 12
+      }
+    },
+    {
+      "paper_identifier": "JEE_ADV_2025_P1_EN",
+      "segmented_total": 43,
+      "extracted_unverified": 43,
+      "updated_existing": 0,
+      "skipped_duplicates": 0,
+      "diagram_assets_saved": 43,
+      "question_types": {
+        "SCQ": 35,
+        "MATCHING": 8
+      }
+    }
+  ]
+}

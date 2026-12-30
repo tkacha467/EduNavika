@@ -1,0 +1,119 @@
+{
+  "textbook_id": "2f5aedab-0f2a-4244-b186-6bcaabe934ca",
+  "title": "Mathematics (Class XI)",
+  "edition": "2024-25 GSEB/NCERT",
+  "publication_stage": "QUALITY_ASSESSED",
+  "expected_page_count": 376,
+  "persisted_pages": 376,
+  "page_status_counts": {
+    "NEEDS_OCR": 121,
+    "EXTRACTED_NO_CORRUPTION_DETECTED": 119,
+    "BLANK": 1,
+    "NEEDS_MATH_REVIEW": 135
+  },
+  "persisted_regions": 0,
+  "region_status_counts": {},
+  "processing_versions": [],
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "title": "Sets",
+      "start_pdf_page": 14,
+      "end_pdf_page": 36,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 2,
+      "title": "Relations and Functions",
+      "start_pdf_page": 37,
+      "end_pdf_page": 55,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 3,
+      "title": "Trigonometric Functions",
+      "start_pdf_page": 56,
+      "end_pdf_page": 88,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 4,
+      "title": "Complex Numbers and Quadratic Equations",
+      "start_pdf_page": 89,
+      "end_pdf_page": 101,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 5,
+      "title": "Linear Inequalities",
+      "start_pdf_page": 102,
+      "end_pdf_page": 112,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 6,
+      "title": "Permutations and Combinations",
+      "start_pdf_page": 113,
+      "end_pdf_page": 138,
+      "topic_count": 1
+    },
+    {
+      "chapter_number": 7,
+      "title": "Binomial Theorem",
+      "start_pdf_page": 139,
+      "end_pdf_page": 147,
+      "topic_count": 2
+    },
+    {
+      "chapter_number": 8,
+      "title": "Sequences and Series",
+      "start_pdf_page": 148,
+      "end_pdf_page": 165,
+      "topic_count": 6
+    },
+    {
+      "chapter_number": 9,
+      "title": "Straight Lines",
+      "start_pdf_page": 166,
+      "end_pdf_page": 190,
+      "topic_count": 4
+    },
+    {
+      "chapter_number": 10,
+      "title": "Conic Sections",
+      "start_pdf_page": 191,
+      "end_pdf_page": 222,
+      "topic_count": 6
+    },
+    {
+      "chapter_number": 11,
+      "title": "Introduction to Three Dimensional Geometry",
+      "start_pdf_page": 223,
+      "end_pdf_page": 231,
+      "topic_count": 4
+    },
+    {
+      "chapter_number": 12,
+      "title": "Limits and Derivatives",
+      "start_pdf_page": 232,
+      "end_pdf_page": 275,
+      "topic_count": 6
+    },
+    {
+      "chapter_number": 13,
+      "title": "Statistics",
+      "start_pdf_page": 276,
+      "end_pdf_page": 307,
+      "topic_count": 5
+    },
+    {
+      "chapter_number": 14,
+      "title": "Probability",
+      "start_pdf_page": 308,
+      "end_pdf_page": 376,
+      "topic_count": 2
+    }
+  ],
+  "chapters_reconciled": 14,
+  "topics_reconciled": 41
+}

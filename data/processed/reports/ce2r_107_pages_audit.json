@@ -1,0 +1,464 @@
+{
+  "pdf": "D:/EduNavika/GSEB-Dataset/STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+  "needs_ocr_count": 8,
+  "needs_ocr_pages": [
+    {
+      "pdf_page_number": 5,
+      "pypdf_chars": 7,
+      "fitz_images": 0,
+      "fitz_drawings": 14,
+      "ocr_char_count": 8,
+      "ocr_confidence": 0.78,
+      "ocr_preview": "+ CK +CK"
+    },
+    {
+      "pdf_page_number": 7,
+      "pypdf_chars": 7,
+      "fitz_images": 0,
+      "fitz_drawings": 14,
+      "ocr_char_count": 8,
+      "ocr_confidence": 0.78,
+      "ocr_preview": "+ CK +CK"
+    },
+    {
+      "pdf_page_number": 173,
+      "pypdf_chars": 11,
+      "fitz_images": 0,
+      "fitz_drawings": 1798,
+      "ocr_char_count": 1611,
+      "ocr_confidence": 0.951,
+      "ocr_preview": "156 PHYSICS 24. Angular acceleration Angular velocity/time [T']/[T] [M'L'T-\u00b2] 25. Radius of gyration Distance [L] [M'LT\u00b0] 26. Moment of inertia Mass x (radius of gyration) [M] [L] [ML\u00b2 T\u00b0] 27. Angular momentum Moment of inertia x angular [ML'] [T'] ["
+    },
+    {
+      "pdf_page_number": 174,
+      "pypdf_chars": 13,
+      "fitz_images": 0,
+      "fitz_drawings": 1744,
+      "ocr_char_count": 1563,
+      "ocr_confidence": 0.951,
+      "ocr_preview": "APPENDICES 157 46. Heat capacity, Heat energy / temperature [ML\u00b2 T\u00b2]/[K] [ML'T\u00b2K-] entropy 47. Specific heat capacity Heat Energy [ML T-\u00b2][M] [K] [M'L2 T-\u00b2 K-\u2032] Mass x temperature 48. Latent heat Heat energy/mass [ML\u00b2 T\u00b2]/[M] [M'L2 T\u00b2] 49. Thermal ex"
+    },
+    {
+      "pdf_page_number": 175,
+      "pypdf_chars": 11,
+      "fitz_images": 0,
+      "fitz_drawings": 1555,
+      "ocr_char_count": 1439,
+      "ocr_confidence": 0.95,
+      "ocr_preview": "158 PHYSICS 65. Electric dipole Torque/electric field [ML\u00b2 T\u00b2] [M LTA] moment [MLT* A-\u2032] 66. Electric field strength [ML\u00b2 T3 A-] [MLT3 A-] or electric intensity Potential difference [L] distance 67. Magnetic field, Force [MLT-\u00b2][A] [L] [ML\u00b0 T\u00b2 A-] ma"
+    },
+    {
+      "pdf_page_number": 176,
+      "pypdf_chars": 13,
+      "fitz_images": 0,
+      "fitz_drawings": 1539,
+      "ocr_char_count": 1402,
+      "ocr_confidence": 0.938,
+      "ocr_preview": "APPENDICES 159 80. Luminous intensity or Luminous flux [ML\u00b2 T-\u00b2] [ML\u00b2 T\u2019] illuminating power of Soild angle [M'L'T'] source 81. Intensity of Luminous intensity [ML\u00b2 T*\u2019]/[L\u00b2] [ML'T*] illumination or (distance)2 luminance 82. Relative luminosity Lumin"
+    },
+    {
+      "pdf_page_number": 184,
+      "pypdf_chars": 17,
+      "fitz_images": 0,
+      "fitz_drawings": 36,
+      "ocr_char_count": 5,
+      "ocr_confidence": 1.0,
+      "ocr_preview": "Notes"
+    },
+    {
+      "pdf_page_number": 185,
+      "pypdf_chars": 17,
+      "fitz_images": 0,
+      "fitz_drawings": 36,
+      "ocr_char_count": 5,
+      "ocr_confidence": 1.0,
+      "ocr_preview": "Notes"
+    }
+  ],
+  "needs_math_review_count": 99,
+  "math_corruption_pattern_counts": {
+    "isolated_math_unicode": 64,
+    "collapsed_leading_fraction_digits": 35,
+    "adjacent_var_digits_x2_y2": 24,
+    "collapsed_op_after_equals": 55,
+    "coord_pair_x1_y1": 2,
+    "scrambled_linear_term": 6,
+    "garbled_cff_vector_hat": 18,
+    "spaced_square_x_2_plus_y_2": 2
+  },
+  "needs_math_review_page_numbers": [
+    21,
+    23,
+    24,
+    25,
+    26,
+    28,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    60,
+    61,
+    63,
+    64,
+    65,
+    74,
+    75,
+    77,
+    78,
+    79,
+    81,
+    84,
+    85,
+    86,
+    89,
+    90,
+    91,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    101,
+    102,
+    103,
+    104,
+    107,
+    113,
+    115,
+    116,
+    117,
+    119,
+    120,
+    123,
+    124,
+    125,
+    127,
+    128,
+    129,
+    131,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    163,
+    164,
+    165,
+    166,
+    169,
+    170,
+    177,
+    178,
+    181,
+    183
+  ],
+  "needs_math_review_sample_details": [
+    {
+      "pdf_page_number": 21,
+      "printed_page_number": 4,
+      "patterns_hit": [
+        "isolated_math_unicode"
+      ],
+      "reasons": [
+        "math_symbols_detected_23",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 23,
+      "printed_page_number": 6,
+      "patterns_hit": [
+        "isolated_math_unicode",
+        "collapsed_leading_fraction_digits"
+      ],
+      "reasons": [
+        "math_symbols_detected_43",
+        "algebraic_equality",
+        "corruption_patterns_hit_2"
+      ]
+    },
+    {
+      "pdf_page_number": 24,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2"
+      ],
+      "reasons": [
+        "math_symbols_detected_30",
+        "math_keywords_equation,formula",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 25,
+      "printed_page_number": 8,
+      "patterns_hit": [
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_19",
+        "math_keywords_equation",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 26,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2"
+      ],
+      "reasons": [
+        "math_symbols_detected_29",
+        "math_keywords_equation,formula",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 28,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2",
+        "isolated_math_unicode"
+      ],
+      "reasons": [
+        "math_symbols_detected_11",
+        "algebraic_equality",
+        "corruption_patterns_hit_2"
+      ]
+    },
+    {
+      "pdf_page_number": 31,
+      "printed_page_number": 14,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2",
+        "isolated_math_unicode",
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_15",
+        "math_keywords_lim",
+        "algebraic_equality",
+        "corruption_patterns_hit_3"
+      ]
+    },
+    {
+      "pdf_page_number": 32,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "coord_pair_x1_y1",
+        "isolated_math_unicode",
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_39",
+        "algebraic_equality",
+        "corruption_patterns_hit_3"
+      ]
+    },
+    {
+      "pdf_page_number": 33,
+      "printed_page_number": 16,
+      "patterns_hit": [
+        "isolated_math_unicode",
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_12",
+        "math_keywords_lim",
+        "algebraic_equality",
+        "corruption_patterns_hit_2"
+      ]
+    },
+    {
+      "pdf_page_number": 34,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "isolated_math_unicode",
+        "collapsed_op_after_equals",
+        "collapsed_leading_fraction_digits"
+      ],
+      "reasons": [
+        "math_symbols_detected_37",
+        "math_keywords_equation",
+        "algebraic_equality",
+        "corruption_patterns_hit_3"
+      ]
+    },
+    {
+      "pdf_page_number": 35,
+      "printed_page_number": 18,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2",
+        "isolated_math_unicode",
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_61",
+        "math_keywords_equation",
+        "algebraic_equality",
+        "corruption_patterns_hit_3"
+      ]
+    },
+    {
+      "pdf_page_number": 36,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "scrambled_linear_term",
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_48",
+        "math_keywords_equation,quadratic",
+        "algebraic_equality",
+        "corruption_patterns_hit_2"
+      ]
+    },
+    {
+      "pdf_page_number": 37,
+      "printed_page_number": 20,
+      "patterns_hit": [
+        "isolated_math_unicode"
+      ],
+      "reasons": [
+        "math_symbols_detected_14",
+        "math_keywords_equation",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 38,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2"
+      ],
+      "reasons": [
+        "math_symbols_detected_10",
+        "math_keywords_formula,lim",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 39,
+      "printed_page_number": 22,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2",
+        "collapsed_op_after_equals"
+      ],
+      "reasons": [
+        "math_symbols_detected_18",
+        "math_keywords_lim",
+        "algebraic_equality",
+        "corruption_patterns_hit_2"
+      ]
+    },
+    {
+      "pdf_page_number": 45,
+      "printed_page_number": 28,
+      "patterns_hit": [
+        "scrambled_linear_term"
+      ],
+      "reasons": [
+        "math_symbols_detected_18",
+        "math_keywords_vector",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 46,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "isolated_math_unicode"
+      ],
+      "reasons": [
+        "math_symbols_detected_14",
+        "math_keywords_vector",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 47,
+      "printed_page_number": 30,
+      "patterns_hit": [
+        "collapsed_leading_fraction_digits"
+      ],
+      "reasons": [
+        "math_symbols_detected_24",
+        "math_keywords_vector",
+        "algebraic_equality",
+        "corruption_patterns_hit_1"
+      ]
+    },
+    {
+      "pdf_page_number": 48,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "adjacent_var_digits_x2_y2",
+        "isolated_math_unicode",
+        "collapsed_op_after_equals",
+        "collapsed_leading_fraction_digits"
+      ],
+      "reasons": [
+        "math_symbols_detected_33",
+        "math_keywords_vector,tan",
+        "algebraic_equality",
+        "corruption_patterns_hit_4"
+      ]
+    },
+    {
+      "pdf_page_number": 49,
+      "printed_page_number": null,
+      "patterns_hit": [
+        "isolated_math_unicode",
+        "garbled_cff_vector_hat"
+      ],
+      "reasons": [
+        "math_symbols_detected_2579",
+        "math_keywords_tan",
+        "corruption_patterns_hit_2"
+      ]
+    }
+  ]
+}

@@ -23,48 +23,48 @@
     "remained_quarantined": 0,
     "details": [
       {
-        "region_id": "6db52836-5f32-4930-a9c9-d2b71fac5517",
+        "region_id": "d4de6a39-37c5-46cb-9a95-e212c3055da0",
         "pdf_page_number": 21,
         "status": "RECOVERED_UNVERIFIED",
-        "duration_s": 1.9083,
-        "recognized_latex": "\\frac{\\stackrel{\\infty}{\\leq}}{=}"
+        "duration_s": 25.0388,
+        "recognized_latex": "\\frac{\\frac{\\alpha}{\\alpha}}{\\frac{\\alpha}{\\alpha}}"
       },
       {
-        "region_id": "d4d8daef-00ee-4a22-be3e-4fd56d5fb15c",
+        "region_id": "b607f0f0-bad7-4ee7-8902-ab402c3ee1e2",
+        "pdf_page_number": 23,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 212.3021,
+        "recognized_latex": "\\begin{array}{c}{{\\mathrm{Density}=\\frac{5.74}{1.2}\\,\\mathrm{g}\\,\\mathrm{cm}^{-3}}}\\\\ {{\\,}}\\\\ {{\\,}}\\\\ {{\\,}}\\\\ {{\\,}}\\"
+      },
+      {
+        "region_id": "96400e50-2ccb-4927-b7fe-7d0141fac18d",
+        "pdf_page_number": 23,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 48.279,
+        "recognized_latex": "\\begin{array}{l}{{\\stackrel{----------}{\\displaystyle D=10.1\\pm0.1\\ \\mathrm{cm}}}}\\\\ {{\\mathrm{}=10.1\\ \\pm0.1\\ \\mathrm{c"
+      },
+      {
+        "region_id": "9744507f-e0c1-45dd-b4a7-e24047ec99b7",
+        "pdf_page_number": 23,
+        "status": "RECOVERED_UNVERIFIED",
+        "duration_s": 43.1454,
+        "recognized_latex": "\\begin{array}{c}{{I\\,\\displaystyle B=163.62\\,\\mathrm{cm}^{2}\\pm\\,1.69,}}\\\\ {{}}\\\\ {{=\\,163.62+\\sum.6\\,\\mathrm{cm}^{2}}}\\"
+      },
+      {
+        "region_id": "41c8dfd3-1613-400f-b298-43de818d4a25",
         "pdf_page_number": 25,
         "status": "RECOVERED_UNVERIFIED",
-        "duration_s": 0.4997,
+        "duration_s": 4.3479,
         "recognized_latex": "\\frac{\\Xi}{\\Xi}"
       },
       {
-        "region_id": "acd0595a-91d0-417a-9d8c-df18731479ed",
+        "region_id": "2aedc8b0-6e03-49a7-b70d-b576b1d355bd",
         "pdf_page_number": 25,
         "status": "RECOVERED_UNVERIFIED",
-        "duration_s": 0.4707,
-        "recognized_latex": "{\\frac{I}{2}}m\\upsilon^{2}=m\\ g\\,h"
-      },
-      {
-        "region_id": "97be5c57-d358-4233-967a-cb31cba723c9",
-        "pdf_page_number": 27,
-        "status": "RECOVERED_UNVERIFIED",
-        "duration_s": 49.1058,
-        "recognized_latex": "\\begin{array}{l l}{{\\mathrm{Fill~in~the~blanks~by~suitable~comversion~of~units}}}\\\\ {{(\\mathrm{a)~1~Ag~m^{2}~s^{-2}~=\\ld"
-      },
-      {
-        "region_id": "1d52f78f-f943-4a82-8ad2-6d7c06a3afae",
-        "pdf_page_number": 31,
-        "status": "RECOVERED_UNVERIFIED",
-        "duration_s": 0.9376,
-        "recognized_latex": "t_{\\mathit{X}}={\\overline{{\\bigcup_{X}}}}\\,t+{\\frac{\\Delta t^{*}}{\\textbf{Z}}}"
-      },
-      {
-        "region_id": "b07a882b-99a9-4fc0-9963-8f0df32a78d1",
-        "pdf_page_number": 32,
-        "status": "RECOVERED_UNVERIFIED",
-        "duration_s": 1.1629,
-        "recognized_latex": "={\\frac{a+16b-a-4b}{2.0}}\\ =\\ \\mathbb{G.0}\\times b"
+        "duration_s": 179.9433,
+        "recognized_latex": "\\begin{array}{c}{{\\frac{I}{2}m\\,v^{2}=m\\,g\\,h}}\\\\ {{\\dots\\,:-\\,*\\,.\\,.\\,\\,-\\,.\\,.\\,\\,-\\,.\\,\\,-\\,.\\,\\,-\\,.\\,\\,-\\,-\\,-\\,-\\"
       }
     ],
-    "elapsed_s": 82.62
+    "elapsed_s": 552.09
   }
 }
