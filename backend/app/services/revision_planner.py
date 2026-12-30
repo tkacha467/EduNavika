@@ -390,5 +390,195 @@ class RevisionPlannerService:
         offset = 7 if rev_count <= 2 else 14
         return RevisionPriority.LOW, offset, "CHALLENGE_PRACTICE", "CHALLENGE"
 
+    DEFAULT_ESTIMATED_DURATION_MINUTES: Dict[str, int] = {
+        "FOUNDATIONAL_PRACTICE": 25,
+        "GUIDED_PRACTICE": 20,
+        "APPLICATION_PRACTICE": 15,
+        "CHALLENGE_PRACTICE": 15,
+    }
+
+    @classmethod
+    def _build_reason_codes(
+        cls,
+        item: RevisionPlanItem,
+        is_goal: bool = False,
+    ) -> List[str]:
+        codes: List[str] = []
+        if item.is_overdue:
+            codes.append("REVISION_OVERDUE")
+        if item.accuracy <= 50.0 or (item.recent_accuracy is not None and item.recent_accuracy <= 50.0):
+            codes.append("LOW_RECENT_ACCURACY")
+        if item.priority in (RevisionPriority.URGENT, RevisionPriority.HIGH):
+            codes.append("HIGH_RETENTION_URGENCY")
+        else:
+            codes.append("SCHEDULED_MAINTENANCE_DUE")
+        if is_goal:
+            codes.append("STUDENT_GOAL_TOPIC")
+        return codes
+
+    @classmethod
+    def get_capacity_constrained_revision_plan(
+        cls,
+        db: Session,
+        student_id: str,
+        daily_budget_minutes: Optional[int] = None,
+        horizon_days: int = 1,
+        subject_id: Optional[str] = None,
+        language: Optional[str] = "en",
+        now: Optional[datetime] = None,
+        exam_code: Optional[str] = None,
+        topic_duration_overrides: Optional[Dict[str, int]] = None,
+        goal_topic_ids: Optional[set] = None,
+    ) -> RevisionPlanResponse:
+        """
+        Capacity-constrained greedy heuristic revision planner (KI-07).
+        Preserves existing get_or_create_revision_plan behavior when daily_budget_minutes is None.
+        """
+        ref_now = now or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+
+        base = cls.get_or_create_revision_plan(
+            db=db,
+            student_id=student_id,
+            subject_id=subject_id,
+            language=language,
+            now=ref_now,
+            exam_code=exam_code,
+        )
+        overrides = topic_duration_overrides or {}
+        goals = goal_topic_ids or set()
+        horizon = max(1, int(horizon_days))
+
+        # Deduplicate by topic_id defensively and attach duration + reason codes
+        seen_topics: set = set()
+        candidates: List[RevisionPlanItem] = []
+        for item in base.revisions:
+            if item.topic_id in seen_topics:
+                continue
+            seen_topics.add(item.topic_id)
+            est_dur = overrides.get(
+                item.topic_id,
+                cls.DEFAULT_ESTIMATED_DURATION_MINUTES.get(item.recommended_action, 20),
+            )
+            est_dur = max(1, int(est_dur))
+            codes = cls._build_reason_codes(item, is_goal=(item.topic_id in goals))
+            item.estimated_duration_minutes = est_dur
+            item.duration_is_estimated = item.topic_id not in overrides
+            item.reason_codes = codes
+            candidates.append(item)
+
+        # Deterministic tie-breaking: priority, overdue, student goal, due day, accuracy, topic_id
+        candidates.sort(
+            key=lambda x: (
+                -PRIORITY_WEIGHT.get(x.priority, 1),
+                0 if x.is_overdue else 1,
+                0 if x.topic_id in goals else 1,
+                x.days_until_due,
+                x.accuracy,
+                x.topic_id,
+            )
+        )
+
+        if daily_budget_minutes is None:
+            total_min = sum(c.estimated_duration_minutes for c in candidates)
+            base.revisions = candidates
+            base.allocated_study_minutes = total_min
+            base.unallocated_study_minutes = 0
+            base.deferred_count = 0
+            base.policy_version = "heuristic_unconstrained_v1"
+            return base
+
+        budget_per_day = max(0, int(daily_budget_minutes))
+        total_budget = budget_per_day * horizon
+        remaining_by_day = [budget_per_day for _ in range(horizon)]
+        allocated = 0
+        deferred = 0
+
+        for item in candidates:
+            dur = item.estimated_duration_minutes
+            if budget_per_day == 0:
+                item.scheduling_status = "DEFERRED"
+                item.deferred_reason = "Available study time is zero minutes."
+                item.reason_codes = list(dict.fromkeys(item.reason_codes + ["STUDY_BUDGET_ZERO"]))
+                deferred += 1
+                continue
+
+            placed_day = None
+            start_day = min(max(0, item.days_until_due), horizon - 1) if horizon > 1 else 0
+            for d in range(start_day, horizon):
+                if remaining_by_day[d] >= dur:
+                    placed_day = d
+                    break
+            if placed_day is None and start_day > 0:
+                for d in range(0, start_day):
+                    if remaining_by_day[d] >= dur:
+                        placed_day = d
+                        break
+
+            if placed_day is not None:
+                remaining_by_day[placed_day] -= dur
+                allocated += dur
+                sched_dt = ref_now + timedelta(days=placed_day)
+                item.recommended_revision_at = sched_dt
+                item.scheduled_date = sched_dt.strftime("%Y-%m-%d")
+                item.days_until_due = placed_day
+                item.is_due_today = (placed_day == 0)
+                item.urgency_tier = "TODAY" if placed_day == 0 else ("THIS_WEEK" if placed_day < 7 else "UPCOMING")
+                item.scheduling_status = "SCHEDULED"
+                item.deferred_reason = None
+            else:
+                item.scheduling_status = "DEFERRED"
+                item.deferred_reason = (
+                    "Available study time was insufficient; higher-priority activities were scheduled first."
+                )
+                item.reason_codes = list(dict.fromkeys(item.reason_codes + ["INSUFFICIENT_STUDY_BUDGET"]))
+                deferred += 1
+
+        base.revisions = candidates
+        base.total_revisions = len(candidates)
+        base.daily_budget_minutes = budget_per_day
+        base.allocated_study_minutes = allocated
+        base.unallocated_study_minutes = max(0, total_budget - allocated)
+        base.deferred_count = deferred
+        base.plan_provenance = "HEURISTIC_ONLY"
+        base.policy_version = "heuristic_capacity_greedy_v1"
+        return base
+
+    @classmethod
+    def record_revision_outcome(
+        cls,
+        db: Session,
+        student_id: str,
+        topic_id: str,
+        completed: bool,
+        now: Optional[datetime] = None,
+    ) -> Optional[RevisionPlan]:
+        """Idempotently record revision completion or missed-session rescheduling."""
+        ref_now = now or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
+
+        plan = (
+            db.query(RevisionPlan)
+            .filter(
+                RevisionPlan.student_id == student_id,
+                RevisionPlan.topic_id == topic_id,
+            )
+            .order_by(RevisionPlan.created_at.desc())
+            .first()
+        )
+        if not plan:
+            return None
+
+        if completed:
+            plan.completion_state = RevisionCompletionState.COMPLETED
+        else:
+            plan.completion_state = RevisionCompletionState.PENDING
+            plan.priority = RevisionPriority.HIGH if plan.priority != RevisionPriority.URGENT else RevisionPriority.URGENT
+            plan.recommended_revision_at = ref_now + timedelta(days=1)
+        db.commit()
+        return plan
+
 
 revision_planner_service = RevisionPlannerService()
