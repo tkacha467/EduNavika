@@ -4,7 +4,7 @@ from collections import Counter
 from typing import List, Optional, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 
-from backend.app.models import LearningContent, Topic, Chapter, Subject, StudentProfile
+from backend.app.models import LearningContent, Topic, Chapter, Subject, Standard, StudentProfile
 from backend.app.schemas.retrieval import (
     RetrievalSearchRequest,
     RetrievedContentItem,
@@ -231,24 +231,41 @@ class CurriculumRetrievalService:
             }
 
         resp = CurriculumRetrievalService.search(db, request)
-        raw_hits = [
-            {
-                "chunk_id": item.content_id,
-                "topic_id": item.topic_id,
-                "topic_title": item.topic_title,
-                "retrieval_method": "lexical",
-                "score": item.score,
-                "source_document": item.source_document,
-                "source_page": item.source_page,
-                "metadata": {
+        topic_ids = {item.topic_id for item in resp.results if item.topic_id}
+        topic_grade_map: Dict[str, int] = {}
+        if topic_ids:
+            rows = (
+                db.query(Topic.id, Standard.grade_number)
+                .join(Chapter, Topic.chapter_id == Chapter.id)
+                .join(Subject, Chapter.subject_id == Subject.id)
+                .join(Standard, Subject.standard_id == Standard.id)
+                .filter(Topic.id.in_(topic_ids))
+                .all()
+            )
+            topic_grade_map = {str(tid): int(grade) for tid, grade in rows if grade is not None}
+
+        raw_hits = []
+        for item in resp.results:
+            actual_standard = topic_grade_map.get(str(item.topic_id))
+            if requested_standard is not None and actual_standard != requested_standard:
+                continue
+            raw_hits.append(
+                {
                     "chunk_id": item.content_id,
-                    "standard": requested_standard if requested_standard in (11, 12) else 11,
-                    "subject": item.subject_name,
-                    "content": item.content_text,
-                },
-            }
-            for item in resp.results
-        ]
+                    "topic_id": item.topic_id,
+                    "topic_title": item.topic_title,
+                    "retrieval_method": "lexical",
+                    "score": item.score,
+                    "source_document": item.source_document,
+                    "source_page": item.source_page,
+                    "metadata": {
+                        "chunk_id": item.content_id,
+                        "standard": actual_standard,
+                        "subject": item.subject_name,
+                        "content": item.content_text,
+                    },
+                }
+            )
         decision = gate.evaluate(
             request.query or "",
             raw_hits,

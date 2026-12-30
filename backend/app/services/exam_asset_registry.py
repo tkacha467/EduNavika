@@ -104,6 +104,12 @@ def build_versioned_exam_asset_registry(
 
     out = {
         "registry_version": "pr05_9-v1.0",
+        "source_inputs_available": {
+            "ce4r_manifest": ce4r_manifest.exists(),
+            "ce4r_inventory": ce4r_inv_path.exists(),
+            "jee_disk_pdfs": len(jee_disk),
+            "neet_disk_pdfs": len(neet_disk),
+        },
         "disk_reconciliation": {
             "jee_advanced_disk_pdfs": len(jee_disk),
             "neet_ug_disk_pdfs": len(neet_disk),

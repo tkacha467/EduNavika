@@ -40,6 +40,7 @@ def test_pr05_8_batch_staging_service_has_no_hardcoded_drive_paths():
     assert "D:\\EduNavika" not in src
 
 
+@pytest.mark.local_corpus
 def test_pr05_8_canonical_manifest_portability_and_bundle():
     res = validate_canonical_manifest_portability()
     assert res["valid"] is True
@@ -116,3 +117,13 @@ def test_pr05_8_grounded_retrieval_enforces_scope_and_citations(db_session):
     )
     assert res_miss["sufficient"] is False
     assert res_miss["abstention_message"] == "INSUFFICIENT_CONTEXT"
+
+    # Std 11 chunk must NOT be relabeled or returned when Std 12 is requested
+    res_wrong_std = CurriculumRetrievalService.search_grounded(
+        db_session,
+        RetrievalSearchRequest(query="Newton second law force momentum", topic_id=topic.id, top_k=3),
+        requested_standard=12,
+        requested_subject="Physics",
+    )
+    assert res_wrong_std["sufficient"] is False
+    assert res_wrong_std["hits"] == []
