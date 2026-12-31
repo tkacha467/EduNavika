@@ -42,6 +42,9 @@ def test_pr05_8_batch_staging_service_has_no_hardcoded_drive_paths():
 
 @pytest.mark.local_corpus
 def test_pr05_8_canonical_manifest_portability_and_bundle():
+    manifest_path = Path(__file__).resolve().parents[2] / "data/curriculum/canonical_curriculum_manifest_v2.json"
+    if not manifest_path.exists():
+        pytest.skip(f"Real corpus manifest absent in this workspace: {manifest_path}")
     res = validate_canonical_manifest_portability()
     assert res["valid"] is True
     assert res["duplicate_uuids_count"] == 0

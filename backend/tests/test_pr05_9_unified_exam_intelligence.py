@@ -22,6 +22,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.mark.local_corpus
 def test_pr05_9_portability_cli_executes_cleanly():
+    manifest_path = REPO_ROOT / "data/curriculum/canonical_curriculum_manifest_v2.json"
+    if not manifest_path.exists():
+        pytest.skip(f"Real corpus manifest absent in this workspace: {manifest_path}")
     res = subprocess.check_output(
         [sys.executable, "-m", "backend.app.domain.curriculum.dataset_portability", "--validate-manifest", "--bundle"],
         cwd=REPO_ROOT,
@@ -35,6 +38,10 @@ def test_pr05_9_portability_cli_executes_cleanly():
 
 @pytest.mark.local_corpus
 def test_pr05_9_versioned_exam_asset_registry_separates_families_and_reconciles_disk():
+    jee_dir = REPO_ROOT / "GSEB-Dataset/Dataset/Dataset/jee"
+    neet_dir = REPO_ROOT / "GSEB-Dataset/Dataset/Dataset/neet"
+    if not jee_dir.exists() or not neet_dir.exists():
+        pytest.skip("Real competitive examination PDF corpus (GSEB-Dataset) absent in this workspace.")
     reg = build_versioned_exam_asset_registry(REPO_ROOT)
     assert reg["disk_reconciliation"]["jee_advanced_disk_pdfs"] == 52
     assert reg["disk_reconciliation"]["neet_ug_disk_pdfs"] == 12

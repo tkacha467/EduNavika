@@ -37,6 +37,31 @@ else:
 from backend.app.core.db_guard import validate_test_dbapi_connection
 
 
+@event.listens_for(Engine, "do_connect")
+def guard_before_sqlite_file_create(dialect, conn_rec, cargs, cparams):
+    """
+    SYNC-04A: Intercept SQLite connections BEFORE sqlite3.connect() creates a
+    0-byte stray file on disk for guarded/protected filenames like edunavika.db.
+    """
+    if getattr(dialect, "name", "") != "sqlite":
+        return
+    raw_target = cargs[0] if cargs else cparams.get("database", "")
+    if not raw_target or raw_target == ":memory:":
+        return
+    norm = str(raw_target).strip()
+    if norm.startswith("file:"):
+        norm = norm[5:].split("?", 1)[0]
+        if norm.startswith("///"):
+            norm = norm[3:]
+    resolved = os.path.realpath(norm).lower()
+    base = os.path.basename(norm).lower()
+    protected_names = {"edunavika.db", "edunavika_runtime.db", "ce3b_staging.db", "ce3b_staging_candidate.db"}
+    if resolved == PERSISTENT_DB_PATH or base in protected_names:
+        raise RuntimeError(
+            f"DATABASE ISOLATION VIOLATION (pre-connect): blocked SQLite open targeting {raw_target!r}"
+        )
+
+
 @event.listens_for(Engine, "connect")
 def guard_against_persistent_db(dbapi_connection, connection_record):
     """
