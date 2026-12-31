@@ -964,6 +964,28 @@ svg{display:block}
 .learn-citation{font-size:12px;color:var(--text-3);margin-top:6px}
 .learn-unavailable{padding:16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border-2)}
 .learn-lesson-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--border-2)}
+
+/* ============================================================
+   UI-05 REVISION PLANNER & WEEKLY CALENDAR
+   ============================================================ */
+.rev-shell{max-width:1040px}
+.rev-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.rev-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.rev-stat-val{font-size:22px;font-weight:800;color:var(--text);margin-top:4px}
+@media(min-width:768px){.rev-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.rev-presets{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.rev-presets .btn{min-height:40px}
+.rev-budget-custom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rev-list{display:flex;flex-direction:column;gap:10px}
+.rev-item-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.rev-item-main{flex:1;min-width:220px}
+.rev-item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rev-item-actions .btn{min-height:40px}
+.rev-calendar-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.rev-cal-day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;min-height:44px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;text-align:center}
+.rev-cal-day.active{border-color:var(--indigo);background:var(--indigo);color:#fff}
+.rev-cal-day.active .tiny{color:rgba(255,255,255,.85)}
+.rev-cal-count{font-size:11px;font-weight:700}
 /* Mobile Bottom Navigation Bar */
 .mobile-bottom-nav{
   display:none;

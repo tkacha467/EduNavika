@@ -1,9 +1,6 @@
 // Student View Renderers for EduNavika
 
 import { icon } from '../../utils/icons';
-import {
-  renderLongitudinalScheduleCard,
-} from './LongitudinalCheckpoints';
 import { renderStudentExamWorkspace } from './ExamWorkspace';
 import { renderStudentPyqWorkspace } from './PyqWorkspace';
 import { renderConceptPerformanceMapCard, resetConceptMapCache } from './ConceptPerformanceMap';
@@ -100,6 +97,13 @@ export function clearStudentViewsExamCache(): void {
   revisionPlanState.data = undefined;
   revisionPlanState.loading = false;
   revisionPlanState.error = null;
+  revisionPlanState.budgetMinutes = null;
+  revisionPlanState.customBudgetInput = '';
+  revisionPlanState.selectedDate = '';
+  revisionPlanState.completedItems = [];
+  revisionPlanState.updatingTopicId = null;
+  revisionPlanState.statusMessage = null;
+  revisionPlanState.statusError = null;
   progressState.data = undefined;
   progressState.loading = false;
   progressState.error = null;
@@ -1639,25 +1643,104 @@ export let revisionPlanState: {
   error?: string | null;
   studentId?: string;
   language?: string;
+  budgetMinutes: number | null;
+  customBudgetInput: string;
+  horizonDays: number;
+  selectedDate: string;
+  completedItems: RevisionPlanItem[];
+  updatingTopicId: string | null;
+  statusMessage: string | null;
+  statusError: string | null;
 } = {
   loading: false,
   error: null,
+  budgetMinutes: null,
+  customBudgetInput: '',
+  horizonDays: 7,
+  selectedDate: '',
+  completedItems: [],
+  updatingTopicId: null,
+  statusMessage: null,
+  statusError: null,
 };
 
-export async function loadRevisionPlan(force: boolean = false): Promise<void> {
+let revisionPlanSeq = 0;
+
+function localDateIso(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function mapRevisionPriorityLabel(priority: string): { label: string; cls: string } {
+  const p = String(priority || '').toUpperCase();
+  if (p === 'URGENT') return { label: 'Revise today', cls: 'coral' };
+  if (p === 'HIGH') return { label: 'Revise soon', cls: 'amber' };
+  return { label: 'Regular revision', cls: 'indigo' };
+}
+
+export function mapRevisionReasonText(item: Partial<RevisionPlanItem>): string {
+  const codes = Array.isArray(item.reason_codes) ? item.reason_codes.map((c) => String(c).toUpperCase()) : [];
+  if (item.scheduling_status === 'DEFERRED' || codes.includes('CAPACITY_DEFERRED')) {
+    return "This activity does not fit today's available study time.";
+  }
+  if (item.is_overdue || codes.some((c) => c.includes('OVERDUE'))) {
+    return 'Revision is overdue.';
+  }
+  if (codes.some((c) => c.includes('ACCURACY') || c.includes('MISTAKE') || c.includes('WEAK'))) {
+    return 'Recent practice shows some mistakes.';
+  }
+  if (codes.some((c) => c.includes('RECENT') || c.includes('GAP'))) {
+    return "Recommended because you haven't revised this topic recently.";
+  }
+  if (codes.some((c) => c.includes('SPACED') || c.includes('REGULAR') || c.includes('MAINTENANCE'))) {
+    return 'This topic is scheduled for regular review.';
+  }
+  return 'This topic is due for revision.';
+}
+
+export async function loadRevisionPlan(
+  force: boolean = false,
+  budgetOverride?: number | null,
+  horizonOverride?: number
+): Promise<void> {
   const user = getCurrentUser();
   const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
   const lang = getLanguage();
-  if (revisionPlanState.loading) return;
-  if (revisionPlanState.data && revisionPlanState.studentId === studentId && revisionPlanState.language === lang && !force) return;
+  const budget = budgetOverride !== undefined ? budgetOverride : revisionPlanState.budgetMinutes;
+  const horizon = horizonOverride !== undefined ? horizonOverride : revisionPlanState.horizonDays;
+
+  if (revisionPlanState.loading && !force) return;
+  if (
+    revisionPlanState.data &&
+    revisionPlanState.studentId === studentId &&
+    revisionPlanState.language === lang &&
+    !force
+  ) {
+    return;
+  }
+
   const epoch = studentViewsEpoch;
+  const seq = ++revisionPlanSeq;
   revisionPlanState.loading = true;
   revisionPlanState.error = null;
   revisionPlanState.studentId = studentId;
   revisionPlanState.language = lang;
+  if (!revisionPlanState.selectedDate) {
+    revisionPlanState.selectedDate = localDateIso();
+  }
+
   try {
-    const data = await adaptiveService.getRevisionPlan(studentId, undefined, lang);
-    if (epoch !== studentViewsEpoch) return;
+    const data = await adaptiveService.getRevisionPlan(
+      studentId,
+      undefined,
+      lang,
+      undefined,
+      budget !== null ? budget : undefined,
+      horizon
+    );
+    if (epoch !== studentViewsEpoch || seq !== revisionPlanSeq) return;
     if (data) {
       revisionPlanState.data = data;
       revisionPlanState.error = null;
@@ -1665,16 +1748,95 @@ export async function loadRevisionPlan(force: boolean = false): Promise<void> {
       revisionPlanState.error = 'unavailable';
     }
   } catch (err) {
-    if (epoch === studentViewsEpoch) {
+    if (epoch === studentViewsEpoch && seq === revisionPlanSeq) {
       revisionPlanState.error = 'unavailable';
     }
     console.debug('Failed loading revision plan from backend:', err);
   } finally {
-    if (epoch === studentViewsEpoch) {
+    if (epoch === studentViewsEpoch && seq === revisionPlanSeq) {
       revisionPlanState.loading = false;
     }
   }
 }
+
+function rerenderRevisionIfActive(): void {
+  if (typeof window !== 'undefined' && window.location.hash.includes('student/revision')) {
+    const root = document.getElementById('main');
+    if (root) {
+      root.innerHTML = studentRevision();
+    }
+  }
+}
+
+function bindRevisionWindowHelpers(): void {
+  if (typeof window === 'undefined') return;
+  const w = window as any;
+  w.revSelectPreset = (minutes: number) => {
+    revisionPlanState.budgetMinutes = minutes;
+    revisionPlanState.customBudgetInput = String(minutes);
+    revisionPlanState.statusError = null;
+    rerenderRevisionIfActive();
+  };
+  w.revSetCustomBudget = (val: string) => {
+    revisionPlanState.customBudgetInput = val;
+    const parsed = Number(val);
+    if (val.trim() !== '' && Number.isFinite(parsed) && parsed >= 0 && parsed <= 720) {
+      revisionPlanState.budgetMinutes = Math.floor(parsed);
+      revisionPlanState.statusError = null;
+    }
+  };
+  w.revApplyBudget = async () => {
+    const raw = revisionPlanState.customBudgetInput.trim();
+    if (raw !== '') {
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 720) {
+        revisionPlanState.statusError = 'Please enter a study time between 0 and 720 minutes.';
+        rerenderRevisionIfActive();
+        return;
+      }
+      revisionPlanState.budgetMinutes = Math.floor(parsed);
+    }
+    revisionPlanState.statusMessage = null;
+    revisionPlanState.statusError = null;
+    rerenderRevisionIfActive();
+    await loadRevisionPlan(true, revisionPlanState.budgetMinutes, 7);
+    rerenderRevisionIfActive();
+  };
+  w.revSelectDate = (dateIso: string) => {
+    revisionPlanState.selectedDate = dateIso;
+    rerenderRevisionIfActive();
+  };
+  w.revMarkComplete = async (topicId: string) => {
+    if (revisionPlanState.updatingTopicId) return;
+    const user = getCurrentUser();
+    const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
+    const item = revisionPlanState.data?.revisions?.find((r) => r.topic_id === topicId);
+    revisionPlanState.updatingTopicId = topicId;
+    revisionPlanState.statusError = null;
+    revisionPlanState.statusMessage = null;
+    rerenderRevisionIfActive();
+    try {
+      const res = await adaptiveService.updateRevisionPlanStatus(studentId, topicId, true);
+      if (!res) {
+        revisionPlanState.statusError = 'We could not save your revision completion right now. Please try again.';
+      } else {
+        if (item && !revisionPlanState.completedItems.some((c) => c.topic_id === topicId)) {
+          revisionPlanState.completedItems = [...revisionPlanState.completedItems, item];
+        }
+        revisionPlanState.statusMessage = item
+          ? `Marked “${item.topic_title}” as revised.`
+          : 'Revision marked as complete.';
+        await loadRevisionPlan(true, revisionPlanState.budgetMinutes, 7);
+      }
+    } catch {
+      revisionPlanState.statusError = 'We could not save your revision completion right now. Please try again.';
+    } finally {
+      revisionPlanState.updatingTopicId = null;
+      rerenderRevisionIfActive();
+    }
+  };
+}
+bindRevisionWindowHelpers();
 
 export async function loadRevisionPlansFromBackend(): Promise<void> {
   await loadRevisionPlan(true);
@@ -1687,122 +1849,233 @@ if (typeof window !== 'undefined') {
 
 /* ---------- Revision Plan ---------- */
 export function studentRevision(): string {
-  if (!revisionPlanState.data && !revisionPlanState.loading) {
-    loadRevisionPlan().then(() => {
-      if (typeof window !== 'undefined' && window.location.hash.includes('student/revision')) {
-        const root = document.getElementById('main');
-        if (root) {
-          root.innerHTML = studentRevision();
-        }
-      }
-    });
+  const user = getCurrentUser();
+  const examMeta = getExamMetadata(getSelectedExam());
+  const classLabel =
+    user.grade_number === 11 || user.grade_number === 12
+      ? `Standard ${user.grade_number} Science`
+      : 'Class 11–12 Science';
+
+  if (!revisionPlanState.data && !revisionPlanState.loading && !revisionPlanState.error && typeof window !== 'undefined') {
+    setTimeout(() => {
+      void loadRevisionPlan(false, revisionPlanState.budgetMinutes, 7).then(rerenderRevisionIfActive);
+    }, 0);
   }
 
   const p = revisionPlanState.data;
   const revisions = p?.revisions ?? [];
-  const dueToday = revisions.filter(r => r.urgency_tier === 'TODAY' || r.is_due_today);
-  const dueWeek = revisions.filter(r => r.urgency_tier === 'THIS_WEEK' && !r.is_due_today);
-  const upcoming = revisions.filter(r => r.urgency_tier === 'UPCOMING');
-  const isZero = revisions.length === 0;
+  const todayIso = localDateIso();
+  const selectedDate = revisionPlanState.selectedDate || todayIso;
 
-  const renderRevRow = (r: RevisionPlanItem, isUrgent = false) => {
-    const pBadge = r.priority === 'URGENT'
-      ? `<span class="badge coral">${t('revision.priority.URGENT')}</span>`
-      : r.priority === 'HIGH'
-      ? `<span class="badge amber">${t('revision.priority.HIGH')}</span>`
-      : r.priority === 'MEDIUM'
-      ? `<span class="badge indigo">${t('revision.priority.MEDIUM')}</span>`
-      : `<span class="badge teal">${t('revision.priority.LOW')}</span>`;
+  const scheduledItems = revisions.filter((r) => r.scheduling_status !== 'DEFERRED');
+  const deferredItems = revisions.filter((r) => r.scheduling_status === 'DEFERRED');
+  const todayItems = scheduledItems.filter((r) => r.is_due_today || r.scheduled_date === todayIso || r.urgency_tier === 'TODAY');
+  const completedItems = revisionPlanState.completedItems;
+  const allocatedMins = p?.allocated_study_minutes ?? 0;
+  const budgetMins = revisionPlanState.budgetMinutes ?? p?.daily_budget_minutes ?? null;
+  const remainingMins = p?.unallocated_study_minutes ?? (budgetMins !== null ? Math.max(0, budgetMins - allocatedMins) : null);
 
-    const riskB = r.retention_risk === 'HIGH'
-      ? riskBadge('high')
-      : r.retention_risk === 'MODERATE'
-      ? riskBadge('medium')
-      : riskBadge('low');
+  // Build 7-day local agenda strip
+  const weekDays = Array.from({ length: 7 }, (_, idx) => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + idx);
+    const iso = localDateIso(dt);
+    const dayLabel = idx === 0 ? 'Today' : idx === 1 ? 'Tomorrow' : dt.toLocaleDateString(undefined, { weekday: 'short' });
+    const dateShort = dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const count = scheduledItems.filter((r) => r.scheduled_date === iso || (idx === 0 && r.is_due_today)).length;
+    return { iso, dayLabel, dateShort, count };
+  });
 
-    const dueBadge = r.is_due_today
-      ? `<span class="badge coral">${t('revision.todayBadge')}</span>`
-      : r.days_until_due === 1
-      ? `<span class="badge amber">${t('revision.dueTomorrow')}</span>`
-      : `<span class="badge grey">${t('revision.dueInDays').replace('{n}', String(r.days_until_due))}</span>`;
+  const selectedDayItems = scheduledItems.filter(
+    (r) => r.scheduled_date === selectedDate || (selectedDate === todayIso && r.is_due_today)
+  );
 
-    const iconBg = isUrgent ? 'var(--coral-50)' : r.priority === 'HIGH' ? 'var(--amber-50)' : 'var(--teal-50)';
-    const iconColor = isUrgent ? 'var(--coral)' : r.priority === 'HIGH' ? '#B4731A' : 'var(--teal-600)';
+  const renderRevCard = (r: RevisionPlanItem, isDeferred = false) => {
+    const prio = mapRevisionPriorityLabel(r.priority);
+    const reason = isDeferred
+      ? (r.deferred_reason || "This activity does not fit today's available study time.")
+      : mapRevisionReasonText(r);
+    const mins = r.estimated_duration_minutes ?? 20;
+    const isUpdating = revisionPlanState.updatingTopicId === r.topic_id;
+    const alreadyDone = completedItems.some((c) => c.topic_id === r.topic_id);
 
     return `
-      <div class="rev-row" style="align-items:flex-start;padding:16px 20px;border-bottom:1px solid var(--border-2)">
-        <div class="ri" style="background:${iconBg};color:${iconColor};margin-top:2px">${icon('refresh')}</div>
-        <div class="rmain" style="flex:1;min-width:200px">
-          <div class="flex gap-2 items-center wrap mb-1">
-            <b style="font-size:14px">${r.subject_name} — ${r.topic_title}</b>
-            ${pBadge}
-            ${dueBadge}
+      <article class="rev-item-card" data-rev-topic="${escapeHtml(r.topic_id)}">
+        <div class="rev-item-main">
+          <div class="flex items-center gap-2 wrap mb-1">
+            <span class="badge ${prio.cls}">${prio.label}</span>
+            <span class="tiny muted">${escapeHtml(r.subject_name)} · About ${Number(mins)} min</span>
+            <span class="tiny muted">· Recommended: ${escapeHtml(r.scheduled_date || todayIso)}</span>
           </div>
-          <p style="font-size:12.5px;color:var(--text);margin:0 0 6px 0;line-height:1.45">${r.reason}</p>
-          <div class="flex gap-4 wrap" style="font-size:11.5px;color:var(--text-3)">
-            <span>${t('progress.col.mastery')}: <b>${t('mastery.' + r.mastery_level) || r.mastery_level}</b></span>
-            <span>${t('progress.col.accuracy')}: <b>${r.accuracy.toFixed(1)}%</b></span>
-            ${r.recent_accuracy != null ? `<span>Recent: <b>${r.recent_accuracy.toFixed(1)}%</b></span>` : ''}
-            <span>${t('progress.col.risk')}: <b>${t('risk.' + r.retention_risk) || r.retention_risk}</b></span>
-            ${r.source_document ? `<span>📖 <b>${t('revision.source')}:</b> ${r.source_page ? `Page ${r.source_page}` : r.source_document}</span>` : ''}
-          </div>
+          <h3 class="h4" style="margin:2px 0 4px 0">${escapeHtml(r.topic_title)}</h3>
+          <p class="tiny" style="color:var(--text-2);margin:0">${escapeHtml(reason)}</p>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:12px">
-          ${riskB}
-          <button class="btn btn-primary btn-sm" onclick="loadAdaptivePractice('${r.topic_id}')">${icon('play')} ${t('revision.btnStart')}</button>
+        <div class="rev-item-actions">
+          <button type="button" class="btn btn-sm btn-primary" onclick="loadAdaptivePractice('${escapeHtml(r.topic_id)}')">Start Revision</button>
+          ${
+            !isDeferred
+              ? `<button type="button" class="btn btn-sm btn-outline" data-rev-complete="${escapeHtml(r.topic_id)}" ${isUpdating || alreadyDone ? 'disabled' : ''} onclick="window.revMarkComplete('${escapeHtml(r.topic_id)}')">${alreadyDone ? 'Completed' : isUpdating ? 'Saving…' : 'Mark Complete'}</button>`
+              : ''
+          }
         </div>
-      </div>
-    `;
+      </article>`;
   };
 
+  const presets = [0, 15, 30, 45, 60, 90, 120];
+
   return `
-  <div class="page">
-    ${renderActiveExamBanner()}
-    ${pageHead(
-      t('revision.title'),
-      t('revision.sub'),
-      t('revision.desc'),
-      '<button class="btn btn-sm btn-outline" onclick="loadRevisionPlan(true).then(() => { const r = document.getElementById(\'main\'); if(r) r.innerHTML = studentRevision(); toast(\'Revision Refreshed\',\'Spaced intervals recalculated\',\'good\'); })">' + icon('refresh') + ' ' + t('btn.refresh') + '</button>'
-    )}
-
-    <div class="grid g-4 mb-6">
-      ${statBlock(t('revision.dueToday'), dueToday.length, dueToday.length ? `${p?.urgent_count ?? 0} Urgent` : 'None due', 'alert', dueToday.length ? 'down' : 'up')}
-      ${statBlock(t('revision.dueThisWeek'), dueWeek.length, dueWeek.length ? 'Scheduled' : 'None scheduled', 'calendar')}
-      ${statBlock(t('revision.upcoming'), upcoming.length, 'Spaced Maintenance', 'clock', 'up')}
-      ${statBlock('Total Active', revisions.length, `${p?.urgent_count ?? 0} Urgent · ${p?.high_count ?? 0} High`, 'target', 'up')}
-    </div>
-
-    ${renderLongitudinalScheduleCard()}
-    ${renderTeacherAssignedActivitiesCard(((intelligenceHubState.data as any)?.teacher_assigned_activities || []).filter((a: any) => a.intervention_kind === 'REVISION_ASSIGNMENT'))}
-
-    ${isZero ? `
-      <div class="card pad-lg mb-6" style="padding:48px 24px;text-align:center">
-        <div style="font-size:36px;margin-bottom:8px">🎉</div>
-        <h3 class="h3 mb-2">${t('revision.empty')}</h3>
-        <p style="color:var(--text-3);max-width:520px;margin:0 auto 20px auto;font-size:13.5px;line-height:1.5">
-          ${t('revision.emptyDesc')}
-        </p>
-        <button class="btn btn-primary" onclick="navigate('student/learning')">${icon('play')} Practice Class 11–12 Syllabus</button>
+  <div class="page rev-shell edu-fade-in" id="revisionPlannerPage">
+    <div class="rev-head">
+      <div>
+        <h1 class="h2" style="margin:0 0 4px 0">Revision Plan</h1>
+        <p class="tiny" style="color:var(--text-2);margin:0">${escapeHtml(classLabel)} · ${escapeHtml(examMeta.label)}</p>
       </div>
-    ` : `
-    <!-- Due Today -->
-    <div class="sec-head mt-4"><div><h2>${icon('alert')} ${t('revision.dueToday')}</h2><p>${t('revision.dueTodaySub')} (${dueToday.length})</p></div></div>
-    <div class="card mb-6">
-      ${dueToday.length ? dueToday.map(r => renderRevRow(r, true)).join('') : `<div class="empty" style="padding:24px;text-align:center;color:var(--text-3)">No items due today 🎉</div>`}
+      <button type="button" class="btn btn-sm btn-outline" id="btnRefreshRevision" onclick="window.loadRevisionPlan(true, revisionPlanState?.budgetMinutes ?? null, 7).then(() => { const r = document.getElementById('main'); if(r) r.innerHTML = studentRevision(); })">
+        ${icon('refresh')} Refresh
+      </button>
     </div>
 
-    <!-- This week -->
-    <div class="sec-head"><div><h2>${icon('calendar')} ${t('revision.dueThisWeek')}</h2><p>${t('revision.dueThisWeekSub')} (${dueWeek.length})</p></div></div>
-    <div class="card mb-6">
-      ${dueWeek.length ? dueWeek.map(r => renderRevRow(r, false)).join('') : `<div class="empty" style="padding:24px;text-align:center;color:var(--text-3)">Nothing else this week 🎉</div>`}
-    </div>
+    ${
+      revisionPlanState.statusMessage
+        ? `<div class="card pad mb-4" role="status" aria-live="polite" style="background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0">${escapeHtml(revisionPlanState.statusMessage)}</div>`
+        : ''
+    }
+    ${
+      revisionPlanState.statusError
+        ? `<div class="card pad mb-4" role="alert" aria-live="polite" style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca">${escapeHtml(revisionPlanState.statusError)}</div>`
+        : ''
+    }
 
-    <!-- Upcoming -->
-    <div class="sec-head"><div><h2>${icon('clock')} ${t('revision.upcoming')}</h2><p>${t('revision.upcomingSub')} (${upcoming.length})</p></div></div>
-    <div class="card mb-6">
-      ${upcoming.length ? upcoming.map(r => renderRevRow(r, false)).join('') : `<div class="empty" style="padding:24px;text-align:center;color:var(--text-3)">No upcoming maintenance scheduled</div>`}
-    </div>
-    `}
+    <section class="rev-overview" aria-label="Today's Revision Overview">
+      <div class="card pad rev-stat">
+        <div class="tiny muted">Due Today</div>
+        <div class="rev-stat-val">${todayItems.length}</div>
+      </div>
+      <div class="card pad rev-stat">
+        <div class="tiny muted">Estimated Study Time</div>
+        <div class="rev-stat-val">${allocatedMins} min</div>
+      </div>
+      <div class="card pad rev-stat">
+        <div class="tiny muted">Completed</div>
+        <div class="rev-stat-val">${completedItems.length}</div>
+      </div>
+      <div class="card pad rev-stat">
+        <div class="tiny muted">Revise Later</div>
+        <div class="rev-stat-val">${deferredItems.length}</div>
+      </div>
+    </section>
+
+    <section class="card pad-lg mb-5 rev-budget-card" aria-label="Study-Time Selector">
+      <div class="flex-b items-center wrap gap-2 mb-2">
+        <div>
+          <h2 class="h4" style="margin:0">Available Study Time Today</h2>
+          <p class="tiny muted" style="margin:2px 0 0 0">Choose how much time you have today (0–720 minutes).${remainingMins !== null ? ` Remaining capacity: ${remainingMins} min.` : ''}</p>
+        </div>
+      </div>
+      <div class="rev-presets" role="group" aria-label="Study time presets">
+        ${presets
+          .map(
+            (m) => `
+          <button type="button" class="btn btn-sm ${revisionPlanState.budgetMinutes === m ? 'btn-primary' : 'btn-outline'}"
+            data-budget-preset="${m}" onclick="window.revSelectPreset(${m})">${m} min</button>`
+          )
+          .join('')}
+      </div>
+      <div class="rev-budget-custom">
+        <label for="revCustomBudgetInput" class="tiny muted" style="font-weight:600">Custom (min):</label>
+        <input id="revCustomBudgetInput" type="number" min="0" max="720" class="input" style="max-width:110px;padding:6px 10px"
+          value="${escapeHtml(revisionPlanState.customBudgetInput)}" oninput="window.revSetCustomBudget(this.value)" placeholder="0–720" />
+        <button type="button" class="btn btn-sm btn-primary" id="btnUpdateStudyPlan" onclick="window.revApplyBudget()">Update Study Plan</button>
+      </div>
+    </section>
+
+    ${
+      revisionPlanState.loading && !p
+        ? `<div class="card pad-lg mb-5"><p class="tiny muted" style="margin:0">Building your revision plan…</p></div>`
+        : revisionPlanState.error && !p
+          ? `<div class="card pad-lg mb-5" role="alert">
+              <h3 class="h4" style="margin:0 0 6px 0">We couldn’t load your revision plan. Try again.</h3>
+              <button type="button" class="btn btn-sm btn-primary" id="btnRetryRevision" onclick="window.revApplyBudget()">Try Again</button>
+            </div>`
+          : revisions.length === 0
+            ? `<div class="card pad-lg mb-5" style="text-align:center">
+                <h3 class="h4" style="margin:0 0 6px 0">No revision topics yet</h3>
+                <p class="tiny muted" style="margin:0 0 14px 0">Complete a few learning activities to receive revision recommendations.</p>
+                <button type="button" class="btn btn-sm btn-primary" data-go="student/learning">Explore Subjects</button>
+              </div>`
+            : revisionPlanState.budgetMinutes === 0 && scheduledItems.length === 0
+              ? `<div class="card pad-lg mb-5">
+                  <h3 class="h4" style="margin:0 0 6px 0">No activities fit your selected study time.</h3>
+                  <p class="tiny muted" style="margin:0">You selected 0 minutes for today. Increase your study time above or review deferred items under Revise Later.</p>
+                </div>`
+              : `
+              <section class="mb-5" aria-label="Today's Scheduled Revisions">
+                <div class="flex-b items-center wrap gap-2 mb-3">
+                  <h2 class="h4" style="margin:0">Today’s Revision (${todayItems.length})</h2>
+                </div>
+                <div class="rev-list">
+                  ${
+                    todayItems.length
+                      ? todayItems.map((r) => renderRevCard(r, false)).join('')
+                      : `<div class="card pad"><b>You’re all caught up for today.</b><p class="tiny muted" style="margin:4px 0 0 0">Check the weekly schedule below for upcoming topics.</p></div>`
+                  }
+                </div>
+              </section>`
+    }
+
+    ${
+      deferredItems.length > 0
+        ? `<section class="mb-5" aria-label="Revise Later">
+            <h2 class="h4" style="margin:0 0 10px 0">Revise Later (${deferredItems.length})</h2>
+            <div class="rev-list">
+              ${deferredItems.map((r) => renderRevCard(r, true)).join('')}
+            </div>
+          </section>`
+        : ''
+    }
+
+    ${
+      completedItems.length > 0
+        ? `<details class="card pad mb-5 rev-completed-details">
+            <summary style="cursor:pointer;font-weight:700;font-size:14px">Completed Today (${completedItems.length})</summary>
+            <div class="mt-3" style="display:flex;flex-direction:column;gap:8px">
+              ${completedItems
+                .map(
+                  (c) => `<div class="flex-b wrap gap-2 tiny" style="padding:8px 10px;border-radius:8px;background:var(--surface-2)">
+                    <b>${escapeHtml(c.topic_title)}</b>
+                    <span class="badge green">Completed</span>
+                  </div>`
+                )
+                .join('')}
+            </div>
+          </details>`
+        : ''
+    }
+
+    <section class="card pad-lg" aria-label="Upcoming Revision Calendar">
+      <h2 class="h4" style="margin:0 0 12px 0">Weekly Revision Calendar</h2>
+      <div class="rev-calendar-strip" role="tablist" aria-label="Select revision date">
+        ${weekDays
+          .map(
+            (d) => `
+          <button type="button" role="tab" aria-selected="${selectedDate === d.iso ? 'true' : 'false'}"
+            data-rev-date="${d.iso}" class="rev-cal-day ${selectedDate === d.iso ? 'active' : ''}"
+            onclick="window.revSelectDate('${d.iso}')">
+            <span class="tiny">${d.dayLabel}</span>
+            <b>${d.dateShort}</b>
+            <span class="rev-cal-count">${d.count} due</span>
+          </button>`
+          )
+          .join('')}
+      </div>
+      <div class="rev-list mt-3">
+        ${
+          selectedDayItems.length
+            ? selectedDayItems.map((r) => renderRevCard(r, false)).join('')
+            : `<p class="tiny muted" style="margin:4px 0">No revisions scheduled for ${escapeHtml(selectedDate)}.</p>`
+        }
+      </div>
+    </section>
   </div>`;
 }
 
