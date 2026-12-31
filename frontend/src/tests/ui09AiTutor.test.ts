@@ -21,7 +21,8 @@ describe('UI-09 Student-Friendly AI Tutor & Grounded Copilot', () => {
   it('renders simple student-friendly AI Tutor empty state without unsupported voice or retired Std 10 prompts', () => {
     const html = renderAiTutorPanelHtml();
     expect(html).toContain('What would you like to understand today?');
-    expect(html).toContain('Explain this topic in simple words');
+    expect(html).toContain('Explore Class 11–12 Science questions');
+    expect(html).toContain('dimensional analysis');
     expect(html).toContain('id="aiInput"');
     expect(html).toContain('id="btnSendAiTutor"');
     expect(html).not.toContain('btnVoiceInput');

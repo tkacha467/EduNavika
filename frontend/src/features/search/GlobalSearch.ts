@@ -49,8 +49,8 @@ const APP_SECTIONS = [
   {
     title: 'All Subjects',
     route: 'student/subjects',
-    subtitle: 'Mathematics, Science, English, Social Science, and more',
-    keywords: ['subjects', 'courses', 'classes', 'stream', 'maths', 'science'],
+    subtitle: 'Class 11–12 Physics, Chemistry, Mathematics, and Biology',
+    keywords: ['subjects', 'courses', 'classes', 'stream', 'maths', 'physics', 'chemistry', 'biology'],
     icon: 'grid',
     bg: '#FDF2F8',
     color: '#DB2777',
@@ -160,12 +160,10 @@ const APP_SECTIONS = [
 
 // Subject alias dictionary for fuzzy search
 const SUBJECT_ALIASES: Record<string, string[]> = {
-  math: ['math', 'maths', 'mathematics', 'mth', 'algebra', 'geometry', 'calculus', 'arithmetic', 'गणित', 'ગણિત'],
-  phy: ['physics', 'phy', 'science', 'mechanics', 'electricity', 'भौतिकी', 'ભૌતિકવિજ્ઞાન'],
-  chem: ['chemistry', 'chem', 'chm', 'science', 'reactions', 'रसायन विज्ञान', 'રસાયણવિજ્ઞાન'],
-  bio: ['biology', 'bio', 'science', 'life processes', 'जीव विज्ञान', 'જીવવિજ્ઞાન'],
-  eng: ['english', 'eng', 'language', 'literature', 'grammar', 'mandela', 'letter to god', 'અંગ્રેજી', 'अंग्रेजी'],
-  sst: ['social', 'social science', 'social studies', 'sst', 'history', 'geography', 'civics', 'economics', 'સામાજિક વિજ્ઞાન', 'सामाजिक विज्ञान'],
+  math: ['math', 'maths', 'mathematics', 'mth', 'algebra', 'geometry', 'calculus', 'trigonometry', 'matrices', 'गणित', 'ગણિત'],
+  phy: ['physics', 'phy', 'science', 'mechanics', 'kinematics', 'thermodynamics', 'optics', 'electricity', 'भौतिकी', 'ભૌતિકવિજ્ઞાન'],
+  chem: ['chemistry', 'chem', 'chm', 'science', 'mole', 'stoichiometry', 'organic', 'reactions', 'रसायन विज्ञान', 'રસાયણવિજ્ઞાન'],
+  bio: ['biology', 'bio', 'science', 'cell', 'genetics', 'physiology', 'botany', 'zoology', 'जीव विज्ञान', 'જીવવિજ્ઞાન'],
 };
 
 // Cached hierarchy from API
@@ -533,11 +531,11 @@ export function getSearchResults(query: string): SearchResultItem[] {
     id: 'ai-tutor-query',
     type: 'ai',
     title: `Ask EduNavika AI: "${query}"`,
-    subtitle: 'Get an instant on-device explanation grounded in your Class 11–12 textbook',
+    subtitle: 'Get a textbook-grounded Class 11–12 Science explanation',
     iconName: 'sparkles',
     iconBg: '#E0F2FE',
     iconColor: '#0284C7',
-    badge: 'On-Device AI',
+    badge: 'AI Tutor',
     actionText: 'Ask AI',
     onSelect: () => {
       if (typeof window.openAIPanel === 'function') {

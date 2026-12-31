@@ -54,6 +54,6 @@ describe('UI-POLISH-01 Shell, Sidebar & Responsive Polish', () => {
     expect(html).toContain('id="sidebarBackdrop"');
     expect(html).toContain('id="btnCloseSidebar"');
     expect(html).toContain('class="tb-right"');
-    expect(html).toContain('class="tb-offline-pill"');
+    expect(html).not.toContain('class="tb-offline-pill"');
   });
 });

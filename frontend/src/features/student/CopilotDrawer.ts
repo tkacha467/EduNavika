@@ -129,11 +129,12 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
         )}</div>
         <h4 class="h4" style="margin:2px 0">${escapeHtml(ctx.title)}</h4>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span class="status-pill ${resp?.abstention ? 'pending' : 'ready'}">${escapeHtml(
-          resp?.provider_status || 'DETERMINISTIC_GROUNDED'
-        )}</span>
-        <span class="status-pill unavailable">${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" data-provider-status="${escapeHtml(
+        resp?.provider_status || 'DETERMINISTIC_GROUNDED'
+      )}" data-model-status="${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}">
+        <span class="status-pill ${resp?.abstention ? 'pending' : 'ready'}">${
+          resp?.abstention ? 'Limited Evidence' : 'Textbook-Grounded'
+        }</span>
         <button type="button" class="btn btn-xs btn-outline" id="btnCloseCopilot" aria-expanded="true" aria-label="Close Copilot">Close (Esc)</button>
       </div>
     </div>

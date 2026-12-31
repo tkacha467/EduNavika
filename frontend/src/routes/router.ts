@@ -12,7 +12,7 @@ import {
 } from '../features/auth/Login';
 import { renderLanding, bindLandingEvents } from '../features/auth/LandingView';
 import { renderReview1Showcase, bindReview1ShowcaseEvents } from '../features/showcase/Review1Showcase';
-import { renderAppShell, setSidebarCollapsed } from '../layouts/AppShell';
+import { renderAppShell, setSidebarCollapsed, setNavGroupCollapsed } from '../layouts/AppShell';
 import { getCurrentUser, isAuthenticated, getRole, authService } from '../services/authService';
 import {
   studentDashboard,
@@ -382,6 +382,17 @@ function bindShellInteractions(): void {
   if (backdrop) {
     backdrop.onclick = closeDrawer;
   }
+  sidebar?.querySelectorAll('.nav-group-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const groupId = (btn as HTMLElement).getAttribute('data-nav-group');
+      const groupEl = btn.closest('.nav-group');
+      if (!groupId || !groupEl) return;
+      const collapsed = groupEl.classList.toggle('is-collapsed');
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      setNavGroupCollapsed(groupId, collapsed);
+    });
+  });
+
   sidebar?.querySelectorAll('.nav-item').forEach(item => {
     item.addEventListener('click', () => {
       if (window.innerWidth <= 960) closeDrawer();

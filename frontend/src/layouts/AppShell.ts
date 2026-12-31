@@ -135,6 +135,28 @@ export const CRUMBS: Record<string, string[]> = {
 
 export const SIDEBAR_COLLAPSED_STORAGE_KEY = 'edunavika_sidebar_collapsed';
 
+export const NAV_GROUPS_STORAGE_KEY = 'edunavika_nav_groups_collapsed';
+
+export function getCollapsedNavGroups(): Record<string, boolean> {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(NAV_GROUPS_STORAGE_KEY) : null;
+    return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setNavGroupCollapsed(groupId: string, collapsed: boolean): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const current = getCollapsedNavGroups();
+    current[groupId] = collapsed;
+    localStorage.setItem(NAV_GROUPS_STORAGE_KEY, JSON.stringify(current));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function getSidebarCollapsed(): boolean {
   try {
     return typeof localStorage !== 'undefined' && localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
@@ -189,13 +211,26 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
   const activeGroups = groups;
   const isSidebarCollapsed = getSidebarCollapsed();
 
+  const collapsedGroups = getCollapsedNavGroups();
   const navHtml = activeGroups
     .map(g => {
-      const groupKey = `nav.group.${g.group.toLowerCase().replace(/[^a-z]/g, '')}`;
+      const groupId = g.group.toLowerCase().replace(/[^a-z]/g, '');
+      const groupKey = `nav.group.${groupId}`;
       const groupTitle = t(groupKey, g.group);
+      const hasActiveChild = g.items.some(it => it.id === currentRoute);
+      const isExpandable = g.items.length > 1;
+      const isGroupCollapsed = isExpandable && !hasActiveChild && Boolean(collapsedGroups[groupId]);
       return `
-    <div class="nav-group">
-      <div class="nav-title">${escapeHtml(groupTitle)}</div>
+    <div class="nav-group${isGroupCollapsed ? ' is-collapsed' : ''}" data-group-id="${groupId}">
+      ${
+        isExpandable
+          ? `<button type="button" class="nav-title nav-group-toggle" data-nav-group="${groupId}" aria-expanded="${!isGroupCollapsed}">
+               <span>${escapeHtml(groupTitle)}</span>
+               <svg class="ic ic-xs nav-group-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+             </button>`
+          : `<div class="nav-title">${escapeHtml(groupTitle)}</div>`
+      }
+      <div class="nav-group-items">
       ${g.items
         .map(it => {
           const badge = getDynamicBadge(it.id, role);
@@ -210,6 +245,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
         </div>`;
         })
         .join('')}
+      </div>
     </div>`;
     })
     .join('');
@@ -276,11 +312,6 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
             <option value="gu" ${currentLang === 'gu' ? 'selected' : ''}>ગુજરાતી</option>
             <option value="hi" ${currentLang === 'hi' ? 'selected' : ''}>हिन्दी</option>
           </select>
-        </div>
-
-        <div class="tb-offline-pill" style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(46,155,104,.1);border:1px solid rgba(46,155,104,.25);font-size:11.5px;font-weight:600;color:#137333" title="Core syllabus, practice, and deterministic revision run locally">
-          <span style="width:7px;height:7px;border-radius:50%;background:var(--green,#2E9B68);display:inline-block"></span>
-          <span>${t('shell.onDevice')}</span>
         </div>
 
         <button class="tb-ai" id="btnAIPulse" onclick="window.openAIPanel ? window.openAIPanel() : null" aria-label="Open AI Tutor panel">

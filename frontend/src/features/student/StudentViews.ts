@@ -3637,10 +3637,10 @@ export function studentSettings(): string {
   <div class="page">
     ${pageHead('Settings', 'Your preferences', 'Control how EduNavika works for you.')}
 
-    <div class="grid g-2">
+    <div class="grid g-2 settings-grid">
       <div class="card" id="settingsAcademicScopeCard">
         <div class="card-h"><h3>Academic &amp; Exam Scope</h3></div>
-        <div class="card-b">
+        <div class="card-b settings-card-b">
           <div class="field">
             <label>Active Class</label>
             <div class="flex-b" style="padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)">
@@ -3657,79 +3657,111 @@ export function studentSettings(): string {
               <option value="NEET_UG" ${activeExam === 'NEET_UG' ? 'selected' : ''}>NEET UG (NMC)</option>
             </select>
           </div>
+          <div class="field">
+            <label for="settingsLangSelect">${t('settings.language', 'Language / ભાષા / भाषा')}</label>
+            <select id="settingsLangSelect" class="input select" onchange="window.setLanguage ? window.setLanguage(this.value) : null; toast('Language updated / ભાષા બદલાઈ / भाषा अपडेट की गई','','good')">
+              <option value="en" ${getLanguage() === 'en' ? 'selected' : ''}>English</option>
+              <option value="gu" ${getLanguage() === 'gu' ? 'selected' : ''}>ગુજરાતી (Gujarati)</option>
+              <option value="hi" ${getLanguage() === 'hi' ? 'selected' : ''}>हिन्दी (Hindi)</option>
+            </select>
+          </div>
           <div class="tiny" style="color:var(--text-3)">
             Study mode: <b>Offline-ready core syllabus</b> · Practice &amp; revision plans run locally once synced.
           </div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="settingsNotificationsCard">
         <div class="card-h"><h3>Notifications</h3></div>
-        <div class="card-b">
-          ${[
-            ['Revision reminders', true],
-            ['Assessment reminders', true],
-            ['Weekly progress summary', true],
-            ['New content alerts', false],
-            ['Revision milestones', true],
-          ].map(([k, v]) => `
-            <div class="flex-b" style="padding:12px 0;border-bottom:1px solid var(--border-2)">
-              <span style="font-size:13px">${k}</span>
-              <label style="position:relative;display:inline-block;width:38px;height:22px;cursor:pointer">
-                <input type="checkbox" ${v ? 'checked' : ''} style="display:none" onchange="toast('Preference saved','','good')">
-                <span style="position:absolute;inset:0;background:${v ? 'var(--indigo)' : 'var(--border)'};border-radius:99px;transition:.2s"></span>
-                <span style="position:absolute;top:3px;left:${v ? '19px' : '3px'};width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s"></span>
-              </label>
-            </div>`).join('')}
+        <div class="card-b settings-card-b">
+          ${(() => {
+            let savedNotifs: Record<string, boolean> = {};
+            try {
+              savedNotifs = JSON.parse(localStorage.getItem('edunavika_notif_prefs') || '{}');
+            } catch {
+              savedNotifs = {};
+            }
+            return [
+              ['revision_reminders', 'Revision reminders', true],
+              ['assessment_reminders', 'Assessment reminders', true],
+              ['weekly_summary', 'Weekly progress summary', true],
+              ['new_content', 'New content alerts', false],
+            ].map(([key, label, def]) => {
+              const checked = typeof savedNotifs[String(key)] === 'boolean' ? savedNotifs[String(key)] : Boolean(def);
+              return `
+            <label class="settings-toggle-row" for="notif_${key}">
+              <span style="font-size:13px">${label}</span>
+              <span class="settings-switch">
+                <input id="notif_${key}" type="checkbox" ${checked ? 'checked' : ''} onchange="try{const p=JSON.parse(localStorage.getItem('edunavika_notif_prefs')||'{}');p['${key}']=this.checked;localStorage.setItem('edunavika_notif_prefs',JSON.stringify(p));}catch{} toast('Notification preference saved','','good')">
+                <span class="settings-switch-track"></span>
+              </span>
+            </label>`;
+            }).join('');
+          })()}
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-h"><h3>Study preferences</h3></div>
-        <div class="card-b">
-          <div class="field">
-            <label>Preferred study time</label>
-            <select class="input select"><option>4:00 PM – 7:00 PM</option><option>Morning (6–9 AM)</option><option>Evening (7–10 PM)</option></select>
+      <div class="card" id="settingsStudyPrefsCard">
+        <div class="card-h"><h3>Study &amp; Display Preferences</h3></div>
+        <div class="card-b settings-card-b">
+          ${(() => {
+            let studyPrefs: { time?: string; length?: string; goal?: number } = {};
+            let textSize = 'standard';
+            try {
+              studyPrefs = JSON.parse(localStorage.getItem('edunavika_study_prefs') || '{}');
+              textSize = localStorage.getItem('edunavika_text_size') || 'standard';
+            } catch {
+              studyPrefs = {};
+            }
+            const curTime = studyPrefs.time || '4:00 PM – 7:00 PM';
+            const curLen = studyPrefs.length || '25 minutes';
+            const curGoal = Number(studyPrefs.goal || 5);
+            return `
+          <div class="settings-two-col">
+            <div class="field">
+              <label for="settingsStudyTime">Preferred study time</label>
+              <select id="settingsStudyTime" class="input select">
+                <option ${curTime === '4:00 PM – 7:00 PM' ? 'selected' : ''}>4:00 PM – 7:00 PM</option>
+                <option ${curTime === 'Morning (6–9 AM)' ? 'selected' : ''}>Morning (6–9 AM)</option>
+                <option ${curTime === 'Evening (7–10 PM)' ? 'selected' : ''}>Evening (7–10 PM)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="settingsSessionLength">Session length</label>
+              <select id="settingsSessionLength" class="input select">
+                <option ${curLen === '25 minutes' ? 'selected' : ''}>25 minutes</option>
+                <option ${curLen === '45 minutes' ? 'selected' : ''}>45 minutes</option>
+                <option ${curLen === '60 minutes' ? 'selected' : ''}>60 minutes</option>
+              </select>
+            </div>
           </div>
-          <div class="field">
-            <label>Session length</label>
-            <select class="input select"><option>25 minutes</option><option>45 minutes</option><option>60 minutes</option></select>
+          <div class="settings-two-col">
+            <div class="field">
+              <label for="settingsWeeklyGoal">Weekly goal (sessions)</label>
+              <input id="settingsWeeklyGoal" class="input" type="number" value="${curGoal}" min="1" max="14">
+            </div>
+            <div class="field">
+              <label for="settingsTextSize">Text size</label>
+              <select id="settingsTextSize" class="input select">
+                <option value="standard" ${textSize === 'standard' ? 'selected' : ''}>Standard</option>
+                <option value="large" ${textSize === 'large' ? 'selected' : ''}>Large</option>
+              </select>
+            </div>
           </div>
-          <div class="field">
-            <label>Weekly goal (sessions)</label>
-            <input class="input" type="number" value="5" min="1" max="14">
-          </div>
-          <button class="btn btn-primary" onclick="toast('Preferences saved','','good')">Save preferences</button>
+          <button type="button" class="btn btn-primary" id="btnSaveStudyPrefs" onclick="try{localStorage.setItem('edunavika_study_prefs',JSON.stringify({time:document.getElementById('settingsStudyTime')?.value,length:document.getElementById('settingsSessionLength')?.value,goal:Number(document.getElementById('settingsWeeklyGoal')?.value||5)}));const ts=document.getElementById('settingsTextSize')?.value||'standard';localStorage.setItem('edunavika_text_size',ts);document.documentElement.setAttribute('data-text-size',ts);}catch{} toast('Study preferences saved','','good')">Save preferences</button>`;
+          })()}
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-h"><h3>Account &amp; security</h3></div>
-        <div class="card-b">
-          <div class="field"><label>Email</label><input class="input" value="${escapeHtml(u.email || STUDENT.email)}" disabled></div>
-          <div class="field"><label>Password</label><input class="input" type="password" value="••••••••••"></div>
-          <button class="btn" onclick="toast('Password reset link sent','','good')">Change password</button>
-          <button class="btn btn-ghost" onclick="toast('Signed out from all devices','','warn')">Sign out from all devices</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><h3>Appearance</h3></div>
-        <div class="card-b">
-          <div class="field"><label>Theme</label>
-            <select class="input select"><option>Light</option><option>System</option></select>
+      <div class="card" id="settingsAccountCard">
+        <div class="card-h"><h3>Account &amp; Security</h3></div>
+        <div class="card-b settings-card-b">
+          <div class="field"><label>Signed-in Email</label><input class="input" value="${escapeHtml(u.email || STUDENT.email)}" disabled></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn btn-outline" id="btnSettingsChangePassword" onclick="window.openChangePasswordModal && window.openChangePasswordModal()">Change Password</button>
+            <button type="button" class="btn btn-ghost" id="btnSettingsSignOut" onclick="document.getElementById('btnAppLogout')?.click()">Sign Out</button>
           </div>
-          <div class="field"><label>Text size</label>
-            <select class="input select"><option>Standard</option><option>Large</option></select>
-          </div>
-          <div class="field"><label>${t('settings.language', 'Language / ભાષા / भाषा')}</label>
-            <select class="input select" onchange="window.setLanguage ? window.setLanguage(this.value) : null; toast('Language updated / ભાષા બદલાઈ / भाषा अपडेट की गई','','good')">
-              <option value="en" ${getLanguage() === 'en' ? 'selected' : ''}>🇬🇧 English</option>
-              <option value="gu" ${getLanguage() === 'gu' ? 'selected' : ''}>🇮🇳 ગુજરાતી (Gujarati)</option>
-              <option value="hi" ${getLanguage() === 'hi' ? 'selected' : ''}>🇮🇳 हिन्दी (Hindi)</option>
-            </select>
-          </div>
-          <button class="btn btn-primary" onclick="toast('Settings saved','','good')">Save</button>
+          <p class="tiny" style="color:var(--text-3);margin:4px 0 0">Multi-device session revocation requires institutional administrator support.</p>
         </div>
       </div>
     </div>
@@ -3797,12 +3829,27 @@ export function isAiTutorExamBlocked(): boolean {
 export function renderAiTutorPanelHtml(): string {
   const firstName = escapeHtml(getCurrentUser().full_name?.split(' ')[0] || getCurrentUser().name?.split(' ')[0] || 'Student');
   const blocked = isAiTutorExamBlocked();
-  const suggestions = [
-    'Explain this topic in simple words',
-    'Give me an example',
-    'Explain this formula step by step',
-    'Help me understand my mistake',
-  ];
+  const activeTopicTitle =
+    learningWorkspaceState.topicId && learningWorkspaceState.lessons.length > 0
+      ? learningWorkspaceState.lessons[learningWorkspaceState.conceptIdx]?.title || learningWorkspaceState.lessons[0]?.title || ''
+      : '';
+  const hasTopicContext = Boolean(activeTopicTitle);
+  const suggestions = hasTopicContext
+    ? [
+        `Explain ${activeTopicTitle} in simple words`,
+        `Give me a solved example on ${activeTopicTitle}`,
+        `What key formulas apply to ${activeTopicTitle}?`,
+        `What common mistakes happen in ${activeTopicTitle}?`,
+      ]
+    : [
+        'Explain dimensional analysis and significant figures with an example',
+        'How do mole concept and molarity relate in solution stoichiometry?',
+        'Explain domain and range of trigonometric functions',
+        'What distinguishes prokaryotic and eukaryotic cell organization?',
+      ];
+  const suggestionSectionLabel = hasTopicContext
+    ? `Suggested for ${escapeHtml(activeTopicTitle)}`
+    : 'Explore Class 11–12 Science questions';
 
   return `
   <div class="ai-tutor-shell" id="aiTutorShell">
@@ -3826,7 +3873,7 @@ export function renderAiTutorPanelHtml(): string {
           : `<div class="ai-response-card">
                <strong>Hi ${firstName}</strong> — What would you like to understand today? Ask any question from your Class 11–12 Science syllabus.
              </div>
-             <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em">Try asking</div>
+             <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em">${suggestionSectionLabel}</div>
              <div style="display:flex;flex-direction:column;gap:8px">
                ${suggestions
                  .map(
