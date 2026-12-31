@@ -90,6 +90,11 @@ from backend.app.models.institutional_models import (
     StudentEnrollment,
     InstitutionMembership,
 )
+from backend.app.models.syllabus_models import (
+    SyllabusVersionRecord,
+    SyllabusUnitRecord,
+    SyllabusCurriculumMappingRecord,
+)
 
 __all__ = [
     "Base",
@@ -159,5 +164,8 @@ __all__ = [
     "TeacherAssignment",
     "StudentEnrollment",
     "InstitutionMembership",
+    "SyllabusVersionRecord",
+    "SyllabusUnitRecord",
+    "SyllabusCurriculumMappingRecord",
 ]
 
