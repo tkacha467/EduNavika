@@ -80,7 +80,13 @@ import { researchAdaptiveView } from '../features/research/ResearchAdaptiveDashb
 import { startQuiz } from '../features/interactive/QuizRunner';
 import { openBuilder } from '../features/interactive/AssessmentBuilder';
 import { setLanguage, getLanguage } from '../utils/i18n';
-import { initGlobalSearch } from '../features/search/GlobalSearch';
+import { initGlobalSearch, resetGlobalSearchCache } from '../features/search/GlobalSearch';
+import {
+  initConnectivityListeners,
+  onConnectivityChange,
+  getConnectivityBannerInfo,
+  checkBackendHealth,
+} from '../services/connectivityService';
 import { getSelectedExam, getSelectedExamCode, setSelectedExam } from '../services/examService';
 
 declare const window: any;
@@ -420,8 +426,32 @@ function bindShellInteractions(): void {
       resetConceptLabCache();
       resetTeacherDashboardState();
       resetAcademicReviewCache();
+      resetGlobalSearchCache();
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-text-size', 'standard');
+      }
       authService.logout();
       navigate('login');
+    };
+  }
+
+  initConnectivityListeners();
+  const updateBannerDom = (state: import('../services/connectivityService').ConnectivityState) => {
+    const banner = document.getElementById('connectivityBanner');
+    if (!banner) return;
+    const info = getConnectivityBannerInfo(state);
+    banner.className = `connectivity-banner ${info.visible ? `is-${info.tone}` : 'hide'}`;
+    banner.innerHTML = `<span id="connectivityBannerText">${info.message}</span>${
+      info.showRetry ? `<button type="button" class="btn btn-xs btn-outline" id="btnRetryConnectivity">Retry Connection</button>` : ''
+    }`;
+    const btn = document.getElementById('btnRetryConnectivity');
+    if (btn) btn.onclick = () => void checkBackendHealth();
+  };
+  onConnectivityChange(updateBannerDom);
+  const retryBtn = document.getElementById('btnRetryConnectivity');
+  if (retryBtn) {
+    retryBtn.onclick = () => {
+      void checkBackendHealth();
     };
   }
 

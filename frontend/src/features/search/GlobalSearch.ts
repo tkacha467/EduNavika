@@ -182,6 +182,13 @@ const SUBJECT_ALIASES: Record<string, string[]> = {
 let cachedHierarchy: CurriculumHierarchyResponse | null = null;
 let hierarchyLoadAttempted = false;
 
+export function resetGlobalSearchCache(): void {
+  cachedHierarchy = null;
+  hierarchyLoadAttempted = false;
+  activeIndex = -1;
+  currentResults = [];
+}
+
 async function loadHierarchyOnce(): Promise<void> {
   if (hierarchyLoadAttempted) return;
   hierarchyLoadAttempted = true;

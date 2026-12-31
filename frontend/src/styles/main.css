@@ -368,6 +368,14 @@ svg{display:block}
   background:var(--teal-50);color:var(--teal-600);font-size:12px;font-weight:600;
   border:1px solid rgba(24,166,166,.22);transition:.15s;
 }
+.connectivity-banner{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:9px 20px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--border);
+}
+.connectivity-banner.hide{display:none}
+.connectivity-banner.is-bad{background:#FEF2F2;color:#991B1B;border-bottom-color:#FECACA}
+.connectivity-banner.is-warn{background:#FFFBEB;color:#92400E;border-bottom-color:#FDE68A}
+.connectivity-banner.is-info{background:#EFF6FF;color:#1E40AF;border-bottom-color:#BFDBFE}
 .tb-ai:hover{background:#D6EEEE}
 .tb-ai .pulse{
   width:7px;height:7px;border-radius:50%;background:var(--teal);position:relative;

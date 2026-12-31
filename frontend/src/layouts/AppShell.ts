@@ -6,6 +6,7 @@ import { REVISION_QUEUE } from '../features/student/studentData';
 import { t, tp, getLanguage } from '../utils/i18n';
 import { getSelectedExam, getExamMetadata, ExamSelection } from '../services/examService';
 import { escapeHtml } from '../utils/sanitize';
+import { getConnectivityState, getConnectivityBannerInfo } from '../services/connectivityService';
 
 export const NAV: Record<'student' | 'teacher', NavGroup[]> = {
   student: [
@@ -332,6 +333,13 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
         </button>
       </div>
     </header>
+    ${(() => {
+      const info = getConnectivityBannerInfo(getConnectivityState());
+      return `<div id="connectivityBanner" class="connectivity-banner ${info.visible ? `is-${info.tone}` : 'hide'}" role="status" aria-live="polite">
+        <span id="connectivityBannerText">${escapeHtml(info.message)}</span>
+        ${info.showRetry ? `<button type="button" class="btn btn-xs btn-outline" id="btnRetryConnectivity">Retry Connection</button>` : ''}
+      </div>`;
+    })()}
 
     <main class="main edu-fade-in" id="main" tabindex="-1">${pageHtml}</main>
     ${role === 'student' ? `
