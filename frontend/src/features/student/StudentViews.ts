@@ -108,12 +108,25 @@ export function clearStudentViewsExamCache(): void {
   progressState.loading = false;
   progressState.error = null;
   practiceState.questions = [];
+  practiceState.currentIndex = 0;
+  practiceState.submitted = false;
+  practiceState.selectedOption = undefined;
+  practiceState.lastResponse = undefined;
   studyPlannerState.plan = undefined;
   studyPlannerState.loading = false;
   studyPlannerState.loadedBudget = 0;
   practiceState.recommendation = undefined;
   practiceState.topicId = '';
+  practiceState.topicTitle = '';
   practiceState.error = null;
+  practiceState.errorKind = null;
+  practiceState.submitError = null;
+  practiceState.submitting = false;
+  practiceState.mode = 'entry';
+  practiceState.topicPickerOpen = false;
+  practiceState.selectedOptions = [];
+  practiceState.numericalInput = '';
+  practiceState.sessionStats = { attempted: 0, correct: 0, incorrect: 0, topics: [] };
   hierarchyState.data = undefined;
   hierarchyState.loading = false;
   hierarchyState.selectedSubjectId = undefined;
@@ -4012,49 +4025,215 @@ export function switchTab(btn: HTMLElement, paneId: string): void {
 
 /* ---------- Adaptive Practice View (Phase 7) ---------- */
 /* ---------- Adaptive Practice View (Phase 7) ---------- */
-let practiceState: {
+export let practiceState: {
+  mode: 'entry' | 'session';
+  topicPickerOpen: boolean;
   topicId: string;
   topicTitle: string;
   loading: boolean;
+  submitting: boolean;
   error?: string | null;
+  errorKind?: 'empty' | 'network' | null;
+  submitError?: string | null;
   questions: any[];
   currentIndex: number;
   generationMode?: string;
   targetDifficulty?: string;
   selectedOption?: string;
+  selectedOptions: string[];
+  numericalInput: string;
   submitted: boolean;
   lastResponse?: any;
   recommendation?: any;
+  questionShownAt: number;
+  sessionStats: {
+    attempted: number;
+    correct: number;
+    incorrect: number;
+    topics: string[];
+  };
 } = {
-  topicId: '5a321a44-bc06-4db4-a50f-5e53f913b612',
-  topicTitle: 'Chemical Reactions and Equations',
+  mode: 'entry',
+  topicPickerOpen: false,
+  topicId: '',
+  topicTitle: '',
   loading: false,
+  submitting: false,
   error: null,
+  errorKind: null,
+  submitError: null,
   questions: [],
   currentIndex: 0,
+  selectedOptions: [],
+  numericalInput: '',
   submitted: false,
+  questionShownAt: Date.now(),
+  sessionStats: { attempted: 0, correct: 0, incorrect: 0, topics: [] },
 };
 
+function rerenderPracticeIfActive(): void {
+  if (typeof window !== 'undefined' && window.location.hash.includes('student/practice')) {
+    const root = document.getElementById('main');
+    if (root) {
+      root.innerHTML = studentPractice();
+    }
+  }
+}
+
 export function studentPractice(): string {
-  if (practiceState.error) {
+  const user = getCurrentUser();
+  const examCode = getSelectedExam();
+  const examMeta = getExamMetadata(examCode);
+  const classLabel =
+    user.grade_number === 11 || user.grade_number === 12
+      ? `Standard ${user.grade_number} Science`
+      : 'Class 11–12 Science';
+
+  if (practiceState.mode === 'entry') {
+    if (practiceState.topicPickerOpen && !ei3CatalogState.loaded && !ei3CatalogState.loading && typeof window !== 'undefined') {
+      setTimeout(() => { void loadEi3Catalog().then(rerenderPracticeIfActive); }, 0);
+    }
+    const standards = ei3CatalogState.standards;
+    const preferredGrade = user.grade_number === 11 || user.grade_number === 12 ? String(user.grade_number) : '';
+    const activeStd =
+      standards.find((s) => String(s.grade_number) === (ei3CatalogState.selectedGrade || preferredGrade)) || standards[0];
+    const allSubjects: any[] = activeStd?.subjects || [];
+    const allowedNames = examCode !== 'GENERAL' ? EXAM_SUBJECT_ELIGIBILITY[examCode] : null;
+    const subjects = allowedNames ? allSubjects.filter((su) => allowedNames.includes(su.name)) : allSubjects;
+    const activeSubj =
+      subjects.find((s) => s.subject_id === ei3CatalogState.selectedSubjectId) ||
+      subjects.find((s) => Number(s.chapter_count || 0) > 0) ||
+      subjects[0];
+    const chapters: any[] = activeSubj?.chapters || [];
+
     return `
-      <div class="page">
-        <div class="card pad" style="text-align:center;padding:48px 24px;border:1.5px solid rgba(235,94,85,.3);border-radius:14px;background:var(--surface)">
-          <div style="font-size:36px;margin-bottom:14px">⚠️</div>
-          <h3 style="font-size:18px;margin-bottom:8px">Unable to Load Practice Questions</h3>
-          <p class="sub" style="max-width:520px;margin:0 auto 20px;color:var(--text-2);font-size:13.5px">
-            ${practiceState.error}
+    <div class="page practice-shell edu-fade-in" id="practiceEntryPage">
+      <div class="practice-head">
+        <div>
+          <h1 class="h2" style="margin:0 0 4px 0">Practice</h1>
+          <p class="tiny" style="color:var(--text-2);margin:0">${escapeHtml(classLabel)} · ${escapeHtml(examMeta.label)}</p>
+        </div>
+      </div>
+
+      <div class="practice-entry-grid">
+        <article class="card pad-lg practice-mode-card">
+          <div>
+            <span class="badge indigo mb-2">Recommended</span>
+            <h2 class="h3" style="margin:0 0 6px 0">Practice for You</h2>
+            <p class="tiny" style="color:var(--text-2);margin:0 0 14px 0">Questions recommended from your learning activity.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnPracticeRecommended" onclick="loadAdaptivePractice('')">Start Practice &rarr;</button>
+        </article>
+
+        <article class="card pad-lg practice-mode-card">
+          <div>
+            <span class="badge teal mb-2">By Topic</span>
+            <h2 class="h3" style="margin:0 0 6px 0">Practise a Topic</h2>
+            <p class="tiny" style="color:var(--text-2);margin:0 0 14px 0">Pick a subject, chapter, and topic to practise.</p>
+          </div>
+          <button type="button" class="btn btn-outline" id="btnPracticeChooseTopic" onclick="window.practiceToggleTopicPicker()">${practiceState.topicPickerOpen ? 'Hide Topics' : 'Choose a Topic'}</button>
+        </article>
+
+        <article class="card pad-lg practice-mode-card">
+          <div>
+            <span class="badge coral mb-2">Review</span>
+            <h2 class="h3" style="margin:0 0 6px 0">Review Mistakes</h2>
+            <p class="tiny" style="color:var(--text-2);margin:0 0 14px 0">Revisit questions you missed in earlier sessions.</p>
+          </div>
+          <button type="button" class="btn btn-outline" data-go="student/mistakes">Open Mistake Notebook</button>
+        </article>
+
+        <article class="card pad-lg practice-mode-card">
+          <div>
+            <span class="badge green mb-2">Progress Check</span>
+            <h2 class="h3" style="margin:0 0 6px 0">Check Your Understanding</h2>
+            <p class="tiny" style="color:var(--text-2);margin:0 0 14px 0">Complete scheduled understanding checkpoints.</p>
+          </div>
+          <button type="button" class="btn btn-outline" data-go="student/checkpoints">View Checkpoints</button>
+        </article>
+      </div>
+
+      ${
+        practiceState.topicPickerOpen
+          ? `<section class="card pad-lg mt-5" id="practiceTopicPicker" aria-label="Choose a Topic to Practise">
+              <h3 class="h4" style="margin:0 0 10px 0">Choose a Subject &amp; Topic</h3>
+              ${ei3CatalogState.loading ? `<p class="tiny muted">Loading subjects and topics…</p>` : ''}
+              ${
+                subjects.length
+                  ? `<div class="learn-subjects" role="tablist" aria-label="Practice subjects">
+                      ${subjects
+                        .map(
+                          (su) => `<button type="button" role="tab" aria-selected="${activeSubj && su.subject_id === activeSubj.subject_id ? 'true' : 'false'}"
+                            class="learn-subject-pill ${activeSubj && su.subject_id === activeSubj.subject_id ? 'active' : ''}"
+                            onclick="window.ei3SelectSubject('${escapeHtml(su.subject_id)}');window.practiceRerender()">
+                            <b>${escapeHtml(su.name)}</b><span>${Number(su.chapter_count || 0)} ch</span>
+                          </button>`
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
+              <div class="learn-chapters">
+                ${
+                  chapters.length
+                    ? chapters
+                        .map((ch) => {
+                          const topics: any[] = ch.topics || [];
+                          const ready = Boolean(ch.availability?.topic_mcq_practice);
+                          return `
+                          <div class="learn-chapter-card expanded">
+                            <div class="learn-chapter-toggle" style="cursor:default">
+                              <div class="learn-chapter-info">
+                                <span class="badge indigo">Chapter ${Number(ch.chapter_number)}</span>
+                                <b>${escapeHtml(ch.title)}</b>
+                              </div>
+                              <span class="status-pill ${ready ? 'ready' : 'unavailable'}">${ready ? 'Practice Ready' : 'Coming Soon'}</span>
+                            </div>
+                            <div class="learn-topic-list">
+                              ${
+                                topics.length
+                                  ? topics
+                                      .map(
+                                        (t) => `<button type="button" class="learn-topic-row" data-practice-topic="${escapeHtml(t.topic_id)}" onclick="loadAdaptivePractice('${escapeHtml(t.topic_id)}')">
+                                          <span>${Number(t.topic_order)}. ${escapeHtml(t.title)}</span>
+                                          <span class="tiny" style="color:var(--indigo);font-weight:700">Start Practice &rarr;</span>
+                                        </button>`
+                                      )
+                                      .join('')
+                                  : `<div class="tiny muted">No topics available yet.</div>`
+                              }
+                            </div>
+                          </div>`;
+                        })
+                        .join('')
+                    : !ei3CatalogState.loading
+                      ? `<p class="tiny muted">No chapters available for this subject yet.</p>`
+                      : ''
+                }
+              </div>
+            </section>`
+          : ''
+      }
+    </div>`;
+  }
+
+  if (practiceState.error) {
+    const isEmpty = practiceState.errorKind === 'empty';
+    return `
+      <div class="page practice-shell">
+        <div class="card pad-lg" style="text-align:center;padding:36px 20px">
+          <h2 class="h3" style="margin:0 0 8px 0">${isEmpty ? 'No practice questions are available for this topic yet.' : 'We couldn’t load practice questions right now.'}</h2>
+          <p class="tiny" style="max-width:480px;margin:0 auto 18px;color:var(--text-2)">
+            ${escapeHtml(practiceState.error)}
           </p>
-          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-            <button class="btn btn-primary" onclick="loadAdaptivePractice()">
-              ${icon('refresh')} Retry Practice
-            </button>
-            <button class="btn btn-outline" onclick="window.navigate ? window.navigate('student/materials') : null">
-              📖 Return to Syllabus
-            </button>
-            <button class="btn" onclick="window.navigate ? window.navigate('student/dashboard') : null">
-              Back to Dashboard
-            </button>
+          <div class="flex gap-2 justify-center wrap">
+            ${
+              isEmpty
+                ? `<button type="button" class="btn btn-primary" onclick="window.practiceBackToEntry(true)">Choose Another Topic</button>
+                   <button type="button" class="btn btn-outline" data-go="student/learning">Continue Learning This Concept</button>`
+                : `<button type="button" class="btn btn-primary" id="btnRetryPracticeLoad" onclick="loadAdaptivePractice(practiceState.topicId)">Try Again</button>
+                   <button type="button" class="btn btn-outline" onclick="window.practiceBackToEntry(false)">Back to Practice</button>`
+            }
           </div>
         </div>
       </div>`;
@@ -4062,340 +4241,352 @@ export function studentPractice(): string {
 
   if (practiceState.loading) {
     return `
-      <div class="page">
-        <div class="card pad" style="text-align:center;padding:48px 24px;border-radius:14px;background:var(--surface)">
-          <div style="font-size:32px;margin-bottom:14px">⚡</div>
-          <h3 style="font-size:18px;margin-bottom:8px">Loading Adaptive Practice…</h3>
-          <p class="sub" style="margin-top:6px;color:var(--text-2);font-size:13.5px">
-            Analyzing your empirical mastery and generating curriculum-grounded questions for ${practiceState.topicTitle}…
+      <div class="page practice-shell">
+        <div class="card pad-lg" style="text-align:center;padding:40px 20px">
+          <h2 class="h3" style="margin:0 0 6px 0">Loading Adaptive Practice…</h2>
+          <p class="tiny" style="color:var(--text-2);margin:0">
+            Analyzing your empirical mastery and preparing curriculum-grounded questions${practiceState.topicTitle ? ` for ${escapeHtml(practiceState.topicTitle)}` : ''}…
           </p>
         </div>
       </div>`;
   }
 
   if (practiceState.questions.length === 0) {
-    // Trigger load safely once
-    loadAdaptivePractice();
     return `
-      <div class="page">
-        <div class="card pad" style="text-align:center;padding:48px 24px;border-radius:14px;background:var(--surface)">
-          <div style="font-size:32px;margin-bottom:14px">⚡</div>
-          <h3 style="font-size:18px;margin-bottom:8px">Loading Adaptive Practice…</h3>
-          <p class="sub" style="margin-top:6px;color:var(--text-2);font-size:13.5px">
-            Analyzing your empirical mastery and generating curriculum-grounded questions.
-          </p>
+      <div class="page practice-shell">
+        <div class="card pad-lg" style="text-align:center;padding:36px 20px">
+          <h2 class="h3" style="margin:0 0 8px 0">Ready to practise?</h2>
+          <p class="tiny muted" style="margin:0 0 16px 0">Choose a practice mode or start recommended questions.</p>
+          <div class="flex gap-2 justify-center wrap">
+            <button type="button" class="btn btn-primary" onclick="loadAdaptivePractice('')">Practice for You</button>
+            <button type="button" class="btn btn-outline" onclick="window.practiceBackToEntry(true)">Choose a Topic</button>
+          </div>
         </div>
       </div>`;
   }
 
   const q = practiceState.questions[practiceState.currentIndex];
   if (!q) {
+    const s = practiceState.sessionStats;
+    const acc = s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : null;
     return `
-      <div class="page">
-        <div class="card pad" style="text-align:center;padding:40px 20px;border-radius:14px;background:var(--surface)">
-          <div style="font-size:36px;margin-bottom:12px">🎉</div>
-          <h3 style="font-size:18px;margin-bottom:8px">Practice Set Complete</h3>
-          <p class="sub mt-2 mb-4" style="color:var(--text-2);font-size:13.5px">You have completed all questions in this adaptive set.</p>
-          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-            <button class="btn btn-primary" onclick="restartAdaptivePractice()">Start New Set</button>
-            <button class="btn btn-outline" onclick="window.navigate ? window.navigate('student/materials') : null">📖 Return to Syllabus</button>
-            <button class="btn" onclick="window.navigate ? window.navigate('student/dashboard') : null">Return to Dashboard</button>
+      <div class="page practice-shell edu-fade-in" id="practiceSummaryPage">
+        <div class="card pad-lg">
+          <div class="tiny" style="font-weight:700;color:var(--teal-600);text-transform:uppercase;margin-bottom:4px">Session Complete</div>
+          <h1 class="h2" style="margin:0 0 12px 0">Practice Summary</h1>
+          <div class="practice-summary-grid mb-4">
+            <div class="card pad"><div class="tiny muted">Questions Attempted</div><div class="rev-stat-val">${s.attempted}</div></div>
+            <div class="card pad"><div class="tiny muted">Correct Answers</div><div class="rev-stat-val">${s.correct}</div></div>
+            <div class="card pad"><div class="tiny muted">Incorrect Answers</div><div class="rev-stat-val">${s.incorrect}</div></div>
+            <div class="card pad"><div class="tiny muted">Accuracy</div><div class="rev-stat-val">${acc !== null ? `${acc}%` : '--'}</div></div>
+          </div>
+          ${
+            s.topics.length
+              ? `<p class="tiny" style="color:var(--text-2);margin:0 0 16px 0"><b>Topics practised:</b> ${escapeHtml(s.topics.join(', '))}</p>`
+              : ''
+          }
+          <div class="flex gap-2 wrap">
+            <button type="button" class="btn btn-primary" onclick="restartAdaptivePractice()">Practise Again</button>
+            <button type="button" class="btn btn-outline" data-go="student/mistakes">Review Mistakes</button>
+            <button type="button" class="btn btn-outline" data-go="student/learning">Continue Learning</button>
+            <button type="button" class="btn btn-ghost" data-go="student/dashboard">Return Home</button>
           </div>
         </div>
       </div>`;
   }
 
-  const isLocalLLM = practiceState.generationMode === 'LOCAL_LLM';
-  const badgeHtml = isLocalLLM
-    ? `<span class="badge" style="background:var(--green-50, #E6F4EA);color:var(--green-700, #137333);font-size:11px;font-weight:700">⚡ On-Device AI</span>`
-    : `<span class="badge" style="background:var(--amber-50, #FEF7E0);color:var(--amber-800, #B06000);font-size:11px;font-weight:700">🔒 Offline Fallback</span>`;
-
-  const diffBadge = `<span class="badge indigo">${q.difficulty}</span>`;
-  const rec = practiceState.recommendation;
+  const qType = String(q.question_type || 'MCQ').toUpperCase();
+  const isNumerical = qType === 'SHORT_ANSWER' || qType === 'NUMERICAL';
+  const isMulti = qType === 'MULTI_SELECT';
+  const canSubmit = !practiceState.submitted && !practiceState.submitting && (
+    isNumerical
+      ? practiceState.numericalInput.trim().length > 0
+      : isMulti
+        ? practiceState.selectedOptions.length > 0
+        : Boolean(practiceState.selectedOption)
+  );
+  const resp = practiceState.lastResponse;
+  const explanationText = resp?.explanation || resp?.remediation?.concept_explanation || '';
+  const sourceDoc = resp?.source_document || resp?.remediation?.source_document || '';
+  const sourcePage = resp?.source_page || resp?.remediation?.source_page || null;
 
   return `
-    <div class="page">
-      ${renderActiveExamBanner()}
-      <div class="flex-b mb-4">
-        <div>
-          <div class="flex gap-2 items-center mb-1">
-            <h1 class="h1">Personalized Practice</h1>
-            ${badgeHtml}
-            ${diffBadge}
-          </div>
-          <p class="sub">Topic: <b>${practiceState.topicTitle}</b> · Question ${practiceState.currentIndex + 1} of ${practiceState.questions.length}</p>
-        </div>
-        <div class="flex gap-2">
-          <button class="btn btn-sm" onclick="loadAdaptivePractice()">${icon('refresh')} New Questions</button>
-        </div>
+    <div class="page practice-shell edu-fade-in" id="practiceQuestionPage">
+      <div class="practice-session-bar">
+        <button type="button" class="btn btn-sm btn-ghost" id="btnPracticeBackEntry" onclick="window.practiceBackToEntry(false)">&larr; Practice Modes</button>
+        <span class="tiny" style="font-weight:700;color:var(--text-2)">
+          ${escapeHtml(practiceState.topicTitle || q.topic_title || 'Practice')} · Question ${practiceState.currentIndex + 1} of ${practiceState.questions.length}
+        </span>
       </div>
 
-      <!-- Adaptive Context Card: Why this practice? -->
-      <div class="card pad mb-4" style="background:linear-gradient(135deg, rgba(36,59,107,.05), rgba(78,140,255,.07));border:1.5px solid rgba(36,59,107,.15);border-radius:12px">
-        <div class="flex-b items-center mb-2">
-          <div style="font-weight:700;font-size:13px;color:var(--indigo);display:flex;align-items:center;gap:6px">
-            <span>✦ Personalized for you</span>
-          </div>
-          <span class="badge indigo" style="font-size:10.5px">Recommended: ${rec?.recommended_difficulty || q.difficulty}</span>
-        </div>
-        <div style="font-size:14.5px;font-weight:700;margin-bottom:6px">${practiceState.topicTitle}</div>
-        <div class="flex gap-4 wrap mb-2" style="font-size:12px;color:var(--text-2)">
-          <span>Accuracy: <b>${rec ? rec.accuracy.toFixed(1) : '38.5'}%</b></span>
-          <span>Mastery: <b>${rec ? rec.mastery_level : 'NOVICE'}</b></span>
-          <span>Retention Risk: <b>${rec ? rec.retention_risk : 'MODERATE'}</b></span>
-          <span>Trend: <b>${rec ? rec.trend : 'STABLE'}</b></span>
-        </div>
-        <p style="font-size:12px;line-height:1.45;color:var(--text);margin:0">
-          ${rec?.reason || q.personalization_reason || 'Recent performance indicates foundational practice is optimal before increasing difficulty.'}
-        </p>
-      </div>
+      <article class="card pad-lg practice-question-card" aria-label="Practice Question">
+        <div class="practice-q-text">${escapeHtml(q.question || '')}</div>
 
-      <div class="card pad mb-5" style="border:1px solid var(--border-2)">
-        <div class="tiny text-muted mb-2" style="font-weight:600;text-transform:uppercase;letter-spacing:.04em">
-          Personalization Strategy: ${q.personalization_reason || 'Targeted practice'}
-        </div>
-        <h3 style="font-size:16px;line-height:1.5;margin-bottom:16px">${q.question}</h3>
+        ${
+          isNumerical
+            ? `<div class="field mt-3">
+                <label for="practiceNumericalInput">Your Answer</label>
+                <input id="practiceNumericalInput" type="text" class="input" placeholder="Enter your answer"
+                  value="${escapeHtml(practiceState.numericalInput)}"
+                  ${practiceState.submitted ? 'disabled' : ''}
+                  oninput="window.practiceSetNumerical(this.value)" />
+              </div>`
+            : `<div class="practice-options" id="practiceOptions" role="${isMulti ? 'group' : 'radiogroup'}" aria-label="Answer choices">
+                ${(q.options || []).map((opt: string, idx: number) => {
+                  const isSel = isMulti ? practiceState.selectedOptions.includes(opt) : practiceState.selectedOption === opt;
+                  let cls = 'practice-opt';
+                  if (isSel && !practiceState.submitted) cls += ' selected';
+                  if (practiceState.submitted && resp) {
+                    if (opt === resp.correct_answer) cls += ' correct';
+                    else if (isSel && !resp.correct) cls += ' wrong';
+                  }
+                  return `
+                    <button type="button" class="${cls}" data-opt-idx="${idx}"
+                      role="${isMulti ? 'checkbox' : 'radio'}" aria-checked="${isSel ? 'true' : 'false'}"
+                      ${practiceState.submitted ? 'disabled' : ''}
+                      onclick="window.practiceChooseByIndex(${idx})">
+                      <span class="practice-opt-mark" aria-hidden="true">${isSel ? (isMulti ? '☑' : '●') : (isMulti ? '☐' : '○')}</span>
+                      <span class="practice-opt-text">${escapeHtml(opt)}</span>
+                    </button>`;
+                }).join('')}
+              </div>`
+        }
 
-        <div class="grid g-1 mb-4" id="practiceOptions" style="display:flex;flex-direction:column;gap:10px">
-          ${q.options.map((opt: string) => {
-            const isSel = practiceState.selectedOption === opt;
-            const isSubmitted = practiceState.submitted;
-            const resp = practiceState.lastResponse;
-            let optStyle = "padding:12px 16px;border:1px solid var(--border);border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;background:var(--card-bg, #fff);font-size:13.5px;transition:all .15s";
-            if (isSel && !isSubmitted) {
-              optStyle = "padding:12px 16px;border:2px solid var(--indigo);border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:10px;background:var(--indigo-50, #EEF2FF);font-size:13.5px;font-weight:600";
-            } else if (isSubmitted) {
-              if (opt === resp?.correct_answer) {
-                optStyle = "padding:12px 16px;border:2px solid var(--green);border-radius:10px;display:flex;align-items:center;gap:10px;background:var(--green-50, #E6F4EA);font-size:13.5px;font-weight:600;color:var(--green-800)";
-              } else if (isSel && !resp?.correct) {
-                optStyle = "padding:12px 16px;border:2px solid var(--coral);border-radius:10px;display:flex;align-items:center;gap:10px;background:var(--coral-50, #FCE8E6);font-size:13.5px;font-weight:600;color:var(--coral-800)";
-              }
-            }
-            return `
-              <div style="${optStyle}" onclick="selectPracticeOption('${opt.replace(/'/g, "\\'")}')">
-                <input type="radio" name="practice_opt" ${isSel ? 'checked' : ''} ${isSubmitted ? 'disabled' : ''}>
-                <span>${opt}</span>
-              </div>`;
-          }).join('')}
-        </div>
+        ${
+          practiceState.submitError
+            ? `<div class="card pad mt-3" role="alert" style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca">
+                ${escapeHtml(practiceState.submitError)}
+              </div>`
+            : ''
+        }
 
-        ${!practiceState.submitted ? `
-          <button class="btn btn-primary" onclick="submitPracticeAnswer()" ${!practiceState.selectedOption ? 'disabled' : ''}>
-            Submit Answer
-          </button>
-        ` : ''}
-
-        ${practiceState.submitted && practiceState.lastResponse ? `
-          <div style="margin-top:20px;padding:18px;border-radius:12px;background:${practiceState.lastResponse.correct ? 'var(--green-50, #E6F4EA)' : 'var(--coral-50, #FCE8E6)'};border:1.5px solid ${practiceState.lastResponse.correct ? 'rgba(46,155,104,.4)' : 'rgba(235,94,85,.4)'}">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-              <span style="font-weight:800;font-size:15px;color:${practiceState.lastResponse.correct ? 'var(--green-800, #137333)' : 'var(--coral-800, #C5221F)'}">
-                ${practiceState.lastResponse.correct ? '✓ Correct Concept Applied' : '✗ Misconception Detected'}
-              </span>
-              <span class="badge ${practiceState.lastResponse.correct ? 'green' : 'coral'}" style="font-size:11px;font-weight:700">
-                ${practiceState.lastResponse.correct ? 'Accuracy Gained' : 'Remediation Active'}
-              </span>
-            </div>
-            
-            <p style="font-size:13.5px;line-height:1.55;margin-bottom:10px;color:var(--text)">${practiceState.lastResponse.feedback}</p>
-
-            ${!practiceState.lastResponse.correct && practiceState.lastResponse.remediation ? `
-              <!-- Structured Misconception Remediation Card -->
-              <div style="background:#fff;padding:14px 16px;border-radius:10px;border:1.5px solid rgba(229,107,111,.3);margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)">
-                <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--coral);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px">
-                  <span>🎯 Concept Remediation:</span>
-                  <span>${practiceState.lastResponse.remediation.concept_target}</span>
-                </div>
-                
-                <div style="font-size:12.5px;color:var(--text);line-height:1.5;margin-bottom:10px">
-                  <b>Diagnosis:</b> ${practiceState.lastResponse.remediation.what_went_wrong}
-                </div>
-
-                ${practiceState.lastResponse.remediation.textbook_excerpt ? `
-                  <div style="background:rgba(36,59,107,.04);border-left:3px solid var(--indigo);padding:10px 12px;border-radius:0 8px 8px 0;margin-bottom:10px">
-                    <div style="font-size:11px;font-weight:700;color:var(--indigo);margin-bottom:4px">
-                      📖 Authentic Textbook Passage (${practiceState.lastResponse.remediation.source_document || 'Official Syllabus'}, Page ${practiceState.lastResponse.remediation.source_page || '—'})
-                    </div>
-                    <div style="font-size:12px;color:var(--text);font-style:italic;line-height:1.5">
-                      "${practiceState.lastResponse.remediation.textbook_excerpt}..."
-                    </div>
-                  </div>
-                ` : ''}
-
-                <div style="font-size:12px;color:var(--text-2);line-height:1.45">
-                  <b>Core Principle:</b> ${practiceState.lastResponse.remediation.concept_explanation}
-                </div>
-              </div>
-            ` : `
-              <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);margin-bottom:12px;background:rgba(255,255,255,.6);padding:6px 12px;border-radius:8px">
-                <span style="font-weight:700;color:var(--indigo)">📖 Verified Provenance:</span>
-                <span>${practiceState.lastResponse.source_document || 'Class 11–12 Science'} (Textbook Page ${practiceState.lastResponse.source_page || '—'})</span>
-              </div>
-            `}
-
-            <!-- Visible Adaptive Causal Chain -->
-            <div style="background:#fff;padding:12px 14px;border-radius:10px;border:1px solid rgba(0,0,0,.08);margin-bottom:14px">
-              <div style="font-size:11.5px;font-weight:700;color:var(--indigo);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px">
-                ⚡ Knowledge Model Adaptation
-              </div>
-              <div style="font-size:12px;color:var(--text);line-height:1.5">
-                ${practiceState.lastResponse.correct
-                  ? `<b>Success recorded!</b> Your rolling accuracy for this concept increased. The recommendation engine is advancing your mastery curve.`
-                  : `<b>Weakness flagged:</b> Learning event recorded in local SQLite memory. Retention risk updated. The system targets this exact concept for remediation.`}
-              </div>
-              <div style="margin-top:6px;font-size:11.5px;color:var(--text-3)">
-                <b>Next Action:</b> ${practiceState.lastResponse.next_recommended_action}
-              </div>
-            </div>
-
-            <div class="flex gap-2 items-center wrap">
-              ${!practiceState.lastResponse.correct ? `
-                <button class="btn btn-primary" onclick="retryPracticeQuestion()">
-                  ↺ Retry Question
+        ${
+          !practiceState.submitted
+            ? `<div class="mt-4">
+                <button type="button" class="btn btn-primary" id="btnSubmitPractice" onclick="submitPracticeAnswer()" ${canSubmit ? '' : 'disabled'}>
+                  ${practiceState.submitting ? 'Checking Answer…' : 'Submit Answer'}
                 </button>
-              ` : ''}
-              <button class="btn ${practiceState.lastResponse.correct ? 'btn-primary' : ''}" style="${!practiceState.lastResponse.correct ? 'background:#fff' : ''}" onclick="nextPracticeQuestion()">
-                ${practiceState.currentIndex < practiceState.questions.length - 1 ? 'Next Question →' : 'Finish Practice Set'}
-              </button>
-              <button class="btn" style="background:#fff" onclick="openAIPanel()">
-                ${icon('sparkles')} Ask Companion to explain
-              </button>
-            </div>
-          </div>
-        ` : ''}
-      </div>
+              </div>`
+            : ''
+        }
+
+        ${
+          practiceState.submitted && resp
+            ? `<section class="practice-feedback ${resp.correct ? 'good' : 'bad'}" role="status" aria-live="polite">
+                <div class="practice-feedback-head">
+                  <b>${resp.correct ? '✓ Correct! Well done.' : '✗ Not quite. Here’s how to solve it.'}</b>
+                </div>
+                ${resp.correct_answer ? `<div class="tiny mt-1"><b>Correct answer:</b> ${escapeHtml(String(resp.correct_answer))}</div>` : ''}
+                ${resp.feedback ? `<p class="practice-feedback-msg">${escapeHtml(String(resp.feedback))}</p>` : ''}
+                <div class="practice-explanation">
+                  <div class="tiny" style="font-weight:700;margin-bottom:4px">Explanation</div>
+                  <p class="tiny" style="margin:0;line-height:1.6;color:var(--text)">
+                    ${explanationText ? escapeHtml(String(explanationText)) : 'An explanation isn’t available for this question yet.'}
+                  </p>
+                  ${sourceDoc ? `<div class="tiny muted mt-2">Source: ${escapeHtml(String(sourceDoc))}${sourcePage != null ? `, Page ${escapeHtml(String(sourcePage))}` : ''}</div>` : ''}
+                </div>
+                <div class="flex gap-2 wrap mt-3">
+                  <button type="button" class="btn btn-primary" id="btnNextPractice" onclick="nextPracticeQuestion()">
+                    ${practiceState.currentIndex < practiceState.questions.length - 1 ? 'Next Question &rarr;' : 'View Summary &rarr;'}
+                  </button>
+                  ${!resp.correct ? `<button type="button" class="btn btn-outline" data-go="student/mistakes">Review Mistakes</button>` : ''}
+                  <button type="button" class="btn btn-ghost" onclick="window.openAIPanel && window.openAIPanel()">Ask AI Tutor</button>
+                </div>
+              </section>`
+            : ''
+        }
+      </article>
     </div>`;
 }
 
 let currentPracticeRequestId = 0;
 
 export async function loadAdaptivePractice(topicId?: string): Promise<void> {
-  if (topicId) {
+  if (topicId !== undefined) {
     practiceState.topicId = topicId;
-    if (typeof window !== 'undefined' && window.navigate) {
-      const hash = window.location.hash || '';
-      if (!hash.includes('student/practice')) {
-        window.navigate('student/practice');
-      }
+  }
+  practiceState.mode = 'session';
+  if (typeof window !== 'undefined' && window.navigate) {
+    const hash = window.location.hash || '';
+    if (!hash.includes('student/practice')) {
+      window.navigate('student/practice');
     }
   }
   const requestId = ++currentPracticeRequestId;
   practiceState.loading = true;
+  practiceState.submitting = false;
   practiceState.error = null;
+  practiceState.errorKind = null;
+  practiceState.submitError = null;
   practiceState.submitted = false;
   practiceState.selectedOption = undefined;
+  practiceState.selectedOptions = [];
+  practiceState.numericalInput = '';
   practiceState.lastResponse = undefined;
+  practiceState.sessionStats = { attempted: 0, correct: 0, incorrect: 0, topics: [] };
 
-  // Render loading state immediately on practice view
-  if (typeof window !== 'undefined') {
-    const hash = window.location.hash || '';
-    if (hash.includes('student/practice') && window.navigate) {
-      window.navigate('student/practice');
-    }
-  }
+  rerenderPracticeIfActive();
 
   const user = getCurrentUser();
   const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
 
   try {
     let targetTopicId = practiceState.topicId;
-    let rec = await adaptiveService.getNextPracticeRecommendation(studentId, targetTopicId);
+    const rec = await adaptiveService.getNextPracticeRecommendation(studentId, targetTopicId || undefined);
     if (!targetTopicId && rec?.topic_id) {
       targetTopicId = rec.topic_id;
       practiceState.topicId = rec.topic_id;
     }
 
     const res = await adaptiveService.getPracticeQuestions(studentId, targetTopicId, 3);
-
-    // Stale response protection
     if (requestId !== currentPracticeRequestId) return;
 
     practiceState.recommendation = rec;
     if (res && Array.isArray(res.questions) && res.questions.length > 0) {
       practiceState.questions = res.questions;
       practiceState.currentIndex = 0;
+      practiceState.questionShownAt = Date.now();
       practiceState.generationMode = res.generation_mode;
       practiceState.targetDifficulty = res.target_difficulty;
-      if (res.topic_title) {
-        practiceState.topicTitle = res.topic_title;
-      }
-    } else if (res && res.message) {
-      practiceState.error = res.message;
+      practiceState.topicTitle = res.topic_title || rec?.topic_title || 'Practice';
     } else {
-      practiceState.error = "No curriculum-grounded practice questions are currently available for this topic.";
+      practiceState.errorKind = 'empty';
+      practiceState.error = (res && res.message) || 'You can choose another topic or continue learning this concept.';
     }
   } catch (err: any) {
     if (requestId !== currentPracticeRequestId) return;
-    console.warn('Failed to load adaptive practice:', err);
-    practiceState.error = err.message || "Failed to load adaptive practice questions. Please check local connectivity and retry.";
+    practiceState.errorKind = 'network';
+    practiceState.error = 'Please check your connection and try again.';
   } finally {
     if (requestId === currentPracticeRequestId) {
       practiceState.loading = false;
-      // Re-render practice view with updated questions or honest error message
-      if (typeof window !== 'undefined') {
-        const hash = window.location.hash || '';
-        if (hash.includes('student/practice') && window.navigate) {
-          window.navigate('student/practice');
-        }
-      }
+      rerenderPracticeIfActive();
     }
   }
 }
 
-
 export function selectPracticeOption(opt: string): void {
-  if (practiceState.submitted) return;
+  if (practiceState.submitted || practiceState.submitting) return;
   practiceState.selectedOption = opt;
-  if (typeof window !== 'undefined' && window.navigate) {
-    window.navigate('student/practice');
-  }
+  practiceState.submitError = null;
+  rerenderPracticeIfActive();
 }
 
 export async function submitPracticeAnswer(): Promise<void> {
-  if (!practiceState.selectedOption || practiceState.submitted) return;
+  if (practiceState.submitted || practiceState.submitting) return;
   const q = practiceState.questions[practiceState.currentIndex];
   if (!q) return;
 
+  const qType = String(q.question_type || 'MCQ').toUpperCase();
+  const isNumerical = qType === 'SHORT_ANSWER' || qType === 'NUMERICAL';
+  const isMulti = qType === 'MULTI_SELECT';
+  const answer = isNumerical
+    ? practiceState.numericalInput.trim()
+    : isMulti
+      ? practiceState.selectedOptions.join(',')
+      : (practiceState.selectedOption || '');
+  if (!answer) return;
+
   const user = getCurrentUser();
   const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
+  const elapsedMs = Math.max(500, Date.now() - (practiceState.questionShownAt || Date.now()));
 
-  const res = await adaptiveService.submitPracticeAnswer({
-    student_id: studentId,
-    question_id: q.id,
-    topic_id: q.topic_id,
-    selected_answer: practiceState.selectedOption,
-    response_time_ms: 6000,
-  });
+  practiceState.submitting = true;
+  practiceState.submitError = null;
+  rerenderPracticeIfActive();
 
-  practiceState.submitted = true;
-  practiceState.lastResponse = res;
-  loadStudentProgress(true);
-  loadStudentGamification(true);
-  if (typeof window !== 'undefined' && window.navigate) {
-    window.navigate('student/practice');
+  try {
+    const res = await adaptiveService.submitPracticeAnswer({
+      student_id: studentId,
+      question_id: q.id,
+      topic_id: q.topic_id,
+      selected_answer: answer,
+      response_time_ms: elapsedMs,
+    });
+    if (!res) {
+      practiceState.submitError = "We couldn't submit your answer right now. Please try again.";
+      return;
+    }
+    practiceState.submitted = true;
+    practiceState.lastResponse = res;
+    practiceState.sessionStats.attempted += 1;
+    if (res.correct) practiceState.sessionStats.correct += 1;
+    else practiceState.sessionStats.incorrect += 1;
+    const tLabel = practiceState.topicTitle || q.topic_title;
+    if (tLabel && !practiceState.sessionStats.topics.includes(tLabel)) {
+      practiceState.sessionStats.topics.push(tLabel);
+    }
+    void loadStudentProgress(true);
+  } catch {
+    practiceState.submitError = "We couldn't submit your answer right now. Please try again.";
+  } finally {
+    practiceState.submitting = false;
+    rerenderPracticeIfActive();
   }
 }
 
 export function nextPracticeQuestion(): void {
   practiceState.currentIndex += 1;
   practiceState.submitted = false;
+  practiceState.submitting = false;
+  practiceState.submitError = null;
   practiceState.selectedOption = undefined;
+  practiceState.selectedOptions = [];
+  practiceState.numericalInput = '';
   practiceState.lastResponse = undefined;
-  if (typeof window !== 'undefined' && window.navigate) {
-    window.navigate('student/practice');
-  }
+  practiceState.questionShownAt = Date.now();
+  rerenderPracticeIfActive();
 }
 
 export function retryPracticeQuestion(): void {
   practiceState.submitted = false;
+  practiceState.submitError = null;
   practiceState.selectedOption = undefined;
+  practiceState.selectedOptions = [];
+  practiceState.numericalInput = '';
   practiceState.lastResponse = undefined;
-  if (typeof window !== 'undefined' && window.navigate) {
-    window.navigate('student/practice');
-  }
+  practiceState.questionShownAt = Date.now();
+  rerenderPracticeIfActive();
 }
 
 export function restartAdaptivePractice(): void {
-  loadAdaptivePractice(practiceState.topicId);
+  void loadAdaptivePractice(practiceState.topicId);
+}
+
+if (typeof window !== 'undefined') {
+  const w = window as any;
+  w.practiceToggleTopicPicker = () => {
+    practiceState.topicPickerOpen = !practiceState.topicPickerOpen;
+    rerenderPracticeIfActive();
+  };
+  w.practiceRerender = rerenderPracticeIfActive;
+  w.practiceBackToEntry = (openTopics = false) => {
+    practiceState.mode = 'entry';
+    practiceState.error = null;
+    practiceState.errorKind = null;
+    practiceState.topicPickerOpen = openTopics;
+    rerenderPracticeIfActive();
+  };
+  w.practiceChooseByIndex = (idx: number) => {
+    if (practiceState.submitted || practiceState.submitting) return;
+    const q = practiceState.questions[practiceState.currentIndex];
+    const opt = q?.options?.[idx];
+    if (typeof opt !== 'string') return;
+    const qType = String(q.question_type || 'MCQ').toUpperCase();
+    if (qType === 'MULTI_SELECT') {
+      practiceState.selectedOptions = practiceState.selectedOptions.includes(opt)
+        ? practiceState.selectedOptions.filter((x) => x !== opt)
+        : [...practiceState.selectedOptions, opt];
+    } else {
+      practiceState.selectedOption = opt;
+    }
+    practiceState.submitError = null;
+    rerenderPracticeIfActive();
+  };
+  w.practiceSetNumerical = (val: string) => {
+    practiceState.numericalInput = val;
+    practiceState.submitError = null;
+  };
 }
 
 /* ==============================================================================

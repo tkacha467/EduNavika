@@ -123,10 +123,18 @@ describe('Authentication & Session Management', () => {
 });
 
 describe('Adaptive Practice Responsiveness & Error Recovery', () => {
-  it('should render loading state cleanly without throwing or freezing', () => {
-    const html = ROUTES['student/practice']();
-    expect(html).toContain('Loading Adaptive Practice');
-    expect(html).toContain('Analyzing your empirical mastery');
+  it('should render practice entry and loading state cleanly without throwing or freezing', async () => {
+    const entryHtml = ROUTES['student/practice']();
+    expect(entryHtml).toContain('Practice for You');
+    expect(entryHtml).toContain('Practise a Topic');
+    const { practiceState } = await import('../features/student/StudentViews');
+    practiceState.mode = 'session';
+    practiceState.loading = true;
+    const loadingHtml = ROUTES['student/practice']();
+    expect(loadingHtml).toContain('Loading Adaptive Practice');
+    expect(loadingHtml).toContain('Analyzing your empirical mastery');
+    practiceState.loading = false;
+    practiceState.mode = 'entry';
   });
 
   it('should allow clean navigation between dashboard and practice', () => {
