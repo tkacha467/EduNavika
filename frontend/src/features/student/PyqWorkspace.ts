@@ -297,7 +297,7 @@ function renderPaperArchiveSection(): string {
             <div class="tiny mt-1">Adjust your year, session, shift, paper, or language filters.</div>
             <button type="button" class="btn btn-xs btn-outline mt-3" id="pyqClearFiltersBtn">Reset Filters</button>
           </div>`
-        : `<div class="grid g-2 mb-6" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px">
+        : `<div class="pyq-papers-grid mb-6">
             ${filteredPapers
               .map(
                 (p) => `
@@ -464,7 +464,7 @@ export function renderStudentPyqWorkspace(): string {
       <div class="tiny" style="color:var(--text-3);font-weight:700">2015–2026 Examination Archive</div>
       <h1 class="h2" style="margin:2px 0">Previous-Year Papers (PYQs)</h1>
       <p style="font-size:13.5px;color:var(--text-2);margin:0">
-        Practice and simulations are enabled only when questions are verified, mapped, policy-bound, and legally cleared for publication.
+        Browse verified previous-year questions by year, shift, or syllabus topic. Timed papers unlock as each paper is verified.
       </p>
     </div>
 
@@ -515,7 +515,7 @@ export function renderStudentPyqWorkspace(): string {
       ${
         pyqWorkspaceState.conceptStats.length === 0
           ? `<div class="tiny">No verified, rights-cleared, mapped PYQ concept statistics available yet.</div>`
-          : `<table class="tbl">
+          : `<div class="tbl-wrap"><table class="tbl">
               <thead><tr><th>Concept / Topic</th><th>Subject</th><th>Verified Qs</th><th>Papers</th><th>Rate / Paper</th></tr></thead>
               <tbody>
                 ${pyqWorkspaceState.conceptStats
@@ -532,7 +532,7 @@ export function renderStudentPyqWorkspace(): string {
                   )
                   .join('')}
               </tbody>
-            </table>`
+            </table></div>`
       }
     </div>
   </div>`;

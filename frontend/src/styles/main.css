@@ -1138,6 +1138,115 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .btn,.qa-tile{min-height:44px}
 }
 
+/* UI-07 Competitive Examination, PYQ & Mobile-First CBT Workspace */
+.exam-dashboard-grid,
+.exam-cbt-grid{
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(260px,1fr);
+  gap:18px;
+  align-items:start;
+}
+.exam-scope-fields{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+  gap:12px;
+}
+.exam-meta-fields{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));
+  gap:12px;
+}
+.exam-cbt-topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.exam-cbt-timer{
+  font-size:20px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  padding:2px 8px;
+  border-radius:8px;
+}
+.exam-cbt-timer.exam-timer-warn{
+  color:#b45309;
+  background:#fef3c7;
+}
+.exam-cbt-timer.exam-timer-critical{
+  color:#b91c1c;
+  background:#fee2e2;
+}
+.exam-mobile-palette-toggle{
+  display:none;
+  width:100%;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:10px;
+}
+.exam-instructions-box{
+  border:1.5px solid var(--indigo,#4f46e5);
+  background:var(--surface,#fff);
+}
+.exam-option-row{
+  min-height:46px;
+  transition:border-color 0.15s ease,background-color 0.15s ease;
+}
+.exam-cbt-actions{
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  padding-top:14px;
+  border-top:1px solid var(--border-2);
+}
+.exam-cbt-actions-left{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.pyq-papers-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:14px;
+}
+.tbl-wrap{
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+@media (max-width: 960px){
+  .exam-dashboard-grid,
+  .exam-cbt-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .exam-mobile-palette-toggle{
+    display:flex;
+  }
+  .exam-palette-card.is-collapsed .exam-palette-body{
+    display:none;
+  }
+}
+@media (max-width: 560px){
+  .exam-cbt-actions{
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .exam-cbt-actions-left{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  #btnExamMarkReview{
+    grid-column:1 / -1;
+  }
+  #btnExamSaveNext{
+    width:100%;
+  }
+}
+
 /* Accessible animations & reduced motion preference */
 @media (prefers-reduced-motion: reduce){
   *, ::before, ::after{

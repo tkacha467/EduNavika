@@ -46,6 +46,10 @@ export interface ExamWorkspaceUIState {
   lastSavedUtc: string | null;
   remainingSeconds: number;
   confirmSubmitOpen: boolean;
+  instructionsOpen: boolean;
+  instructionsAcknowledged: boolean;
+  mobilePaletteOpen: boolean;
+  lastFailedSaveStatus: 'ANSWERED' | 'MARKED_FOR_REVIEW' | 'ANSWERED_AND_MARKED' | 'UNANSWERED' | null;
   questionStartMs: number;
   results: ExamResultsResponse | null;
   reviewFilter: 'all' | 'incorrect' | 'unattempted';
@@ -75,6 +79,10 @@ export const examWorkspaceState: ExamWorkspaceUIState = {
   lastSavedUtc: null,
   remainingSeconds: 0,
   confirmSubmitOpen: false,
+  instructionsOpen: false,
+  instructionsAcknowledged: false,
+  mobilePaletteOpen: false,
+  lastFailedSaveStatus: null,
   questionStartMs: Date.now(),
   results: null,
   reviewFilter: 'all',
@@ -290,6 +298,13 @@ function renderActiveCbtView(): string {
       item.saved_response.status === 'MARKED_FOR_REVIEW' ||
       item.saved_response.status === 'ANSWERED_AND_MARKED'
   ).length;
+  const unansweredCount = Math.max(0, questions.length - answeredCount);
+  const timerUrgencyClass =
+    examWorkspaceState.remainingSeconds <= 60
+      ? 'exam-timer-critical'
+      : examWorkspaceState.remainingSeconds <= 300
+      ? 'exam-timer-warn'
+      : '';
 
   const saveBadgeStyle =
     examWorkspaceState.saveStatus === 'SAVED'
@@ -302,22 +317,27 @@ function renderActiveCbtView(): string {
 
   return `
   <div class="page" id="examCbtContainer">
-    <div class="card pad mb-4" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+    <div class="card pad mb-4 exam-cbt-topbar">
       <div>
         <div style="font-size:12px;font-weight:700;color:var(--text-3);text-transform:uppercase">${escapeHtml(
           sess.exam_code.replace(/_/g, ' ')
         )} · ${escapeHtml(sess.mode.replace(/_/g, ' '))}</div>
         <h2 class="h3" style="margin:2px 0">Question ${idx + 1} of ${questions.length}</h2>
       </div>
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <span id="examSaveIndicator" data-save-status="${escapeHtml(
           examWorkspaceState.saveStatus
         )}" style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;${saveBadgeStyle}">
           ${escapeHtml(examWorkspaceState.saveStatusText)}
         </span>
+        ${
+          examWorkspaceState.saveStatus === 'FAILED'
+            ? `<button type="button" class="btn btn-xs btn-outline" id="btnRetrySave">Retry Save</button>`
+            : ''
+        }
         <div style="text-align:right">
           <div style="font-size:11px;color:var(--text-3);font-weight:600">Time Remaining</div>
-          <div id="examCbtCountdown" style="font-size:20px;font-weight:800;font-variant-numeric:tabular-nums">${formatDuration(
+          <div id="examCbtCountdown" class="exam-cbt-timer ${timerUrgencyClass}">${formatDuration(
             examWorkspaceState.remainingSeconds
           )}</div>
         </div>
@@ -328,8 +348,16 @@ function renderActiveCbtView(): string {
     </div>
 
     ${
+      examWorkspaceState.remainingSeconds <= 0
+        ? `<div class="card pad mb-4" role="status" style="border-left:4px solid #b45309;color:#92400e;background:#fffbeb">
+            Time expired — submitting your saved answers...
+          </div>`
+        : ''
+    }
+
+    ${
       examWorkspaceState.error
-        ? `<div class="card pad mb-4" style="border-left:4px solid #dc2626;color:#991b1b;background:#fef2f2">${escapeHtml(
+        ? `<div class="card pad mb-4" role="alert" style="border-left:4px solid #dc2626;color:#991b1b;background:#fef2f2">${escapeHtml(
             examWorkspaceState.error
           )}</div>`
         : ''
@@ -341,20 +369,24 @@ function renderActiveCbtView(): string {
     <div class="card pad mb-4" id="examSubmitConfirmBox" style="border:2px solid var(--primary,#4f46e5);background:var(--surface)">
       <div class="h4 mb-2">Confirm Examination Submission</div>
       <p style="font-size:13px;color:var(--text-2);margin-bottom:12px">
-        Answered: <strong>${answeredCount}</strong> / ${questions.length} · Marked for Review: <strong>${markedCount}</strong>.
+        Answered: <strong>${answeredCount}</strong> / ${questions.length} ·
+        Unanswered: <strong>${unansweredCount}</strong> ·
+        Marked for Review: <strong>${markedCount}</strong>.
         Once submitted, answers cannot be modified.
       </p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-primary" id="btnConfirmFinalSubmit" ${
           examWorkspaceState.actionBusy ? 'disabled' : ''
-        }>Confirm &amp; Submit</button>
-        <button class="btn btn-outline" id="btnCancelSubmitConfirm">Continue Exam</button>
+        }>${examWorkspaceState.actionBusy ? 'Submitting...' : 'Confirm & Submit'}</button>
+        <button class="btn btn-outline" id="btnCancelSubmitConfirm" ${
+          examWorkspaceState.actionBusy ? 'disabled' : ''
+        }>Continue Exam</button>
       </div>
     </div>`
         : ''
     }
 
-    <div class="grid" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:18px;align-items:start">
+    <div class="exam-cbt-grid">
       <div class="card pad-lg">
         ${
           q
@@ -419,8 +451,8 @@ function renderActiveCbtView(): string {
                 .join('')}
             </div>`
           }
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:14px;border-top:1px solid var(--border-2)">
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="exam-cbt-actions">
+            <div class="exam-cbt-actions-left">
               <button class="btn btn-outline" id="btnExamPrev" ${idx === 0 ? 'disabled' : ''}>Previous</button>
               <button class="btn btn-outline" id="btnExamClear">Clear Response</button>
               <button class="btn btn-outline" id="btnExamMarkReview">Mark for Review &amp; Next</button>
@@ -433,8 +465,15 @@ function renderActiveCbtView(): string {
         }
       </div>
 
-      <div class="card pad">
-        <div class="h4 mb-3">Question Palette</div>
+      <div class="card pad exam-palette-card ${examWorkspaceState.mobilePaletteOpen ? '' : 'is-collapsed'}">
+        <button type="button" class="btn btn-sm btn-outline exam-mobile-palette-toggle" id="btnToggleMobilePalette" aria-expanded="${
+          examWorkspaceState.mobilePaletteOpen ? 'true' : 'false'
+        }">
+          <span>Question Palette (${answeredCount}/${questions.length} answered)</span>
+          <span>${examWorkspaceState.mobilePaletteOpen ? 'Hide' : 'Show'}</span>
+        </button>
+        <div class="exam-palette-body">
+          <div class="h4 mb-3">Question Palette</div>
         ${(() => {
           const seenSubj = new Map<string, number>();
           questions.forEach((it, qIdx) => {
@@ -466,6 +505,7 @@ function renderActiveCbtView(): string {
           <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#f1f5f9;border:1px solid #cbd5e1;margin-right:4px"></span>Unanswered</span>
           <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#7c3aed;margin-right:4px"></span>Marked</span>
           <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2563eb;margin-right:4px"></span>Answered &amp; Marked</span>
+        </div>
         </div>
       </div>
     </div>
@@ -663,10 +703,10 @@ export function renderStudentExamWorkspace(): string {
   return `
   <div class="page" id="examDashboardContainer">
     <div class="page-head mb-5">
-      <div class="tiny" style="color:var(--text-3);font-weight:700">Chapter &amp; Combined-Chapter CBT</div>
+      <div class="tiny" style="color:var(--text-3);font-weight:700">Timed Practice &amp; Exams</div>
       <h1 class="h2" style="margin:2px 0">Examinations</h1>
       <p style="font-size:13.5px;color:var(--text-2);margin:0">
-        Build single-chapter, combined-chapter, or full-subject timed tests with fresh unseen question selection.
+        Choose your class, subject, and chapters to start a timed test.
       </p>
     </div>
 
@@ -678,11 +718,11 @@ export function renderStudentExamWorkspace(): string {
         : ''
     }
 
-    <div class="grid" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:18px;align-items:start">
+    <div class="exam-dashboard-grid">
       <div class="card pad-lg">
         <h3 class="h4 mb-4">1. Configure Examination Scope</h3>
 
-        <div class="grid g-3 mb-4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+        <div class="exam-scope-fields mb-4">
           <div>
             <label class="tiny" for="examSelectStandard" style="display:block;font-weight:700;margin-bottom:4px">Standard</label>
             <select id="examSelectStandard" class="inp">
@@ -769,7 +809,7 @@ export function renderStudentExamWorkspace(): string {
           </div>
         </div>
 
-        <div class="grid g-3 mb-4" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px">
+        <div class="exam-meta-fields mb-4">
           <div>
             <label class="tiny" for="examInputCount" style="display:block;font-weight:700;margin-bottom:4px">Questions</label>
             <input id="examInputCount" type="number" min="1" max="100" class="inp" value="${
@@ -824,7 +864,38 @@ export function renderStudentExamWorkspace(): string {
 
         <button class="btn btn-primary" id="btnStartChapterExam" ${
           examWorkspaceState.actionBusy || examWorkspaceState.selectedChapterIds.length === 0 ? 'disabled' : ''
-        }>${examWorkspaceState.actionBusy ? 'Starting Exam...' : 'Start Timed Exam'}</button>
+        }>${examWorkspaceState.actionBusy ? 'Starting Exam...' : 'Continue to Instructions'}</button>
+
+        ${
+          examWorkspaceState.instructionsOpen
+            ? `
+        <div class="card pad mt-4 exam-instructions-box" id="examInstructionsBox">
+          <h4 class="h4 mb-2">Examination Instructions</h4>
+          <p class="tiny mb-2" style="color:var(--text-2)">
+            <strong>${examWorkspaceState.questionCount} Questions</strong> ·
+            <strong>${examWorkspaceState.durationMinutes} Minutes</strong> ·
+            Scoring: <strong>${escapeHtml(examWorkspaceState.examCode.replace(/_/g, ' '))}</strong>
+          </p>
+          <ul class="tiny" style="margin:0 0 12px 18px;color:var(--text-2);line-height:1.5">
+            <li>The countdown timer runs on the server and automatically submits when time expires.</li>
+            <li>Answers are saved when you click <strong>Save &amp; Next</strong>, <strong>Mark for Review</strong>, or <strong>Clear Response</strong>.</li>
+            <li>Answers and explanations unlock only after you submit the test.</li>
+          </ul>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;cursor:pointer">
+            <input type="checkbox" id="examInstructionsAck" ${examWorkspaceState.instructionsAcknowledged ? 'checked' : ''} />
+            <span>I have read the instructions and am ready to begin.</span>
+          </label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary" id="btnConfirmStartExam" ${
+              !examWorkspaceState.instructionsAcknowledged || examWorkspaceState.actionBusy ? 'disabled' : ''
+            }>${examWorkspaceState.actionBusy ? 'Starting Exam...' : 'Begin Timed Test'}</button>
+            <button type="button" class="btn btn-outline" id="btnCancelInstructions" ${
+              examWorkspaceState.actionBusy ? 'disabled' : ''
+            }>Cancel</button>
+          </div>
+        </div>`
+            : ''
+        }
       </div>
 
       <div class="card pad">
@@ -926,12 +997,14 @@ async function persistCurrentQuestion(
     };
     examWorkspaceState.saveStatus = 'SAVED';
     examWorkspaceState.saveStatusText = 'Saved';
+    examWorkspaceState.lastFailedSaveStatus = null;
     examWorkspaceState.lastSavedUtc = ack.saved_at_utc;
     examWorkspaceState.error = null;
     return true;
   } catch (err: any) {
     examWorkspaceState.saveStatus = 'FAILED';
     examWorkspaceState.saveStatusText = 'Save failed — retry';
+    examWorkspaceState.lastFailedSaveStatus = finalStatus;
     examWorkspaceState.error = err?.message || 'Failed to save response to server.';
     rerender();
     return false;
@@ -960,6 +1033,21 @@ async function submitActiveExam(rerender: () => void): Promise<void> {
     examWorkspaceState.phase = 'RESULTS';
     examWorkspaceState.sessions = await chapterExamService.listSessions().catch(() => examWorkspaceState.sessions);
   } catch (err: any) {
+    const msg = String(err?.message || '');
+    if (msg.toLowerCase().includes('already') || msg.toLowerCase().includes('submitted') || err?.status === 409) {
+      try {
+        const results = await chapterExamService.getResults(sess.session_id);
+        stopCountdown();
+        setStoredSessionId(null);
+        examWorkspaceState.results = results;
+        examWorkspaceState.activeSession = null;
+        examWorkspaceState.confirmSubmitOpen = false;
+        examWorkspaceState.phase = 'RESULTS';
+        return;
+      } catch {
+        // fall through to show error message
+      }
+    }
     examWorkspaceState.error = err?.message || 'Failed to submit examination.';
   } finally {
     examWorkspaceState.actionBusy = false;
@@ -1091,7 +1179,7 @@ export function bindExamWorkspaceEvents(rerender: () => void): void {
 
   const btnStart = document.getElementById('btnStartChapterExam');
   if (btnStart) {
-    btnStart.onclick = async () => {
+    btnStart.onclick = () => {
       if (examWorkspaceState.actionBusy || examWorkspaceState.selectedChapterIds.length === 0) return;
       const curCountEl = document.getElementById('examInputCount') as HTMLInputElement | null;
       if (curCountEl) {
@@ -1100,6 +1188,40 @@ export function bindExamWorkspaceEvents(rerender: () => void): void {
       const curDurEl = document.getElementById('examInputDuration') as HTMLInputElement | null;
       if (curDurEl) {
         examWorkspaceState.durationMinutes = Math.max(1, Math.min(240, Number(curDurEl.value) || 20));
+      }
+      examWorkspaceState.instructionsOpen = true;
+      examWorkspaceState.instructionsAcknowledged = false;
+      examWorkspaceState.error = null;
+      rerender();
+    };
+  }
+
+  const ackCheckbox = document.getElementById('examInstructionsAck') as HTMLInputElement | null;
+  if (ackCheckbox) {
+    ackCheckbox.onchange = () => {
+      examWorkspaceState.instructionsAcknowledged = ackCheckbox.checked;
+      rerender();
+    };
+  }
+
+  const btnCancelInstr = document.getElementById('btnCancelInstructions');
+  if (btnCancelInstr) {
+    btnCancelInstr.onclick = () => {
+      examWorkspaceState.instructionsOpen = false;
+      examWorkspaceState.instructionsAcknowledged = false;
+      rerender();
+    };
+  }
+
+  const btnConfirmStart = document.getElementById('btnConfirmStartExam');
+  if (btnConfirmStart) {
+    btnConfirmStart.onclick = async () => {
+      if (
+        examWorkspaceState.actionBusy ||
+        examWorkspaceState.selectedChapterIds.length === 0 ||
+        !examWorkspaceState.instructionsAcknowledged
+      ) {
+        return;
       }
       examWorkspaceState.actionBusy = true;
       examWorkspaceState.error = null;
@@ -1120,7 +1242,10 @@ export function bindExamWorkspaceEvents(rerender: () => void): void {
         examWorkspaceState.questionStartMs = Date.now();
         examWorkspaceState.saveStatus = 'IDLE';
         examWorkspaceState.saveStatusText = 'Ready';
+        examWorkspaceState.lastFailedSaveStatus = null;
         examWorkspaceState.confirmSubmitOpen = false;
+        examWorkspaceState.instructionsOpen = false;
+        examWorkspaceState.mobilePaletteOpen = false;
         examWorkspaceState.phase = 'ACTIVE_CBT';
       } catch (err: any) {
         examWorkspaceState.error = err?.message || 'Unable to start examination.';
@@ -1167,6 +1292,23 @@ export function bindExamWorkspaceEvents(rerender: () => void): void {
   });
 
   // Active CBT controls
+  const btnTogglePalette = document.getElementById('btnToggleMobilePalette');
+  if (btnTogglePalette) {
+    btnTogglePalette.onclick = () => {
+      examWorkspaceState.mobilePaletteOpen = !examWorkspaceState.mobilePaletteOpen;
+      rerender();
+    };
+  }
+
+  const btnRetrySave = document.getElementById('btnRetrySave');
+  if (btnRetrySave) {
+    btnRetrySave.onclick = async () => {
+      const retryStatus = examWorkspaceState.lastFailedSaveStatus || 'ANSWERED';
+      await persistCurrentQuestion(retryStatus, rerender);
+      rerender();
+    };
+  }
+
   document.querySelectorAll<HTMLButtonElement>('button[data-palette-idx]').forEach((btn) => {
     btn.onclick = () => {
       const idx = Number(btn.getAttribute('data-palette-idx') || 0);
