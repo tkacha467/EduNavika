@@ -904,6 +904,34 @@ svg{display:block}
   .input{font-size:16px}
   .pw-toggle{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 }
+
+/* ============================================================
+   UI-03 STUDENT HOME
+   ============================================================ */
+.home-shell{max-width:1040px;display:flex;flex-direction:column;gap:18px}
+.home-greeting{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.home-context{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-2)}
+.home-change-btn{background:none;border:none;padding:2px 6px;min-height:32px;color:var(--indigo);font-weight:700;font-size:12.5px;cursor:pointer;text-decoration:underline;border-radius:6px}
+.home-hero{background:linear-gradient(145deg,#1b2e56 0%,#243b6b 65%,#1d355e 100%);color:#fff;border-radius:var(--r-xl);padding:22px 24px;box-shadow:var(--sh-sm)}
+.home-hero-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7ee2e2;background:rgba(24,166,166,.18);border:1px solid rgba(95,207,207,.35);padding:4px 10px;border-radius:999px;margin-bottom:10px}
+.home-hero h2{color:#fff;font-size:clamp(20px,3vw,26px);line-height:1.2;margin:0 0 8px}
+.home-hero p{color:rgba(255,255,255,.84);font-size:14px;line-height:1.5;margin:0 0 16px;max-width:60ch}
+.home-hero-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.home-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.home-bento{display:grid;grid-template-columns:1fr;gap:14px}
+.home-card{display:flex;flex-direction:column;justify-content:space-between}
+@media(min-width:768px){
+  .home-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-tutor-card{grid-column:span 2}
+}
+@media(min-width:1024px){
+  .home-destinations{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .home-bento{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .home-tutor-card{grid-column:span 1}
+}
+@media(max-width:359px){
+  .home-destinations{grid-template-columns:1fr}
+}
 /* Mobile Bottom Navigation Bar */
 .mobile-bottom-nav{
   display:none;

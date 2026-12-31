@@ -305,8 +305,8 @@ export function renderCurrentRoute(): void {
   }
   const cleanRoute = currentRoute.split('?')[0];
 
-  // If navigating to student revision or student dashboard, sync backend revision plans
-  if (user && user.role === 'student' && (cleanRoute === 'student/revision' || cleanRoute === 'student/dashboard')) {
+  // If navigating to student revision, sync backend revision plans
+  if (user && user.role === 'student' && cleanRoute === 'student/revision') {
     loadRevisionPlansFromBackend().then(() => {
       // Re-render if route still matches to update counters and dynamic queue
       const currentClean = currentRoute.split('?')[0];

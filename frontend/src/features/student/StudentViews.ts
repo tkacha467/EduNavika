@@ -2,29 +2,21 @@
 
 import { icon } from '../../utils/icons';
 import {
-  renderKnowledgeCheckpointsCard,
   renderLongitudinalScheduleCard,
 } from './LongitudinalCheckpoints';
 import { renderStudentExamWorkspace } from './ExamWorkspace';
 import { renderStudentPyqWorkspace } from './PyqWorkspace';
-import { renderConceptPerformanceMapCard, loadConceptPerformanceMap, conceptMapState, resetConceptMapCache } from './ConceptPerformanceMap';
+import { renderConceptPerformanceMapCard, resetConceptMapCache } from './ConceptPerformanceMap';
 import {
-  renderIntelligenceHubCard,
   loadIntelligenceHub,
   loadMistakeNotebook,
-  bindMistakeNotebookEvents,
   resetMistakeAndHubCache,
   intelligenceHubState,
   mistakeNotebookState,
 } from './MistakeNotebook';
 import {
-  renderLearningProfileCard,
-  loadLearningProfile,
-  bindLearningProfileEvents,
   resetLearningProfileCache,
-  learningProfileState,
 } from './LearningProfileCard';
-import { renderCopilotWidget } from './CopilotDrawer';
 import { sparkline, barChart, donut } from '../../utils/charts';
 import {
   statBlock,
@@ -107,8 +99,10 @@ export function clearStudentViewsExamCache(): void {
   gamificationState.loading = false;
   revisionPlanState.data = undefined;
   revisionPlanState.loading = false;
+  revisionPlanState.error = null;
   progressState.data = undefined;
   progressState.loading = false;
+  progressState.error = null;
   practiceState.questions = [];
   studyPlannerState.plan = undefined;
   studyPlannerState.loading = false;
@@ -189,7 +183,7 @@ async function loadStudyPlanner(dailyMinutes = studyPlannerState.dailyBudgetMinu
   }
 }
 
-function renderStudyPlannerCard(): string {
+export function renderStudyPlannerCard(): string {
   const plan = studyPlannerState.plan;
   const today = plan?.today_plan;
   const tasks: any[] = today?.tasks || [];
@@ -645,17 +639,30 @@ export function bindStudentInterventionEvents(rerender: () => void): void {
   });
 }
 
+function homeGreetingPrefix(): string {
+  const hr = new Date().getHours();
+  if (hr < 12) return 'Good morning';
+  if (hr < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function studentDashboard(): string {
   const user = getCurrentUser();
-  const firstName = user.full_name?.split(' ')[0] || user.name?.split(' ')[0] || 'Student';
-  const g = gamificationState.data;
+  const rawName = (user.full_name || user.name || 'Student').trim();
+  const firstName = escapeHtml(rawName.split(/\s+/)[0] || 'Student');
   const rev = revisionPlanState.data;
   const prog = progressState.data;
   const hub = intelligenceHubState.data as any;
   const primary = hub?.primary_action;
 
-  const totalAttempts = prog?.overall.total_attempts ?? 0;
-  const isNew = totalAttempts === 0;
+  const totalAttempts = prog?.overall?.total_attempts ?? 0;
+  const hasProgress = prog != null && totalAttempts > 0;
+  const examCode = getSelectedExam();
+  const examMeta = getExamMetadata(examCode);
+  const classLabel =
+    user.grade_number === 11 || user.grade_number === 12
+      ? `Standard ${user.grade_number} Science`
+      : 'Class Setup Needed';
 
   const dashboardWindow = typeof window !== 'undefined' ? (window as any) : null;
   const loadedFlags: Record<string, boolean> =
@@ -666,211 +673,209 @@ export function studentDashboard(): string {
       const root = document.getElementById('main');
       if (root) {
         root.innerHTML = studentDashboard();
-        bindMistakeNotebookEvents(refreshDashboard);
         bindStudentInterventionEvents(refreshDashboard);
-        bindLearningProfileEvents(refreshDashboard);
       }
     }
   };
 
-  // Proactively trigger async loads once per session without re-triggering on empty results
+  const dueCount = rev?.due_today_count ?? 0;
+  const upcomingRevCount = rev?.upcoming_count ?? 0;
+  const scheduledMins = rev?.allocated_study_minutes ?? null;
+  const deferredCount = rev?.deferred_count ?? 0;
+
+  // Compute loading flags BEFORE triggering background async loads
+  const isContentUnavailable = primary?.content_availability?.primary_readiness_state === 'CONTENT_UNAVAILABLE';
+  const hasHubError = Boolean(intelligenceHubState.error) && !hub;
+  const isLoadingPrimary = (intelligenceHubState.loading || progressState.loading) && !hub && !prog;
+  const isLoadingRev = revisionPlanState.loading && !rev;
+  const isLoadingProg = progressState.loading && !prog;
+
   if (!hub && !intelligenceHubState.loading && !intelligenceHubState.error && !loadedFlags.hub) {
     loadedFlags.hub = true;
     loadIntelligenceHub().then(refreshDashboard);
   }
-  if (!g && !gamificationState.loading && !loadedFlags.gam) {
-    loadedFlags.gam = true;
-    loadStudentGamification().then(refreshDashboard);
-  }
-  if (!rev && !revisionPlanState.loading && !loadedFlags.rev) {
+  if (!rev && !revisionPlanState.loading && !revisionPlanState.error && !loadedFlags.rev) {
     loadedFlags.rev = true;
     loadRevisionPlan().then(refreshDashboard);
   }
-  if (!prog && !progressState.loading && !loadedFlags.prog) {
+  if (!prog && !progressState.loading && !progressState.error && !loadedFlags.prog) {
     loadedFlags.prog = true;
     loadStudentProgress().then(refreshDashboard);
   }
-  if (!mistakeNotebookState.loading && !mistakeNotebookState.error && !loadedFlags.mn) {
-    loadedFlags.mn = true;
-    loadMistakeNotebook().then(refreshDashboard);
-  }
-  if (!conceptMapState.loading && !conceptMapState.error && !loadedFlags.cmap) {
-    loadedFlags.cmap = true;
-    loadConceptPerformanceMap().then(refreshDashboard);
-  }
-  if (!learningProfileState.loading && !learningProfileState.loaded && !loadedFlags.lp) {
-    loadedFlags.lp = true;
-    loadLearningProfile().then(refreshDashboard);
+
+  let primaryBadge = 'Today’s Next Step';
+  let primaryTitle = 'Start your first lesson';
+  let primaryDesc = 'Explore your Standard 11–12 Science subjects and begin with a chapter.';
+  let primaryBtnLabel = 'Explore Subjects';
+  let primaryBtnRoute = 'student/learning';
+  let secondaryLinkHtml = '';
+
+  if (dueCount > 0) {
+    primaryBadge = 'Revision Due';
+    primaryTitle = 'Review your recommended topics';
+    primaryDesc = `You have ${dueCount} topic${dueCount === 1 ? '' : 's'} ready for revision today.`;
+    primaryBtnLabel = 'Start Revision';
+    primaryBtnRoute = 'student/revision';
+  } else if (isLoadingPrimary) {
+    primaryBadge = 'Loading';
+    primaryTitle = 'Finding your next study step…';
+    primaryDesc = 'Checking your recent lessons and revision schedule.';
+    primaryBtnLabel = 'Browse Subjects';
+    primaryBtnRoute = 'student/learning';
+  } else if (primary?.topic_id && !isContentUnavailable) {
+    primaryBadge = hasProgress ? 'Continue Learning' : 'Recommended';
+    primaryTitle = escapeHtml(primary.target_title || 'Continue learning');
+    primaryDesc = escapeHtml(primary.reason || 'Pick up where you left off with your next topic.');
+    primaryBtnLabel = 'Continue Learning';
+    primaryBtnRoute = primary.route || 'student/learning';
+  } else if (isContentUnavailable) {
+    primaryBadge = 'Interactive Study';
+    primaryTitle = 'Explore another available topic';
+    primaryDesc = 'Chapter practice for your current selection is being reviewed. Try interactive Concept Lab topics meanwhile.';
+    primaryBtnLabel = 'Open Concept Lab';
+    primaryBtnRoute = 'student/concept-lab';
+    secondaryLinkHtml = `<button type="button" class="btn btn-sm" style="background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)" data-go="student/learning">Browse Subjects</button>`;
+  } else if (hasHubError) {
+    primaryBadge = 'Study Ready';
+    primaryTitle = hasProgress ? 'Continue learning' : 'Start your first lesson';
+    primaryDesc = 'Some study recommendations could not load right now. You can still browse your subjects or practise.';
+    primaryBtnLabel = 'Explore Subjects';
+    primaryBtnRoute = 'student/learning';
+  } else if (hasProgress) {
+    primaryBadge = 'Continue Learning';
+    primaryTitle = 'Continue learning';
+    primaryDesc = 'Jump back into your subjects or solve practice questions.';
+    primaryBtnLabel = 'Explore Subjects';
+    primaryBtnRoute = 'student/learning';
   }
 
-  const dueCount = rev?.due_today_count ?? 0;
-  const upcomingRevCount = rev?.upcoming_count ?? 0;
-  const unresolvedMistakes = mistakeNotebookState.summary.unresolved_count;
-  const repeatedMistakes = mistakeNotebookState.summary.repeated_count;
-  const assessedConcepts = conceptMapState.summary.assessed_concepts;
-  const totalConcepts = conceptMapState.summary.total_concepts;
-  const overallAccuracy =
-    totalAttempts > 0 && prog?.overall.overall_accuracy != null
-      ? `${prog.overall.overall_accuracy.toFixed(1)}%`
-      : 'Insufficient evidence';
-  const evidenceSufficiency =
-    primary?.evidence_sufficiency || (totalAttempts > 0 ? 'SUFFICIENT_OBSERVED_EVIDENCE' : 'INSUFFICIENT_OBSERVED_EVIDENCE');
+  // Revision Summary Card (Task 8)
+  let revStatusLabel = 'Study Plan';
+  let revStatusClass = 'unavailable';
+  let revHeadline = 'No revisions due today';
+  let revDetail = 'Complete a short lesson or practice set to build your revision plan.';
+
+  if (isLoadingRev) {
+    revStatusLabel = 'Loading';
+    revHeadline = 'Loading study plan…';
+    revDetail = 'Checking your upcoming revision items.';
+  } else if (revisionPlanState.error && !rev) {
+    revStatusLabel = 'Unavailable';
+    revStatusClass = 'restricted';
+    revHeadline = 'Revision data unavailable';
+    revDetail = 'We could not load your revision plan right now. Please try again.';
+  } else if (dueCount > 0) {
+    revStatusLabel = `${dueCount} Due`;
+    revStatusClass = 'pending';
+    revHeadline = `${dueCount} topic${dueCount === 1 ? '' : 's'} to revise today`;
+    const parts: string[] = [];
+    if (scheduledMins != null && scheduledMins > 0) parts.push(`~${scheduledMins} min`);
+    if (deferredCount > 0) parts.push(`${deferredCount} deferred`);
+    revDetail = parts.length > 0 ? `${parts.join(' · ')} scheduled.` : 'Scheduled for review today.';
+  } else if (hasProgress || upcomingRevCount > 0) {
+    revStatusLabel = 'On Track';
+    revStatusClass = 'ready';
+    revHeadline = 'No revisions due today';
+    revDetail = upcomingRevCount > 0 ? `${upcomingRevCount} upcoming topic${upcomingRevCount === 1 ? '' : 's'} scheduled later.` : 'Your studied topics are up to date.';
+  }
+
+  // Progress Summary Card (Task 9)
+  let progHeadline = 'No practice activity yet';
+  let progDetail = 'Your practice accuracy and completed activities will appear here once you start.';
+  if (isLoadingProg) {
+    progHeadline = 'Loading progress…';
+    progDetail = 'Fetching your recent activity.';
+  } else if (progressState.error && !prog) {
+    progHeadline = 'Progress unavailable';
+    progDetail = 'Unable to load your progress summary right now.';
+  } else if (hasProgress && prog) {
+    const acc = prog.overall.overall_accuracy != null ? `${prog.overall.overall_accuracy.toFixed(1)}%` : '--';
+    progHeadline = `${acc} practice accuracy`;
+    progDetail = `${totalAttempts} completed practice activit${totalAttempts === 1 ? 'y' : 'ies'}.`;
+  }
+
+  const teacherTasks = Array.isArray(hub?.teacher_assigned_activities) ? hub.teacher_assigned_activities : [];
 
   return `
-  <div class="page with-rail edu-fade-in">
-    ${renderActiveExamBanner()}
-
-    <div class="page-head mb-5">
+  <div class="page home-shell edu-fade-in">
+    <section class="home-greeting" aria-label="Student greeting">
       <div>
-        <div class="tiny" style="color:var(--text-3);font-weight:700;text-transform:uppercase;letter-spacing:.05em">EduNavika Student Home</div>
-        <h1 class="h2" style="margin:2px 0">Welcome back, ${firstName}</h1>
-        <p style="font-size:13.5px;color:var(--text-2);margin:0">
-          Your unified learning pathway powered by observed assessment evidence, spaced revision, and approved curriculum materials.
-        </p>
-      </div>
-    </div>
-
-    <!-- 1. CENTRAL LEARNING NAVIGATOR -->
-    ${renderIntelligenceHubCard()}
-    ${renderTeacherAssignedActivitiesCard(hub?.teacher_assigned_activities || [])}
-    ${renderLearningProfileCard(dueCount)}
-
-    <!-- 2. UNIFIED INTELLIGENCE SUMMARY (REVISION, KNOWLEDGE DNA, MISTAKE NOTEBOOK) -->
-    <div class="grid g-3 mb-6" aria-label="Learning Intelligence Summary">
-      <section class="card pad" aria-label="Knowledge DNA Summary">
-        <div class="flex-b mb-2">
-          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Knowledge DNA</div>
-          <span class="status-pill ${isNew ? 'unavailable' : 'ready'}">${isNew ? 'Unassessed' : 'Observed'}</span>
-        </div>
-        <div style="font-size:22px;font-weight:800;color:var(--text);margin:4px 0">
-          ${overallAccuracy}
-        </div>
-        <div class="tiny" style="color:var(--text-2);margin-bottom:10px">
-          ${
-            isNew
-              ? 'Insufficient evidence — complete an approved practice or chapter check to establish your baseline.'
-              : `${totalAttempts} observed attempt(s) · ${assessedConcepts}/${totalConcepts || assessedConcepts} concept(s) assessed`
-          }
-        </div>
-        <div class="tiny" style="color:var(--text-3);margin-bottom:10px">
-          Evidence: <strong>${evidenceSufficiency.replace(/_/g, ' ')}</strong><br>
-          Retention Model: <strong>NOT_READY</strong> (0 authorized longitudinal observations)
-        </div>
-        <button type="button" class="btn btn-sm btn-outline" style="width:100%" data-go="student/analytics">Open Knowledge DNA →</button>
-      </section>
-
-      <section class="card pad" aria-label="Revision Summary">
-        <div class="flex-b mb-2">
-          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Revision Planner</div>
-          <span class="status-pill ${dueCount > 0 ? 'pending' : 'unavailable'}">${dueCount > 0 ? `${dueCount} Due` : 'Up to Date'}</span>
-        </div>
-        <div style="font-size:22px;font-weight:800;color:var(--text);margin:4px 0">
-          ${dueCount} due · ${upcomingRevCount} upcoming
-        </div>
-        <div class="tiny" style="color:var(--text-2);margin-bottom:10px">
-          ${
-            dueCount > 0
-              ? 'Scheduled spaced-retrieval items are ready for review.'
-              : 'No pending revision items due right now.'
-          }
-        </div>
-        <button type="button" class="btn btn-sm btn-outline" style="width:100%" data-go="student/revision">Open Revision Planner →</button>
-      </section>
-
-      <section class="card pad" aria-label="Mistake Notebook Summary">
-        <div class="flex-b mb-2">
-          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Mistake Notebook</div>
-          <span class="status-pill ${unresolvedMistakes > 0 ? 'restricted' : 'ready'}">${unresolvedMistakes} Unresolved</span>
-        </div>
-        <div style="font-size:22px;font-weight:800;color:var(--text);margin:4px 0">
-          ${mistakeNotebookState.summary.total_entries} logged
-        </div>
-        <div class="tiny" style="color:var(--text-2);margin-bottom:10px">
-          ${
-            unresolvedMistakes > 0
-              ? `${unresolvedMistakes} unresolved (${repeatedMistakes} repeated). Resolved only through re-assessment.`
-              : 'No unresolved mistakes recorded from submitted assessments.'
-          }
-        </div>
-        <button type="button" class="btn btn-sm btn-outline" style="width:100%" data-go="student/mistakes">Review Mistakes →</button>
-      </section>
-    </div>
-
-    <!-- 3. TODAY'S PERSONALIZED LEARNING PLAN -->
-    ${renderStudyPlannerCard()}
-
-    <!-- 4. CONTINUE LEARNING NAVIGATION -->
-    <div class="sec-head">
-      <div><h2>${icon('book')} Continue Learning</h2><p>Access approved chapters, interactive Concept Lab, and assessments</p></div>
-    </div>
-    <div class="grid g-4 mb-6">
-      <button type="button" class="qa-tile" data-go="student/learning">
-        <div class="qi">${icon('book')}</div>
-        <div><b>Learn by Chapter</b><span>Browse NCERT &amp; GSEB chapters</span></div>
-      </button>
-      <button type="button" class="qa-tile" data-go="student/concept-lab">
-        <div class="qi" style="background:var(--teal-50);color:var(--teal-600)">${icon('sparkles')}</div>
-        <div><b>Concept Lab</b><span>Interactive scientific models</span></div>
-      </button>
-      <button type="button" class="qa-tile" data-go="student/practice">
-        <div class="qi">${icon('target')}</div>
-        <div><b>Practice MCQs</b><span>Approved chapter &amp; topic drills</span></div>
-      </button>
-      <button type="button" class="qa-tile" data-go="student/assessments">
-        <div class="qi">${icon('clipboard')}</div>
-        <div><b>Mock Tests</b><span>Timed CBT examinations</span></div>
-      </button>
-    </div>
-
-    <!-- 4. KNOWLEDGE CHECKPOINTS ACCESS -->
-    ${renderKnowledgeCheckpointsCard()}
-
-    <!-- 5. CONTEXTUAL LEARNING COPILOT -->
-    ${renderCopilotWidget({
-      title: primary?.target_title ? `Learning Context: ${primary.target_title}` : 'Dashboard Learning Context',
-      topicId: primary?.topic_id || undefined,
-      chapterId: primary?.chapter_id || undefined,
-      contextLabel: primary?.target_title ? 'Recommended Topic' : 'General Curriculum',
-      suggestions: [
-        'Explain what I should study next',
-        'Summarize approved sources for my current focus',
-        'How do I resolve mistakes in my notebook?',
-      ],
-    })}
-  </div>
-
-  <aside class="rail">
-    <div class="rail-inner">
-      <div class="card">
-        <div class="card-h" style="padding-bottom:10px"><h3 style="font-size:13.5px">Today's Study Focus</h3></div>
-        <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:var(--text-2)">
-          <div class="flex-b"><span>Topics to Revise</span><span class="status-pill pending">${dueCount} due</span></div>
-          <div class="flex-b"><span>Study Mode</span><span class="status-pill ready">On-Device Ready</span></div>
-          <p class="tiny" style="color:var(--text-3);margin-top:4px">
-            Start with one short practice or revision session to keep your topics fresh.
-          </p>
+        <h1 class="h2" style="margin:0 0 4px 0">${homeGreetingPrefix()}, ${firstName}</h1>
+        <div class="home-context">
+          <span>${escapeHtml(classLabel)} · ${escapeHtml(examMeta.label)}</span>
+          <button type="button" class="home-change-btn" data-go="student/settings">Change</button>
         </div>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-h" style="padding-bottom:10px"><h3 style="font-size:13.5px">Quick Destinations</h3></div>
-        <div class="card-b" style="padding-top:0;display:flex;flex-direction:column;gap:8px">
-          <button type="button" class="qa-tile" data-go="student/checkpoints">
-            <div class="qi">${icon('check')}</div>
-            <div><b>Knowledge Checkpoints</b><span>Longitudinal R1–R5 schedule</span></div>
-          </button>
-          <button type="button" class="qa-tile" data-go="student/knowledge">
-            <div class="qi">${icon('brain')}</div>
-            <div><b>Topic Readiness</b><span>Observed mastery &amp; coverage</span></div>
-          </button>
-          <button type="button" class="qa-tile" data-go="student/revision">
-            <div class="qi">${icon('refresh')}</div>
-            <div><b>Revision Planner</b><span>${dueCount} due today</span></div>
-          </button>
-        </div>
+    <section class="home-hero" aria-label="Recommended next step">
+      <div class="home-hero-badge">${primaryBadge}</div>
+      <h2>${primaryTitle}</h2>
+      <p>${primaryDesc}</p>
+      <div class="home-hero-actions">
+        <button type="button" class="btn btn-teal" data-go="${escapeHtml(primaryBtnRoute)}">${primaryBtnLabel} &rarr;</button>
+        ${secondaryLinkHtml}
       </div>
-    </div>
-  </aside>`;
+    </section>
+
+    ${teacherTasks.length > 0 ? renderTeacherAssignedActivitiesCard(teacherTasks) : ''}
+
+    <section aria-label="Core study areas">
+      <div class="home-destinations">
+        <button type="button" class="qa-tile" data-go="student/learning">
+          <div class="qi">${icon('book')}</div>
+          <div><b>Learn</b><span>Subjects, chapters &amp; topics</span></div>
+        </button>
+        <button type="button" class="qa-tile" data-go="student/practice">
+          <div class="qi">${icon('target')}</div>
+          <div><b>Practice</b><span>Solve available questions</span></div>
+        </button>
+        <button type="button" class="qa-tile" data-go="student/revision">
+          <div class="qi">${icon('refresh')}</div>
+          <div><b>Revise</b><span>Review studied concepts</span></div>
+        </button>
+        <button type="button" class="qa-tile" data-go="student/assessments">
+          <div class="qi">${icon('clipboard')}</div>
+          <div><b>Exams</b><span>Supported exam practice</span></div>
+        </button>
+      </div>
+    </section>
+
+    <section class="home-bento" aria-label="Study summary">
+      <article class="card pad home-card">
+        <div class="flex-b mb-2">
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Today’s Revision</div>
+          <span class="status-pill ${revStatusClass}">${revStatusLabel}</span>
+        </div>
+        <h3 class="h4" style="margin:4px 0 6px">${revHeadline}</h3>
+        <p class="tiny" style="color:var(--text-2);margin:0 0 12px">${revDetail}</p>
+        <div class="flex gap-2 wrap">
+          <button type="button" class="btn btn-sm btn-outline" data-go="student/revision">View Study Plan &rarr;</button>
+          ${revisionPlanState.error && !rev ? `<button type="button" class="btn btn-sm" id="btnRetryHomeRev" onclick="window.loadRevisionPlan && window.loadRevisionPlan(true)">Retry</button>` : ''}
+        </div>
+      </article>
+
+      <article class="card pad home-card">
+        <div class="flex-b mb-2">
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Your Progress</div>
+          <span class="status-pill ${hasProgress ? 'ready' : 'unavailable'}">${hasProgress ? 'Active' : 'New'}</span>
+        </div>
+        <h3 class="h4" style="margin:4px 0 6px">${progHeadline}</h3>
+        <p class="tiny" style="color:var(--text-2);margin:0 0 12px">${progDetail}</p>
+        <button type="button" class="btn btn-sm btn-outline" data-go="student/analytics">View Progress &rarr;</button>
+      </article>
+
+      <article class="card pad home-card home-tutor-card">
+        <div class="flex-b mb-2">
+          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">AI Tutor</div>
+          <span class="badge teal">Study Help</span>
+        </div>
+        <h3 class="h4" style="margin:4px 0 6px">Need help with a topic?</h3>
+        <p class="tiny" style="color:var(--text-2);margin:0 0 12px">Ask a question about any Standard 11–12 Science concept.</p>
+        <button type="button" class="btn btn-sm btn-primary" id="btnHomeAskTutor" onclick="window.openAIPanel && window.openAIPanel()">Ask AI Tutor</button>
+      </article>
+    </section>
+  </div>`;
 }
 
 /* ---------- Learn by Chapter (Competitive Hierarchy: Exam -> Subject -> Chapter -> Topic) ---------- */
@@ -1546,13 +1551,15 @@ export function studentSubjects(): string {
 }
 
 /* ---------- Personalized Revision Plan State (Phase 16) ---------- */
-let revisionPlanState: {
+export let revisionPlanState: {
   data?: RevisionPlanResponse;
   loading: boolean;
+  error?: string | null;
   studentId?: string;
   language?: string;
 } = {
   loading: false,
+  error: null,
 };
 
 export async function loadRevisionPlan(force: boolean = false): Promise<void> {
@@ -1563,6 +1570,7 @@ export async function loadRevisionPlan(force: boolean = false): Promise<void> {
   if (revisionPlanState.data && revisionPlanState.studentId === studentId && revisionPlanState.language === lang && !force) return;
   const epoch = studentViewsEpoch;
   revisionPlanState.loading = true;
+  revisionPlanState.error = null;
   revisionPlanState.studentId = studentId;
   revisionPlanState.language = lang;
   try {
@@ -1570,8 +1578,14 @@ export async function loadRevisionPlan(force: boolean = false): Promise<void> {
     if (epoch !== studentViewsEpoch) return;
     if (data) {
       revisionPlanState.data = data;
+      revisionPlanState.error = null;
+    } else {
+      revisionPlanState.error = 'unavailable';
     }
   } catch (err) {
+    if (epoch === studentViewsEpoch) {
+      revisionPlanState.error = 'unavailable';
+    }
     console.debug('Failed loading revision plan from backend:', err);
   } finally {
     if (epoch === studentViewsEpoch) {
@@ -1852,12 +1866,14 @@ export function studentSkills(): string {
 }
 
 /* ---------- Progress & Learning Journey State ---------- */
-let progressState: {
+export let progressState: {
   data?: StudentProgressResponse;
   loading: boolean;
+  error?: string | null;
   studentId?: string;
 } = {
   loading: false,
+  error: null,
 };
 
 export async function loadStudentProgress(force: boolean = false): Promise<void> {
@@ -1867,14 +1883,21 @@ export async function loadStudentProgress(force: boolean = false): Promise<void>
   if (progressState.data && progressState.studentId === studentId && !force) return;
   const epoch = studentViewsEpoch;
   progressState.loading = true;
+  progressState.error = null;
   progressState.studentId = studentId;
   try {
     const data = await adaptiveService.getProgress(studentId);
     if (epoch !== studentViewsEpoch) return;
     if (data) {
       progressState.data = data;
+      progressState.error = null;
+    } else {
+      progressState.error = 'unavailable';
     }
   } catch (err) {
+    if (epoch === studentViewsEpoch) {
+      progressState.error = 'unavailable';
+    }
     console.debug('Failed to load student progress:', err);
   } finally {
     if (epoch === studentViewsEpoch) {

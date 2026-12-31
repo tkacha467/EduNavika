@@ -91,10 +91,10 @@ describe('Role-Aware Router & Application Shell', () => {
 
   it('should render student dashboard view markup cleanly', () => {
     const html = ROUTES['student/dashboard']();
-    expect(html).toContain('Learning Navigator');
-    expect(html).toContain('Knowledge DNA');
-    expect(html).toContain('Revision Planner');
-    expect(html).toContain('Mistake Notebook');
+    expect(html).toContain('home-shell');
+    expect(html).toContain('Today’s Revision');
+    expect(html).toContain('Your Progress');
+    expect(html).toContain('AI Tutor');
   });
 
   it('should render teacher dashboard view markup cleanly', () => {
@@ -131,11 +131,11 @@ describe('Adaptive Practice Responsiveness & Error Recovery', () => {
 
   it('should allow clean navigation between dashboard and practice', () => {
     const dashHtml = ROUTES['student/dashboard']();
-    expect(dashHtml).toContain('Learning Navigator');
+    expect(dashHtml).toContain('home-shell');
     const practiceHtml = ROUTES['student/practice']();
     expect(practiceHtml).toBeDefined();
     const backToDashHtml = ROUTES['student/dashboard']();
-    expect(backToDashHtml).toContain('Learning Navigator');
+    expect(backToDashHtml).toContain('home-shell');
   });
 
   it('should preserve specific topicId in loadAdaptivePractice and navigate to student/practice', () => {
