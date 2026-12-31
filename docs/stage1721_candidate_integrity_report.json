@@ -1,0 +1,10 @@
+{
+  "stage": "1.7.21",
+  "protected_databases_unchanged": true,
+  "checksums": {
+    "edunavika.db": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "data/edunavika_runtime.db": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A",
+    "data/ce3b_staging.db": "CE1F44B4F5E4908D57F67F57B5AC91443276DB5E6D7EAB933F456A94B4B54B15"
+  },
+  "active_exam_topics_modified": false
+}

@@ -1,0 +1,206 @@
+{
+  "stage": "1.7.21A.1",
+  "roots": {
+    "D:\\EduNavika\\GSEB-Dataset": {
+      "dirs": 33,
+      "files": 163
+    },
+    "D:\\EduNavika\\Dataset": "MISSING",
+    "D:\\EduNavika\\datasets": "MISSING",
+    "D:\\EduNavika\\data": {
+      "dirs": 37,
+      "files": 690
+    }
+  },
+  "total_dirs": 70,
+  "total_files": 853,
+  "extension_counts": {
+    ".csv": 3,
+    ".json": 269,
+    "(no_ext)": 2,
+    ".pdf": 157,
+    ".ds_store": 2,
+    ".db": 6,
+    ".db-shm": 5,
+    ".db-wal": 5,
+    ".html": 1,
+    ".jsonl": 3,
+    ".png": 389,
+    ".md": 10,
+    ".xml": 1
+  },
+  "archives": [],
+  "non_pdf_interesting_count": 34,
+  "non_pdf_interesting_sample": [
+    {
+      "path": "GSEB-Dataset/dataset_manifest.json",
+      "ext": ".json",
+      "size": 82579
+    },
+    {
+      "path": "data/manifests/canonical_curriculum_audit.json",
+      "ext": ".json",
+      "size": 454153
+    },
+    {
+      "path": "data/manifests/canonical_curriculum_audit.pre_e2_backup.json",
+      "ext": ".json",
+      "size": 443827
+    },
+    {
+      "path": "data/manifests/canonical_curriculum_manifest.json",
+      "ext": ".json",
+      "size": 370253
+    },
+    {
+      "path": "data/manifests/canonical_curriculum_manifest.pre_e2_backup.json",
+      "ext": ".json",
+      "size": 478262
+    },
+    {
+      "path": "data/manifests/canonical_curriculum_manifest_v2_proposed.json",
+      "ext": ".json",
+      "size": 898377
+    },
+    {
+      "path": "data/manifests/id_migration_map.json",
+      "ext": ".json",
+      "size": 10507
+    },
+    {
+      "path": "data/processed/neet_2021_answer_key_reconciliation_report.json",
+      "ext": ".json",
+      "size": 9828
+    },
+    {
+      "path": "data/processed/neet_2021_audit_summary.json",
+      "ext": ".json",
+      "size": 1789
+    },
+    {
+      "path": "data/processed/neet_2021_diagram_contact_sheet.html",
+      "ext": ".html",
+      "size": 66187
+    },
+    {
+      "path": "data/processed/neet_2021_diagram_manifest.json",
+      "ext": ".json",
+      "size": 55409
+    },
+    {
+      "path": "data/processed/neet_2021_drawing_analysis.json",
+      "ext": ".json",
+      "size": 16877
+    },
+    {
+      "path": "data/processed/neet_2021_quality_audit.csv",
+      "ext": ".csv",
+      "size": 173002
+    },
+    {
+      "path": "data/processed/neet_2021_quality_audit.json",
+      "ext": ".json",
+      "size": 326884
+    },
+    {
+      "path": "data/processed/reports/ce3a_13_textbooks_staging_manifest.json",
+      "ext": ".json",
+      "size": 11993
+    },
+    {
+      "path": "data/processed/reports/ce3b_13_books_corpus_manifest.json",
+      "ext": ".json",
+      "size": 16344
+    },
+    {
+      "path": "data/processed/reports/ed_content_02_review_package_manifest.json",
+      "ext": ".json",
+      "size": 264
+    },
+    {
+      "path": "data/processed/reports/ei7a_pyq_coverage_matrix.json",
+      "ext": ".json",
+      "size": 60757
+    },
+    {
+      "path": "data/processed/reports/nl02_transfer_manifest.json",
+      "ext": ".json",
+      "size": 2432
+    },
+    {
+      "path": "data/processed/reports/nl03a1_dataset_synchronization_manifest.json",
+      "ext": ".json",
+      "size": 418
+    },
+    {
+      "path": "data/processed/reports/nl03a1_filesystem_relocation_manifest.json",
+      "ext": ".json",
+      "size": 422
+    },
+    {
+      "path": "data/processed/reports/nl03a_transfer_manifest.json",
+      "ext": ".json",
+      "size": 1627
+    },
+    {
+      "path": "data/processed/reports/nl03_rollback_manifest.json",
+      "ext": ".json",
+      "size": 1249
+    },
+    {
+      "path": "data/processed/reports/nl04a1_source_recovery_manifest.json",
+      "ext": ".json",
+      "size": 914
+    },
+    {
+      "path": "data/processed/reports/nl04a2_manifest_restoration.json",
+      "ext": ".json",
+      "size": 991
+    },
+    {
+      "path": "data/processed/reports/nl04a2_venv_rollback_manifest.json",
+      "ext": ".json",
+      "size": 834
+    },
+    {
+      "path": "data/processed/reports/nl_finalize_demo_environment_manifest.json",
+      "ext": ".json",
+      "size": 240
+    },
+    {
+      "path": "data/processed/reports/nl_stabilize_checkpoint_manifest.json",
+      "ext": ".json",
+      "size": 497
+    },
+    {
+      "path": "data/processed/reports/nl_stabilize_source_manifest_audit.json",
+      "ext": ".json",
+      "size": 568
+    },
+    {
+      "path": "data/processed/reports/sprint1_pyq_acquisition_manifest.json",
+      "ext": ".json",
+      "size": 27654
+    },
+    {
+      "path": "data/processed/reports/sprint2_pyq_granular_manifest.json",
+      "ext": ".json",
+      "size": 74065
+    },
+    {
+      "path": "data/processed/reports/sprint2_pyq_processing_checkpoint.json",
+      "ext": ".json",
+      "size": 739
+    },
+    {
+      "path": "data/processed/reports/sprint5_multimodal_pyq_checkpoint.json",
+      "ext": ".json",
+      "size": 1289
+    },
+    {
+      "path": "data/processed/reports/test_manifest.json",
+      "ext": ".json",
+      "size": 299
+    }
+  ]
+}

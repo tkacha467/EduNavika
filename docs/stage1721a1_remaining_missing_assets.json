@@ -1,0 +1,11 @@
+{
+  "stage": "1.7.21A.1",
+  "genuinely_missing_assets": [
+    {"asset": "JEE_MAIN_2027_SYLLABUS.pdf", "status": "NOT_FOUND", "target_dir": "GSEB-Dataset/Official_Exam_Assets/JEE_MAIN/Syllabus"},
+    {"asset": "JEE_ADVANCED_2026_BROCHURE.pdf", "status": "NOT_FOUND", "target_dir": "GSEB-Dataset/Official_Exam_Assets/JEE_ADVANCED/Information_Bulletins"},
+    {"asset": "NEET_UG_2026_SYLLABUS.pdf", "status": "NOT_FOUND", "target_dir": "GSEB-Dataset/Official_Exam_Assets/NEET_UG/Syllabus"},
+    {"asset": "NEET_UG_2021_FINAL_ANSWER_KEYS.pdf", "status": "NOT_FOUND_STANDALONE", "note": "Structured JSON report exists at data/processed/neet_2021_answer_key_reconciliation_report.json"},
+    {"asset": "JEE_MAIN historical question papers & final answer keys", "status": "NOT_FOUND"},
+    {"asset": "JEE_ADVANCED 2023 & 2024 official answer keys", "status": "NOT_FOUND"}
+  ]
+}

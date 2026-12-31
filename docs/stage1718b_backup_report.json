@@ -1,0 +1,37 @@
+{
+  "backup_dir": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426",
+  "sidecars": {
+    "edunavika_final_rc.db": {
+      "size_bytes": 1388544,
+      "sha256": "367FE649032FFEC580437835F649295B2107AC18E81CA95F3E9EA2E0BF6E9181"
+    },
+    "edunavika_final_rc.db-wal": {
+      "size_bytes": 218392,
+      "sha256": "014978547B38CF3E9A2F35E431474C50A7149B0D3E0F2A8AF7D55D98626EDF5B"
+    },
+    "edunavika_final_rc.db-shm": {
+      "size_bytes": 32768,
+      "sha256": "1DD12E0F02BD63E481D2EB3EF87D9CEB5704D58DC8ED041093656599ADBB443A"
+    }
+  },
+  "consistent_snapshot_sha256": "64666BBFA565FD098D92AF11DA6CACD07C4CA4D8880799B245C34FA2EC7A6FB6",
+  "consistent_check": {
+    "integrity": "ok",
+    "fk_errors": 0,
+    "counts": {
+      "standards": 3,
+      "subjects": 0,
+      "chapters": 0,
+      "topics": 0,
+      "curriculum_concepts": 0,
+      "textbook_volumes": 0,
+      "textbook_pages": 0,
+      "learning_contents": 0,
+      "users": 5,
+      "exam_topics": 0
+    },
+    "provenance_complete": 0,
+    "verified_body_eligible": 0,
+    "unresolved_eligible_leaks": 0
+  }
+}

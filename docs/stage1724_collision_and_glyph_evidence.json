@@ -1,0 +1,124 @@
+{
+  "stage": "1.7.24",
+  "raw_rows": 602,
+  "agg_unique": 494,
+  "math_unique": 497,
+  "collision_groups": [
+    {
+      "paper": "JEE_ADV_2023_P1_EN",
+      "ids": [
+        "fc8d71a9-68c4-46ca-828b-cf1bc07f9596",
+        "1b1aa4c3-bb0c-42bb-b392-d94d041389b5"
+      ],
+      "qnums": [
+        9,
+        9
+      ],
+      "raw_snippets": [
+        "Let \n2\nn \nbe a natural number and \n:[0,1]\nf\n be the function defined by\n1\n(1 2\n)\n if 0\n2\n1\n3\n2 (2\n1)\n if 2\n4\n( )\n3\n1\n",
+        "Let \n2\nn \nbe a natural number and \n:[0,1]\nf\n be the function defined by\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+      ],
+      "agg_norm": [
+        "let 2 n be a natural number and 0 1 f be the function defined by 1 1 2 if 0 2 1 3 2 2 1 if 2 4 3 1 4",
+        "let 2 n be a natural number and 0 1 f be the function defined by 1 1 2 if 0 2 1 3 2 2 1 if 2 4 3 1 4"
+      ],
+      "math_norm": [
+        "Let 2 n  be a natural number and :[0,1] f  be the function defined by 1 (1 2 ) if 0 2 1 3 2 (2 1)",
+        "Let 2 n  be a natural number and :[0,1] f  be the function defined by              "
+      ]
+    },
+    {
+      "paper": "JEE_ADV_2024_P1_EN",
+      "ids": [
+        "447b56ba-a445-4652-9472-455a9711ab26",
+        "f6f1953f-b425-4152-884c-3f1054311ee8"
+      ],
+      "qnums": [
+        8,
+        8
+      ],
+      "raw_snippets": [
+        "Let \n3 2\na =\nand \n1/6\n1\n5\n6\nb =\n.  If ,x y \n are such that\n(\n)\n5\n4\n3\n2\nlog\n18\na\nx\ny\n+\n=\n           and\n(\n)\n2\nlog\n1080 ,",
+        "Let \n3 2\na =\nand \n1/6\n1\n5\n6\nb =\n.  If ,x y \n are such that\n5\n4\n3\n2\nlog\n18\na\nx\ny\n+\n=\n           and\n(\n)\n(\n)\n2\nlog\n1080 ,"
+      ],
+      "agg_norm": [
+        "let 3 2 a and 1 6 1 5 6 b if x y are such that 5 4 3 2 log 18 a x y and 2 log 1080 b x y then 4 5 x ",
+        "let 3 2 a and 1 6 1 5 6 b if x y are such that 5 4 3 2 log 18 a x y and 2 log 1080 b x y then 4 5 x "
+      ],
+      "math_norm": [
+        "Let 3 2 a = and 1/6 1 5 6 b = . If ,x y  are such that ( ) 5 4 3 2 log 18 a x y + = and ( ) 2 log 1",
+        "Let 3 2 a = and 1/6 1 5 6 b = . If ,x y  are such that 5 4 3 2 log 18 a x y + = and ( ) ( ) 2 log 1"
+      ]
+    },
+    {
+      "paper": "JEE_ADV_2025_P1_EN",
+      "ids": [
+        "b51a8354-d71b-4b92-935b-486783f93f83",
+        "1f79d0c6-9a00-4fbd-bbd5-2259caf3df97"
+      ],
+      "qnums": [
+        14,
+        27
+      ],
+      "raw_snippets": [
+        "List-I shows four configurations, each consisting of a pair of ideal electric dipoles. Each dipole has \na dipole moment ",
+        "List-I shows four configurations, each consisting of a pair of ideal electric dipoles. Each dipole has \na dipole moment "
+      ],
+      "agg_norm": [
+        "list i shows four configurations each consisting of a pair of ideal electric dipoles each dipole has",
+        "list i shows four configurations each consisting of a pair of ideal electric dipoles each dipole has"
+      ],
+      "math_norm": [
+        "List-I shows four configurations, each consisting of a pair of ideal electric dipoles. Each dipole h",
+        "List-I shows four configurations, each consisting of a pair of ideal electric dipoles. Each dipole h"
+      ]
+    }
+  ],
+  "jee25_unresolved": [],
+  "glyph_decode_feasibility": {
+    "samples_tested": 5,
+    "total_tokens_decoded": 12407,
+    "samples": [
+      {
+        "id": "d6f32c22-792d-4fe8-820f-5d9828e029fb",
+        "volume": "Std 11 Physics (Part 1)",
+        "page": 49,
+        "tokens_decoded": 2561,
+        "before_snip": "/c80/c72/c89/c83/c73/c67/c83/c51/c50 /c70/c105/c103/c46/c32/c51/c46/c57/c32 /c40/c97/c41 /c85/c110/c",
+        "after_snip": "PHYSICS32 Fig. 3.9  (a) Unit vectors   \u0003J/c1/c1, \u0003K and  \u0003L lie along the x-, y-, and z-axes. (b) A "
+      },
+      {
+        "id": "77614c6a-162b-435f-8bdd-f05cd400bec9",
+        "volume": "Std 11 Physics (Part 1)",
+        "page": 54,
+        "tokens_decoded": 1624,
+        "before_snip": "/c77/c79/c84/c73/c79/c78/c32/c73/c78/c32/c65/c32/c80/c76/c65/c78/c69 /c51/c55 t /c78/c111/c116/c101/",
+        "after_snip": "MOTION IN A PLANE 37 t Note that in one dimension, the velocity and the acceleration of an object ar"
+      },
+      {
+        "id": "7be73f5d-2f2f-4273-a152-09b892298a35",
+        "volume": "Std 11 Physics (Part 1)",
+        "page": 59,
+        "tokens_decoded": 2477,
+        "before_snip": "/c80/c72/c89/c83/c73/c67/c83/c52/c50 t /c97 /c99/c32/c32/c61/c32/c32/c32 /c87 /c51 § · ̈ ̧© 1 /c118/",
+        "after_snip": "PHYSICS42 t a c  =    W 3 § · ̈ ̧© 1 v =  v2/R (3.43) Thus, the acceleration of an object moving wit"
+      },
+      {
+        "id": "b2a1bc73-5ea3-4359-a180-58f5b152ac16",
+        "volume": "Std 11 Physics (Part 1)",
+        "page": 71,
+        "tokens_decoded": 2736,
+        "before_snip": "/c80/c72/c89/c83/c73/c67/c83/c53/c52 /c99/c104/c97/c114/c97/c99/c116/c101/c114/c32/c111/c102/c32/c10",
+        "after_snip": "PHYSICS54 character of momentum has not been evident. In the examples so far , momentum and change i"
+      },
+      {
+        "id": "5bcf04e7-7ed8-4916-988e-16db410da084",
+        "volume": "Std 11 Physics (Part 1)",
+        "page": 72,
+        "tokens_decoded": 3009,
+        "before_snip": "/c76/c65/c87/c83/c32/c79/c70/c32/c77/c79/c84/c73/c79/c78 /c53/c53 t t /c99/c111/c109/c112/c111/c110/",
+        "after_snip": "LAWS OF MOTION 55 t t component of velocity normal to the force remains unchanged. For example, in t"
+      }
+    ]
+  }
+}

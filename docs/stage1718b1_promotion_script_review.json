@@ -1,0 +1,19 @@
+{
+  "stage": "1.7.18B.1",
+  "expected_repo_path": "D:\\EduNavika\\backend\\scripts\\stage1718b_promote_dev.py",
+  "exists_at_repo_path": false,
+  "actual_scratch_path": "C:\\Users\\ikaka\\.gemini\\antigravity\\brain\\c837d4af-fb5a-4bb8-9755-cf30d4dc1ce6\\scratch\\stage1718b_promote_dev.py",
+  "review": {
+    "preserves_main_db_wal_shm_before_checkpoint": false,
+    "refuses_unsafe_promotion_when_wal_shm_present": true,
+    "verifies_backup_integrity": true,
+    "performs_wal_checkpoint": false,
+    "uses_atomic_os_replace": true,
+    "preserves_rollback_capability": true
+  },
+  "required_changes": [
+    "Explicitly back up main DB + -wal + -shm sidecar files before any checkpoint.",
+    "Run PRAGMA wal_checkpoint(TRUNCATE) only after safe closure, then confirm WAL/SHM cleared or checkpointed.",
+    "Preserve atomic same-volume os.replace() and automatic rollback."
+  ]
+}

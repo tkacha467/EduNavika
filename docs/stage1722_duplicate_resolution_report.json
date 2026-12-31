@@ -1,0 +1,32 @@
+{
+  "per_paper": {
+    "JEE_ADV_2023_P1_EN": {
+      "raw_rows": 128,
+      "canonical_text_unique": 83,
+      "exact_duplicate_excess": 45,
+      "duplicate_groups": 34
+    },
+    "JEE_ADV_2024_P1_EN": {
+      "raw_rows": 130,
+      "canonical_text_unique": 93,
+      "exact_duplicate_excess": 37,
+      "duplicate_groups": 26
+    },
+    "JEE_ADV_2025_P1_EN": {
+      "raw_rows": 144,
+      "canonical_text_unique": 122,
+      "exact_duplicate_excess": 22,
+      "duplicate_groups": 22
+    },
+    "NEET_2021_M4": {
+      "raw_rows": 200,
+      "canonical_text_unique": 199,
+      "exact_duplicate_excess": 1,
+      "duplicate_groups": 1
+    }
+  },
+  "total_raw": 602,
+  "total_canonical_text_unique": 497,
+  "total_exact_duplicate_excess": 105,
+  "duplicate_group_count": 83
+}

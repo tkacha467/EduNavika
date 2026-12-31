@@ -1,0 +1,20 @@
+{
+  "stage": "1.7.18",
+  "source": "D:\\EduNavika\\data\\ce3b_staging.db",
+  "source_snapshot": "D:\\EduNavika\\backups\\stage1718_source_snapshot.db",
+  "dev_original": "D:\\EduNavika\\data\\demo\\edunavika_final_rc.db",
+  "dev_backup": "D:\\EduNavika\\backups\\stage1718_dev_pre_merge.db",
+  "candidate": "D:\\EduNavika\\data\\stage1718_dev_candidate.db",
+  "tables_order": [
+    "subjects",
+    "chapters",
+    "topics",
+    "textbook_volumes",
+    "curriculum_concepts",
+    "textbook_pages",
+    "learning_contents"
+  ],
+  "standard_mapping_strategy": "explicit grade_number match (11->dst11, 12->dst12); preserve dst10",
+  "pk_strategy": "preserve source UUIDs for subjects..learning_contents so content_metadata.textbook_id stays exact",
+  "idempotency": "INSERT skip by existing primary key; single BEGIN IMMEDIATE transaction"
+}

@@ -1,0 +1,1741 @@
+{
+  "stage": "SYNC-03",
+  "timestamp": "2026-12-31",
+  "workspace": "D:\\EduNavika_Integration",
+  "checkpoint_dir": "D:\\EduNavika_Sync_Backups\\sync03_checkpoint_20261231",
+  "branch": "integration/isha-tushar-sync",
+  "head": "4b830fb3fcdb22a4c7a945bffbf3ca4a7be8ea44",
+  "tracked_modified_count": 17,
+  "tracked_modified": [
+    ".env.example",
+    "backend/app/api/v1/endpoints/auth.py",
+    "backend/app/core/config.py",
+    "backend/app/ingestion/content_eligibility.py",
+    "backend/app/retrieval/dense.py",
+    "backend/app/retrieval/hybrid.py",
+    "backend/app/retrieval/lexical/bm25.py",
+    "backend/app/retrieval/service.py",
+    "backend/app/services/authentication_service.py",
+    "backend/app/services/textbook_rag_service.py",
+    "data/processed/reports/ce2_pilot_std11_physics_p1_report.json",
+    "docs/PROJECT_STATUS.md",
+    "docs/ROADMAP.md",
+    "frontend/src/routes/router.ts",
+    "frontend/src/services/api.ts",
+    "frontend/src/services/authService.ts",
+    "run_edunavika.bat"
+  ],
+  "tracked_patch_file": "D:\\EduNavika_Sync_Backups\\sync03_checkpoint_20261231\\tracked_changes.patch",
+  "tracked_patch_bytes": 50617,
+  "tracked_patch_sha256": "2a8a85e9fab207100ead7fb23884440ea00ebea5fcfe2c113161a440a58abf7c",
+  "untracked_count": 283,
+  "untracked_verify_errors": 0,
+  "untracked_files": [
+    {
+      "path": "backend/app/domain/question_eligibility.py",
+      "size": 4079,
+      "sha256": "081dab27e16d24a29daa25eab94b9ab253abb23b98525d7d08a7b4e2ccc925d0",
+      "verified": true
+    },
+    {
+      "path": "backend/app/domain/syllabus_mapping.py",
+      "size": 11666,
+      "sha256": "172fe621e89f2fb6eb28b312465daa36322a50f6815e6839483ca752c9ed0744",
+      "verified": true
+    },
+    {
+      "path": "backend/app/ingestion/exam_asset_registry.py",
+      "size": 8136,
+      "sha256": "822c72f87c06206f3929dbeb9da07db5be1ec4697c7be7e05c67907f358f6729",
+      "verified": true
+    },
+    {
+      "path": "backend/app/ingestion/glyph_recovery.py",
+      "size": 13666,
+      "sha256": "9687b00c580fac4795e12c59fc88405b037ab229619b2d583e18b0e820e30008",
+      "verified": true
+    },
+    {
+      "path": "backend/app/ingestion/provenance_backfill.py",
+      "size": 7103,
+      "sha256": "7ec9d633c2f14dc55397a865cd3e2d7d69b63b51e7a796c0ce5b6d3f57e59ed7",
+      "verified": true
+    },
+    {
+      "path": "backend/app/ingestion/pyq_reconstruction.py",
+      "size": 8278,
+      "sha256": "a7ffec95337bc16bbbf4483ad79cd15478cec7fbaf6130178a9015bbf0270d13",
+      "verified": true
+    },
+    {
+      "path": "backend/app/ingestion/section_role_classifier.py",
+      "size": 9845,
+      "sha256": "cd6dce5a7731a78762245e73a182f7c65d6bcdb2aecbcc7b756b012d1e154240",
+      "verified": true
+    },
+    {
+      "path": "backend/app/ingestion/textbook_corpus_migration.py",
+      "size": 27934,
+      "sha256": "c2fa838ec9c9def5b401c6bd8e8b97530af303b50e0856759d34781131dc3dd5",
+      "verified": true
+    },
+    {
+      "path": "backend/app/models/syllabus_models.py",
+      "size": 3916,
+      "sha256": "43c7a6e47ff0ee5f37ad983742bc9cf31f12002ab2fd874e1078683f57f644ea",
+      "verified": true
+    },
+    {
+      "path": "backend/scripts/ensure_dev_env.py",
+      "size": 3091,
+      "sha256": "6c2508e57fec9fe479dd8ea71b50505b114218e795206f4ceaf3dea3a6381a2a",
+      "verified": true
+    },
+    {
+      "path": "backend/scripts/init_dev_db.py",
+      "size": 6694,
+      "sha256": "5488ec53254d57a1ffadf27b4be708ee759950bce6e972fe53ad56f6cd3aaecd",
+      "verified": true
+    },
+    {
+      "path": "backend/scripts/stage1718_integrate_gseb_curriculum.py",
+      "size": 8392,
+      "sha256": "ab588ca64455890a0aa650f6e9e8cf4e385f3cccb6c737ad6c89d1ff3b9473ca",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_p0_1_dev_entry_flow.py",
+      "size": 7356,
+      "sha256": "76911f3f10c2dab3202cc9c40b909a2dc434d78d926a8938f2a25f216ffe6d14",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_p0_auth_audit_regression.py",
+      "size": 9083,
+      "sha256": "64354ab06c38745089bc47bef3f4ecb354b8d63ee2b42b7bd826640bdb312b78",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_p1_auth_security_hardening.py",
+      "size": 7499,
+      "sha256": "17318bcda2864220b1839b0ce797e579e250e172c9325b1add63414bdad3c10f",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_12_4_provenance_scoping.py",
+      "size": 6171,
+      "sha256": "a8404103cba391de49eebaba58ed6aa45aeaf89914e4ad243a1350012e704f76",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_12_8_unified_migration.py",
+      "size": 8361,
+      "sha256": "dd7443de7035c8351055fc86aa77e0b1782b8de9f52067fd4d976ad510488d6c",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_20_exam_asset_and_eligibility.py",
+      "size": 4455,
+      "sha256": "758eb54421404124b1949e13aa18888a0491e7ff95e315df108897024e01e6e5",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_21_syllabus_mapping.py",
+      "size": 4730,
+      "sha256": "4558978299e5ecf6fcaa2caaad18efc8a7b845b0488f88cfdced33f443cba283",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_21a_persistent_syllabus.py",
+      "size": 7306,
+      "sha256": "327791ba7d869d4aa4ca8f17a43eb28ea11aa64510c29f06b40e9c3696d8f548",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_22_pyq_reconstruction.py",
+      "size": 2432,
+      "sha256": "e7299980fac992916ef1fe4b7b1cdb6e627d41c24da5ab2cba86ede8e862fb96",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_23_math_norm_and_handoff.py",
+      "size": 1699,
+      "sha256": "6c39f0b99546fd37e8085c3810e57f8816194d37cafcfec4ee5ad8714e0de59c",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_25_glyph_recovery.py",
+      "size": 5700,
+      "sha256": "123fcaa90c714f2584a58217d1b1dff211488a9123cf593d322a3c203edbb985",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_26_retrieval_eval.py",
+      "size": 7128,
+      "sha256": "ddab5fbf3f8c40149a66410d26d16ef074441680a5237922161240a8839669dc",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_6_section_role_eligibility.py",
+      "size": 5853,
+      "sha256": "5cbac7f2daeea72688c428216426a0d6809684154e1321df9db0eac1fad55988",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_7_retrieval_leakage.py",
+      "size": 8279,
+      "sha256": "68a39634d0ac6391198fde7449e607e5fafa502a0b903a9ea25ac26d6eedbfde",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_8_production_enforcement.py",
+      "size": 6619,
+      "sha256": "f1a78b32f53570ef555e2f2d84feb7bf4033f68e85d19372d1949207b6f085e0",
+      "verified": true
+    },
+    {
+      "path": "backend/tests/test_stage1_7_9_metadata_hydration.py",
+      "size": 4711,
+      "sha256": "28c7891139da606d0e1c8db00d08de76c5f0ae5cbf51e182013b2162cbab63f5",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei3_e2e_screenshots/01_physics_workspace_approved.png",
+      "size": 216019,
+      "sha256": "f5991789b74276c58519fa61124a931bca0eadaa3489bf8aafcf22a81418323c",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei3_e2e_screenshots/02_chemistry_insufficient_evidence.png",
+      "size": 226330,
+      "sha256": "b8bae3402a22525037de50f98a7abfe41587111b15807b8ea3b33dbfff0caa23",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei4b_e2e_screenshots/ei4b_reviewer_validation_failed.png",
+      "size": 327287,
+      "sha256": "2ccf39bc48fb3a864fe1341466588771df0f961248b95f04a57d55a4ef2342bb",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei4b_e2e_screenshots/ei4b_reviewer_validation_passed.png",
+      "size": 313914,
+      "sha256": "85751ce78c22484c8d81a0a291d883df7c15802592a3a031bd06b76f7d3dec15",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei4r_e2e_screenshots/ei4r_batch_cancelled.png",
+      "size": 464632,
+      "sha256": "ca0b296571cd4ee785b45d48b957092b3b93ce558a5089d82d905468d704db90",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei4r_e2e_screenshots/ei4r_revalidated_passed.png",
+      "size": 432735,
+      "sha256": "c3cc22f39ffbfe7ad2794bc2397e44b2630408b0500652c00d04f4e8c4baa694",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei5d_e2e_screenshots/ei5d_empty_profile.png",
+      "size": 331737,
+      "sha256": "3bcc328d11ceb4664691d676f90ed3e53910e8bb25decc0568527a58bd50dbbc",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei5d_e2e_screenshots/ei5d_populated_profile.png",
+      "size": 618286,
+      "sha256": "2a3d0a43e7ee03beca88c5fd7261eaf12e7438640ca54c915ea36d5bd1c11c83",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/ei6c_e2e_screenshots/ei6c_adaptive_feedback_and_profile.png",
+      "size": 585992,
+      "sha256": "223782d06f4da82eecade0d68beaa9af986fa620e11bab904f784c8b10ecb144",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/01_landing.png",
+      "size": 350547,
+      "sha256": "44fb8c3630c331bdaec1fdf5346393e6701b4d144f77bfc05ea81e69fe8a5215",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/02_register.png",
+      "size": 385236,
+      "sha256": "e56dea8fece8b8b9c32224fe812db9963994c716c7c0611c732b6c069306b912",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/03_login.png",
+      "size": 424929,
+      "sha256": "4d839dcf19abb2ab6133e83bbf4bc47906ba23238bbb4f0db1350642857dac84",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/04_onboarding.png",
+      "size": 73992,
+      "sha256": "098ef4f79f2caf303f53a742d8f1fc14404c005689f80b9a8ee5b9d62538dbd0",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/05_student_dashboard.png",
+      "size": 326731,
+      "sha256": "b1b40042531587d42dfec69c1b6242f682a30b13314b8880a408283c99fca722",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/06_student_subjects.png",
+      "size": 127862,
+      "sha256": "bf6cfc9ab4ac99d716714a6301b574dfa49495be6feba5f653142414074648fe",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/07_student_learning.png",
+      "size": 209815,
+      "sha256": "4c75c2496fbf49faa609ac3d766e115601a935ffedd2ffb8faf502a229b5923f",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/08_student_exams.png",
+      "size": 144593,
+      "sha256": "33d1b6a569826213444a4364b992a112558cfdf70b078e0738155b6df5701cfb",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/09_student_pyqs_redirect.png",
+      "size": 326718,
+      "sha256": "2763fbc3bf6975e18e531fc687e8f8db2c9f1b562c8696bde69268a49b45322c",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/10_student_concept_lab.png",
+      "size": 181242,
+      "sha256": "8f10760d9dc81855fa4f56fb5275edf56c33fc919bc1f1f077aad2339a8d3fd5",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/11_student_checkpoints.png",
+      "size": 141859,
+      "sha256": "46be560ff5e008150e8b70d0d0c4191b0e3aa535568cc1364dfe11e0c89cb220",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/12_student_revision.png",
+      "size": 165824,
+      "sha256": "a14e682df2178ab3f35709b2bc9c61e7fd93fdd5d1e73ca4e083cdf32fbf3a7c",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/13_student_practice.png",
+      "size": 102986,
+      "sha256": "40726058f3c0f87fe1e7c232c65bd2aaac9c6bfce2062e0f4d9b9098f4eac9bb",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/14_teacher_dashboard.png",
+      "size": 239216,
+      "sha256": "2060e36b2fe881a5f737e5e850f2b31170c315f01e6aac47b0cc7b107b81db2a",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/pr02_screenshots/15_teacher_review.png",
+      "size": 67018,
+      "sha256": "cfed80753138c8141db7dfb969dced04c0c6857b99d4f86b038efdae86811b1c",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint5_e2e_screenshots/01_cbt_diagram.png",
+      "size": 122613,
+      "sha256": "d96ae9cbf9be3f1fca5fe395e90de4a394807d9e68f5b1a887cae60d5661ecce",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint5_e2e_screenshots/02_diagram_zoom.png",
+      "size": 99285,
+      "sha256": "36b66a3b6bed5e2e9e15b81f7365e77a494d2789c9ce98ccf906ce26a0579f4a",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint5_e2e_screenshots/03_copilot_results.png",
+      "size": 182015,
+      "sha256": "85b5d40b47ff571ad23153c9148cb14010319bbf9ad866fcaedd3c4b7cefde98",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint5_e2e_screenshots/04_checkpoints.png",
+      "size": 144542,
+      "sha256": "dab5ee234a0d8e3287ce636f3953091ce12ec694530f3244269fd472e266ad66",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint5_e2e_screenshots/05_reviewer_multimodal.png",
+      "size": 162796,
+      "sha256": "2dba8dae310c7df5947d30afc0dcf8c601971864720b8bcd888b695eb23cff8d",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint5_e2e_screenshots/06_mobile_cbt.png",
+      "size": 70326,
+      "sha256": "42de7b526cb0fce721d2233d8faf0845771e9b29d5b3e6f5e87f95981f20636c",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/01_dashboard_no_history.png",
+      "size": 473631,
+      "sha256": "b440bc2d8ff380857544ed9b34bfc93eb51ac9f08933771871390417e9a1c0ee",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/02_learning_navigator_action.png",
+      "size": 137326,
+      "sha256": "f81be9c16cd04f1dc1a40d3464cd89b9610f43fc90c50096b935dbf9e33b801f",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/03_content_availability_states.png",
+      "size": 798506,
+      "sha256": "d791f32265d14e09b08083cb70ea859c24c8abdde353150fda75a2671d158fa5",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/04_knowledge_dna_and_mistakes.png",
+      "size": 199052,
+      "sha256": "7f256ba588268ef88f5cb114c90d9053880691e95ab59afa3e85af2f0750cefe",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/05_revision_interface.png",
+      "size": 170305,
+      "sha256": "7de6c6bda3c7ca12a748d2b594b533914b59abe2e50c098182ae41365a39a6eb",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/06_concept_lab_integration.png",
+      "size": 163181,
+      "sha256": "98904ed04b0d8519300b8aaef41a752286dae774189d76795e8d9b2f36e727f5",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/07_contextual_copilot.png",
+      "size": 541477,
+      "sha256": "097d2d298a66565442a03acdb3f208cc2f8b0dd33aa45c6f0b270a956bdeb55e",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6d_e2e_screenshots/08_mobile_navigation.png",
+      "size": 372796,
+      "sha256": "a3f90a917d97c2149a0ade5df51a22ccd1459cceb6fe961707767530bb222c17",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/01_login_and_navigator.png",
+      "size": 444711,
+      "sha256": "38eeeb22d4917e93fb407e0a9bdf1178dfdf2c4bf72635b2a50cfb662fb0b3fa",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/02_concept_lab.png",
+      "size": 170210,
+      "sha256": "a2340c5e359d497ad35368baaf2a35cab21f482d235344db4f51364a3c9ce3bb",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/03_exam_submitted.png",
+      "size": 148536,
+      "sha256": "2f29f3b3805436b6aced312aadead67419c809b14ad846e1924717e1a2c16b3a",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/04_mistake_notebook.png",
+      "size": 151900,
+      "sha256": "61eeaa2df1e966b521375753ef7601ab711fc275f31b1a9837da4679b57e49e5",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/05_knowledge_dna.png",
+      "size": 181928,
+      "sha256": "3a39ff3707b4afbd4f31985096ad9dacbc2fbe4e469657ca72708b55aa232009",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/06_next_recommendation.png",
+      "size": 427921,
+      "sha256": "d0c8e15fb4dea7d8aad04f3abcc6036fa61545d0a4780c3bb7abe3020bb3d025",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint6f_e2e_screenshots/07_mobile_dashboard.png",
+      "size": 297872,
+      "sha256": "89e2d8439935417fce7eef60f17b44b7cad8f5debb1b39be73a173df845b9ada",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7d_e2e_screenshots/01_teacher_desktop_drilldown.png",
+      "size": 375200,
+      "sha256": "4447be6683d9bd86a10b3e36d935a2351f76b0fcd1a4300806fb8ce155d38de3",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7d_e2e_screenshots/02_teacher_tablet.png",
+      "size": 266736,
+      "sha256": "3e2994f85c5ab2de86b135a0992c4f177be6b1051a1346621c07e65e31d45727",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7d_e2e_screenshots/03_teacher_mobile.png",
+      "size": 229313,
+      "sha256": "c4fd3b3911bcdfa4a504b72076c02b5d77bd3cde6b3399eae94c199619a36a2b",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7e_e2e_screenshots/01_teacher_assigned.png",
+      "size": 395847,
+      "sha256": "c7ca09668839b24a5f6fd2809850a41971856d092dbbac97daef813223561da9",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7e_e2e_screenshots/02_student_assigned_activity.png",
+      "size": 434540,
+      "sha256": "1b94ce96f486b4b02b8e4eb52d9ad505625695251e25bf661fa15595c58b6a33",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7f_e2e_screenshots/01_teacher_dashboard.png",
+      "size": 364619,
+      "sha256": "b691232069ab276335326aa580add70802aa2ff9a7c7aa38bc87b7d8c426ac22",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7f_e2e_screenshots/02_teacher_interventions_created.png",
+      "size": 456260,
+      "sha256": "0fb4ebb2821a930193f6bcb194c78cbb5d62190d3af9d2d28596508ff5cb6396",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7f_e2e_screenshots/03_student_assigned_activities.png",
+      "size": 488042,
+      "sha256": "7f2aaf41294c04cca0c70f0b3c9db469f8cb1edaf901f16667de592033af783b",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7f_e2e_screenshots/04_student_completed.png",
+      "size": 521497,
+      "sha256": "6eb5f7ea7fa08c85918aa113705446f625a4c1c1a93846d570e31b07d5dbedae",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7f_e2e_screenshots/05_teacher_progress_updated.png",
+      "size": 415948,
+      "sha256": "d74183bdc1209cbe88bcf11338988144fd757233c7c0d5ad3fcc4ee93ed8df5e",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint7f_e2e_screenshots/06_teacher_mobile.png",
+      "size": 314361,
+      "sha256": "76a373b99f972281165bfd0079e0cd36d3dc2a526b857b515843c16c8cddb5cd",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint8d_e2e_screenshots/01_reviewer_mcq_queue.png",
+      "size": 243493,
+      "sha256": "b3ceb6d6bbbe40dca8de8aa650f0d5648e9097d87e649cb4d32059922e4406ca",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint8d_e2e_screenshots/02_student_checkpoints_r1.png",
+      "size": 457190,
+      "sha256": "04f15522709d90f5fc507423d5f9b2015c25039ed65a8fc1d634667d8491d081",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9c_e2e_screenshots/01_reviewer_9c.png",
+      "size": 288910,
+      "sha256": "b623aeb27755375687164f2cea9104e1a9ae7b9c94f32ac5231dc39ea5977879",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9c_e2e_screenshots/02_student_learning_9c.png",
+      "size": 753818,
+      "sha256": "b6d2379ba96f87a656af1eb18711358f39f09d55f2b1de860886883d93dc7547",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9d_e2e_screenshots/01_cbt_active_9d.png",
+      "size": 117504,
+      "sha256": "eab3097a9e2a44a13c7a62c6bbdb1624b75484c5086f2dfd2817adb4f1fed293",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9d_e2e_screenshots/02_cbt_results_9d.png",
+      "size": 212018,
+      "sha256": "ed4f786a6ed6681dc0ea77253c3c2e0136ed94f74c0861499a9c0a2bcc65c4ce",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9e_e2e_screenshots/01_student_dashboard_9e.png",
+      "size": 470009,
+      "sha256": "75cecbe0de366f28fb0fdb085a0504680c3963bbe537713dcae62af0a7bd07b9",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9f_e2e_screenshots/01_reviewer_queue_9f.png",
+      "size": 77650,
+      "sha256": "d74463bc9208b3a3a838803270e2dd20347d2343656051350c25f4de1bbfb514",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9f_e2e_screenshots/02_student_dashboard_9f.png",
+      "size": 80053,
+      "sha256": "6c8e462c00d1b9d96381449840922926cc8686e954cc762f8ea7b4cfc48a44c5",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9f_e2e_screenshots/03_student_learn_9f.png",
+      "size": 482142,
+      "sha256": "c2ff2b8914fceaa9b5dff590ad9cf08a7ad80bd3732c82709deeceff895b8b6f",
+      "verified": true
+    },
+    {
+      "path": "data/processed/reports/sprint9f_e2e_screenshots/04_student_revision_9f.png",
+      "size": 177454,
+      "sha256": "a43f63a7425a91f2237bf6c43e6a8eb3c9362bff846a768a752d873d3beb20e3",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC01_CONFLICT_AND_RISK_REGISTER.md",
+      "size": 1457,
+      "sha256": "053a5b9469b5d1db14fdb51f896f0bbda46ffe661cd487515a1d97ecc7437d7f",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC01_FINAL_VERDICT.md",
+      "size": 988,
+      "sha256": "8f70154469a772c77dd74f9ad34a7bca00dc837d5e342283ee633328f7c8305e",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC01_INTEGRATION_PLAN.md",
+      "size": 1648,
+      "sha256": "ec02eff7aea90d7efb845fa07f60c1974b254be6783461496d5c6d8cb9e11353",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC01_LOCAL_REPOSITORY_PREFLIGHT.md",
+      "size": 2186,
+      "sha256": "e33ab0b2e0cac0e68223e8e1466f5403b5635c00f3ec92ffb4e12d3da85784dd",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC01_REMOTE_BRANCH_INVENTORY.md",
+      "size": 1548,
+      "sha256": "6b7acd2a870cf3119f1f7d245905d574285fa66c96bc9c4deea8edf634a16b63",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC01_TUSHAR_ISHA_COMPARISON.md",
+      "size": 1556,
+      "sha256": "e683a5bda8a5e8597ddc3a9b5072cee45432147e69665cc0c50e8b1eaa9b2bb2",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_CONFLICT_RESOLUTION_REPORT.md",
+      "size": 7043,
+      "sha256": "59c6465d818bc8ec8355b8760bd578f771f8d1b18e044850afd07a6b11332b97",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_CURRICULUM_INTEGRATION_REPORT.md",
+      "size": 4122,
+      "sha256": "9086cd6ccd6bab0737740760911eba27fe360bf86a153d34cbde36454ffb76a4",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_DATABASE_COMPATIBILITY_REPORT.md",
+      "size": 2702,
+      "sha256": "3e1ed871e1bef948fafba3b6770dfa19f30538f2b0adabda171c5e3289ca50f4",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_DEPENDENCY_BLOCKER_REGISTER.md",
+      "size": 1841,
+      "sha256": "48dec6b513005e0c2b6be946f8914b292f3cdbcb3f5259b54b92b718822c0045",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_FILE_DISPOSITION_MANIFEST.json",
+      "size": 168857,
+      "sha256": "45235b32536556349b262e44ec869a88793ec91f0037fba0e039dc9d0a215409",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_FINAL_VERDICT.md",
+      "size": 4241,
+      "sha256": "806d8c30e7e0f3d98102136fd69a4c9f930263c176b532a754c61b209b31e33d",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_PREFLIGHT_REPORT.md",
+      "size": 4313,
+      "sha256": "6e86dd8a2535248ed3a3dd7e83ca04e0168c0bb0dd755e324c9f742d2310d63a",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_PRESERVATION_AUDIT.json",
+      "size": 20231,
+      "sha256": "82808069de8a74fd9da28d44417d5b6fe63dbf45a361ec9391c9e53e08bee357",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_SECURITY_RECONCILIATION_REPORT.md",
+      "size": 2158,
+      "sha256": "8797bdcdd2c7c049c5391763b1d28b43ecdb6507edac78d8a6d068428fc6e3e4",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_UNIFIED_ARCHITECTURE_REPORT.md",
+      "size": 3653,
+      "sha256": "e62933918651bbeab8444b3887de51ffff6a0760d9bb1f9be0144d796cbe627b",
+      "verified": true
+    },
+    {
+      "path": "docs/SYNC02R4_VALIDATION_REPORT.md",
+      "size": 4721,
+      "sha256": "3802e2928e72742e8d12d960f2eab0cda707c37b3eed97c6987464ff497b12e6",
+      "verified": true
+    },
+    {
+      "path": "docs/authentication_authorization_audit.md",
+      "size": 9035,
+      "sha256": "5ad809d21e9c691ba8ed6a5cfc3f26d69579861966dbe86c5f3a57cbbe643ee0",
+      "verified": true
+    },
+    {
+      "path": "docs/handoff/ISHA_HANDOFF_STAGE_1_7_23.md",
+      "size": 2474,
+      "sha256": "877bfc87b10f8861b3d7057181fa42a620c6fe6b48f1688a339a051fdbe07123",
+      "verified": true
+    },
+    {
+      "path": "docs/handoff/ISHA_HANDOFF_STAGE_1_7_24.md",
+      "size": 2505,
+      "sha256": "6274159682dc2c8a44944e596bd4a41708859dc8bf1309e9d39b4669361373e0",
+      "verified": true
+    },
+    {
+      "path": "docs/handoff/ISHA_HANDOFF_STAGE_1_7_25.md",
+      "size": 1420,
+      "sha256": "f68339f3117ab741b3cdbb316d5cf609bec0da8955cc8ac1f9b45cb50e085b9a",
+      "verified": true
+    },
+    {
+      "path": "docs/handoff/ISHA_HANDOFF_STAGE_1_7_26.md",
+      "size": 1108,
+      "sha256": "bc9d1194dd628456d0fee2204e9a45459808824fb9e5e64efb1f1f273897ff1c",
+      "verified": true
+    },
+    {
+      "path": "docs/handoff/ISHA_HANDOFF_STAGE_1_7_26A.md",
+      "size": 1221,
+      "sha256": "148420f830868e491b4379d72b4af9f881add0193ac0c44aac11937b84a7ae27",
+      "verified": true
+    },
+    {
+      "path": "docs/p0_1_authentication_environment_remediation.md",
+      "size": 5318,
+      "sha256": "406e65926edf0fe412507a682e8f402c2d13fbfc856b4a33ad57e5dbfbcb0304",
+      "verified": true
+    },
+    {
+      "path": "docs/p1_authentication_security_hardening.md",
+      "size": 4741,
+      "sha256": "9c2227ba7c6ad6d885142f84610a87af68675ae72b2c706d7ee66cf69c3f4abb",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17121_near_domain_validation_report.md",
+      "size": 2577,
+      "sha256": "9310580dc8315b46f9d979bdd910b9259822ca37c6a9a084b687be9e362baecd",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17122_provenance_aware_retrieval_report.md",
+      "size": 2782,
+      "sha256": "1317cd09b0ddfe56e7324fa91098c0880fe7e2bb4240626bd94d7d3f49cb4a4e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17123_provenance_reconstruction_report.md",
+      "size": 2310,
+      "sha256": "15ce765b0fde701178a143810cef158f7e00ed32aa9704539f0ed4925e0a3194",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17124_production_provenance_integration_report.md",
+      "size": 1694,
+      "sha256": "2df6767ef2f1eb8347d921ec6593ba353c68ac8916bfce4cd78f19d50153a230",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17125_migration_rehearsal_report.md",
+      "size": 2475,
+      "sha256": "e56b866a1e5a93696c255ed61aac213fe1021bff605fb61e07901a208cceb098",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17126_final_migration_safety_report.md",
+      "size": 2137,
+      "sha256": "3fca72176e502f3ce68fd1bf949bf38e1b7c1d4d3bb0eab1995fd896e22064b9",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17127_full_staging_promotion_readiness.md",
+      "size": 10504,
+      "sha256": "8c9fbfb5dd81472d2b5fa5aa75baf9d014045106ac6ad5d3e8c02d1329fa02a1",
+      "verified": true
+    },
+    {
+      "path": "docs/stage17128_unified_migration_report.md",
+      "size": 7125,
+      "sha256": "e1d8f9c39c56b4d565dd7150f5545b0ffa4287760a839e213a04fbbc149320d3",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_api_validation_report.json",
+      "size": 516,
+      "sha256": "a76c2b4049fbf2328cbde9f23fed8b79f6351850ec51a4e45c629d3c891fbe35",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_auth_preservation_report.json",
+      "size": 131,
+      "sha256": "8b4f97d766a0a9d5ce2c867ad0cb5b326623ef893dcee4df19b7aca9258febd1",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_integrity_report.json",
+      "size": 1527,
+      "sha256": "f41b0eab253796ead39822ed1a17bf426ac98f5c9b9817152988ceb8e65a3296",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_migration_plan.json",
+      "size": 856,
+      "sha256": "1eb7642f29a549345491a037565774ff10d59964a957ad4828cc03b3db6ffd33",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_migration_report.json",
+      "size": 3410,
+      "sha256": "0f413f3fee54a722462163574aff80aa7634f4c2c83d2038f78ca8b0dcb3a27e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_table_mapping.json",
+      "size": 404,
+      "sha256": "a718214205912ee90bb92b652b6b82d34ccdbb43e919169ae74d99e02688b0a5",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718_test_report.json",
+      "size": 139,
+      "sha256": "f89d9ecb57014001969ea2d7fe70a7e6e92152d8f199dde46d10b9b3e001561c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718a_exam_filter_dependency_report.json",
+      "size": 451,
+      "sha256": "4a8a2a9ec2e41623223f13187da4b24f32393e2adfb9501aac7746946a5e7f83",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718a_final_verdict.json",
+      "size": 455,
+      "sha256": "e218912146b674fadae3d90d42d9bc69f89d8e875587d3c924747c7d30d07256",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718a_frontend_flow_report.json",
+      "size": 710,
+      "sha256": "f74e08fee7ce74ff5d2280085d04deca76f921a6c1caaf18f31e5a9590c25ca7",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718a_missing_chapters_report.json",
+      "size": 962,
+      "sha256": "e7c562a381c503b1a09a180417214e95c6e3dc43182a13bd55d14851715dce86",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718a_regression_report.json",
+      "size": 381,
+      "sha256": "2055517d7cd9a02f0052266f524393e9b32c3862affda42ee1a45e83e3b7e0b7",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b1_database_lock_audit.json",
+      "size": 652,
+      "sha256": "da05638fdcd2adc870186da95fbc3d6948623b778787b2cb6c081160975a5e25",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b1_final_verdict.json",
+      "size": 516,
+      "sha256": "b41b71304f600c418818d5564e795d0b3f25b87700fa37b020e59388351722f5",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b1_process_audit.json",
+      "size": 422,
+      "sha256": "8cd55291cb7c3c63111eabef72ca67b499c4802f7a976f198a98120d54dfe104",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b1_promotion_script_review.json",
+      "size": 883,
+      "sha256": "df80b7fd90f0ad6eea6f910709f7aca0b3ccfdf0594368476ff9a07fe709535d",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_api_validation_report.json",
+      "size": 298,
+      "sha256": "20e4cce574265f0747c4207520913ede441498872fc4f7c4c97bc263affe71fb",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_auth_validation_report.json",
+      "size": 119,
+      "sha256": "817e863f44265e6fe02a1c87805d9982e1763452513ac801f4ad79a3b00f2f4d",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_backup_report.json",
+      "size": 1133,
+      "sha256": "0efdc308c73ed08335964a8dd9486db0eba8a186d3fe0886a670e32192a54416",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_final_verdict.json",
+      "size": 475,
+      "sha256": "2c4e37b6f454005dadc69fb58fe4ab0345f76b6b9ef91d741df16abeec0dab47",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_frontend_validation_report.json",
+      "size": 120,
+      "sha256": "af6a339b1933a0268b4a845450db7d61d1687a1c9313173e5c51bab4d71bdb54",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_integrity_report.json",
+      "size": 412,
+      "sha256": "152d7618d90b22a9aa96b01905f183a870efb6c2c9e052b4b8aad621a1c3fa92",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_preflight_report.json",
+      "size": 360,
+      "sha256": "03c2c6e1fc1adb851bc21fb779fa0ea7178eabd82e7195be06bd8df2cce6bfa4",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1718b_promotion_report.json",
+      "size": 371,
+      "sha256": "1651eff9b5230555e3fbf8ce1b141db1a8f45cdc4e8f1637eb51ebc167e643a0",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_adaptive_learning_contract.md",
+      "size": 1067,
+      "sha256": "99ffb411566b9d5096b88ee36a77499932b0da6085110a594142660f0a392041",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_curriculum_functional_validation.md",
+      "size": 998,
+      "sha256": "93db80e30d9df7c556bcb108f7cdfe6e033a81a5af3bd4a559814023a29876ff",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_exam_asset_inventory.json",
+      "size": 93486,
+      "sha256": "e865d56faca299666e5a723d3ed134f97fc56f647d89c8e7007122425bc4f48e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_exam_asset_quality_report.md",
+      "size": 907,
+      "sha256": "ea04d5577fc61c3d05ccbca540074c0ab234ca71f28c16d17f8f197a11f174b5",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_exam_syllabus_mapping_design.md",
+      "size": 891,
+      "sha256": "05d2cfee89f2ca44c84e49555189600234801c20593900730b3f8f138b7bdda4",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_final_readiness_report.md",
+      "size": 1807,
+      "sha256": "daf08b014cf417d0fa7c5b8bdfa95ac9092fa5dcb9c1cc0f21ead989afd18b28",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_llm_readiness_report.md",
+      "size": 691,
+      "sha256": "4239b3f4355f67262e7b5e910d395c8b4733fc3bbf560c9feef738879c20192f",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1719_pyq_intelligence_readiness.md",
+      "size": 964,
+      "sha256": "f5c77cde79a4d98ffaabbbcbc7e44182943c86dacb3665f5e9ff1efc076c4284",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_asset_registry.json",
+      "size": 147808,
+      "sha256": "baf756fd8a5a29854e53673bd5b59dd5c971fd7356d25222c414407312220799",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_duplicate_asset_report.json",
+      "size": 328,
+      "sha256": "a675ab876d1a7227e043a68451f80ec4c2a4ea160b22074eadd2695d3aaae929",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_final_verdict.md",
+      "size": 890,
+      "sha256": "e1b60bab0c55043186ea6924cfecd99acaedecf9234463f7ea35fb91d1bb9434",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_jee2025_provenance_repair.md",
+      "size": 1150,
+      "sha256": "c13f93dafa132b0f64cc83b6cda49a19afc46f9383553f9018edb14524aded0f",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_missing_asset_register.json",
+      "size": 1710,
+      "sha256": "0cc48d41a455134ace00cdd12220d1557949feeae3a3c82fee0c019689497d7e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_question_bank_reconciliation.json",
+      "size": 1270,
+      "sha256": "f6a2ee0f0cab5bb993bf4387b5b86682056f73c1166a72d9fb5d7a846459af52",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_question_eligibility_report.md",
+      "size": 891,
+      "sha256": "6f081f1db65c694d3096db0e0034da0f430af232ae2eb828ebbffb8c123216b3",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_regression_report.md",
+      "size": 485,
+      "sha256": "8e1e40c4ca668013bc10ae424b78e789b21e7996c01d3ad42bd52a96cac7e8bc",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_source_verification_report.md",
+      "size": 595,
+      "sha256": "4bebb352771d27a4eda7ae55cf1b62644d9c3e9db4ae4d8095d74e5745dd8a30",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1720_syllabus_mapping_contract.md",
+      "size": 811,
+      "sha256": "5e1bf3ba075a7be5d5ee2521ea0d31d71a2aac7bf72d7ce5559d53e7ee55421b",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_asset_acquisition_report.md",
+      "size": 431,
+      "sha256": "02df8da555a1dde5c77e0ba2c6f2e1c6adf8ee41ae99f63da88e82c5c675c252",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_candidate_integrity_report.json",
+      "size": 411,
+      "sha256": "ad18160d1933bf8e5f22c70285393530c36197f95cbd88acbdf8f0e721514ad0",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_curriculum_mapping_manifest.json",
+      "size": 181,
+      "sha256": "7db80805be4afbc6d10726789c72211a110f9ea1334b1ddf9db537eb154e2c64",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_exam_api_validation_report.md",
+      "size": 411,
+      "sha256": "6badb112013d3cebc8e05a3db675823387a622f0118cd4c800decf71158e8307",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_final_verdict.md",
+      "size": 699,
+      "sha256": "585d464268b7388e06a9c874a7b43a6b02addc46d4941b38db8a4526ccd25a09",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_mapping_quality_report.md",
+      "size": 397,
+      "sha256": "59fe41844eaaf478b30415ce345c117f338624c9810c76a300ffadc47bd2dbdf",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_mapping_review_queue.json",
+      "size": 196,
+      "sha256": "11c6f2e5cd248b3fb2e7f2297d5588d5ca5b5fa202e082fe1d77bbee4f60d450",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_official_source_register.json",
+      "size": 864,
+      "sha256": "8229c8c5497d6bdb4d28f79973b33665c24fd465059d3c4c955449b4c03f8552",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_pyq_reconstruction_plan.md",
+      "size": 655,
+      "sha256": "7d4ab4e96ffdf3530f55761cde2589326457d8b4204d262c1c9d0d079eeefddf",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_question_eligibility_integration.md",
+      "size": 464,
+      "sha256": "7545e65b64ee58d05dfabbc908d422bda72ed263afeef7f91fa60c3d1cca393e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_regression_report.md",
+      "size": 540,
+      "sha256": "37a2358835a604a3fbca0a89ce51a9d038ffa54eadf7970dff766081b31be274",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_syllabus_extraction_report.json",
+      "size": 172,
+      "sha256": "0c8bf36d1a7be5c7bdd16190e2ec877b0dc877bf512c843d2401daacd010d407",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721_syllabus_schema_design.md",
+      "size": 751,
+      "sha256": "e509f1683b71f5ce785d7c963281ac35619f8a7acbc4a33d1da69557e999832d",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_answer_key_discovery_report.md",
+      "size": 896,
+      "sha256": "66d2aa75057bdcfa4dae3023e43748afb9496e3c6bacfc6f0ff88b86a4d78e44",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_final_verdict.md",
+      "size": 812,
+      "sha256": "e5857dfc90577e1e2792b3d99fe9e7d15a357926ab4a3a561ee07bb010300be0",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_previous_inventory_reconciliation.md",
+      "size": 1019,
+      "sha256": "f90468c24a8afd0597dbc9a71d614ad5faaf2e5448f130800c3f03de5ea80e24",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_recovered_asset_registry.json",
+      "size": 31915,
+      "sha256": "719819233dc7a63163a85877c4bb076181b82e6438bddf40eff3a82e109d80ab",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_recursive_dataset_inventory.json",
+      "size": 5164,
+      "sha256": "4833a9027889edd80dd1e1238091aaff779fa3c610e6da1e4defeafbe3a085aa",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_remaining_missing_assets.json",
+      "size": 871,
+      "sha256": "5a2de07f4b254ebdd8b1b39cdfe014d731c14d8845af2bf313ae4683739d2248",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a1_syllabus_discovery_report.md",
+      "size": 613,
+      "sha256": "f9aa73f321f7ce2d6ca78e1b600816d42f3a0179fc7900320596903a0ae3f554",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_api_integration_report.md",
+      "size": 358,
+      "sha256": "4a60d3803aed29a04becbd0bd2c065104618df5c3e2f3ef451e59f734e78491e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_candidate_integrity_report.json",
+      "size": 372,
+      "sha256": "a8bf7dc77ecda7073aff65b1066de0e6a07b3bc41be8a7c549e9da84cf841524",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_eligibility_callsite_matrix.json",
+      "size": 1167,
+      "sha256": "f38c5b32b28ff5f1251531a15bf283a1ac4d2982856baccc673e3c9ff544e5bb",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_final_verdict.md",
+      "size": 656,
+      "sha256": "a6eb40c3bbb4839e230f6fbccf3b2802504faaa83a29644572d8d88463cc9200",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_mapping_quality_report.md",
+      "size": 282,
+      "sha256": "d203da5aca453c5f305a98ec2d44b3059a09d0a54bdfb758be79159fddeb37b6",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_migration_validation.md",
+      "size": 425,
+      "sha256": "6542272824072fbc047eb409b3f4ff1c4683fba808e79a6f0543077a0a0a33ce",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_missing_asset_checklist.md",
+      "size": 941,
+      "sha256": "13d05877896bc5fe689301f1efce0395e06300a752c8b42af79859d151ce39ee",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_official_asset_handoff.json",
+      "size": 1405,
+      "sha256": "b379e51ccc17858c1f831ae14c981f22c03650644061dc9c7f04c36b3e45690b",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_persistent_schema_report.md",
+      "size": 807,
+      "sha256": "a49d54e23e5aee06eab191eecfc5e863c12e1890d6cf537dcea9d3bd4e73f8e2",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_real_curriculum_mapping.json",
+      "size": 130,
+      "sha256": "533b1c50d759bbd32d0da25b8d45ab6d2e1edef0016b0d921c53c5800e5fc909",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_real_syllabus_extraction.json",
+      "size": 98,
+      "sha256": "c4f9fbf61ea43cddd737704033ef17a245c790cd76ce9cdcdfa24ce0cd6dd2cf",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1721a_regression_report.md",
+      "size": 506,
+      "sha256": "206c7513c305afe657192e4a139b431e031c4c76bab530f3f55b7179572f3b5a",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_answer_key_validation_report.md",
+      "size": 506,
+      "sha256": "89a26edae2ededd96edc6b93a94ff7e716fe99aa4ada8f85f800847ac764fb2a",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_candidate_integrity_report.json",
+      "size": 856,
+      "sha256": "71798ddd6054c91669d569bdf5f167cefeb0457852f6d8ad3dd06611b42066bb",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_curriculum_mapping_candidates.json",
+      "size": 176,
+      "sha256": "f87dddd11dcad7988ef30d7a0de8c7e6656987fd916090094f69fcc0e7090ae5",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_duplicate_resolution_report.json",
+      "size": 808,
+      "sha256": "e0daf6e5bad682f17ae095edaec07c3f7110c05f97350c396fadc5ba46c3b305",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_eligibility_integration_report.md",
+      "size": 444,
+      "sha256": "a2350ce22a5698c27ceda51318e8841494d89eaac5fcf4fc5851481daf8fcb83",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_final_verdict.md",
+      "size": 920,
+      "sha256": "1674992427a8c0781cad2435f4d6061ee08462521ab38382630bd05d4c23352c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_jee2023_2024_reconciliation.json",
+      "size": 307,
+      "sha256": "291b668d0a6399505f07d5d55786a5e008ac68014f39f3aa16bf280eb4989230",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_jee2025_reconstruction_report.md",
+      "size": 677,
+      "sha256": "9b6907789380bfbbaa85622d89ec0594d83f8e65bf1c3f6ad57c296e42ff708d",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_neet2021_reconciliation.md",
+      "size": 538,
+      "sha256": "7992974e67fc0b9604c1a8d81df18be8dd544f7b5484d3bd2de9f94bee3bc763",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_pyq_intelligence_report.md",
+      "size": 660,
+      "sha256": "8694a0f111422f7e64482b6f1463cb7edf2538582f9463803192f22baac12de3",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_question_lineage_manifest.json",
+      "size": 37103,
+      "sha256": "a3310a26582cc4a47beb396da1514925f465f9d31e020ad6df78028e970fff38",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_question_quality_report.md",
+      "size": 504,
+      "sha256": "13573e1f68ac0cf7f0b086f37d1c7abf1fb4b203abb0157176ddbec90dd0ce20",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_reconstruction_architecture.md",
+      "size": 663,
+      "sha256": "9bef58aa83f8c8fdedaf4da1a3c008953615fa3adc14a3a4b580397d4ff337ea",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_regression_report.md",
+      "size": 731,
+      "sha256": "79ad8ba791c203fe4da387bcd479325747f04266913bfb4a214b3c1acae4db29",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1722_source_paper_manifest.json",
+      "size": 518,
+      "sha256": "c25123c8543a0156c58616586b2a9ed252e0e2d4274203a32e2edcaa099c1163",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_branch_isolation_report.md",
+      "size": 617,
+      "sha256": "f3505f76554c03af07afb4c9f0627a53d4938ceb2282c0d8ad3d490e8fd6d929",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_curriculum_snapshot_manifest.json",
+      "size": 916,
+      "sha256": "31499ff76b9daaf264d411761004316a276031cedd45b7b405552db05ff49b12",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_duplicate_revalidation.json",
+      "size": 2282,
+      "sha256": "982fd156e2fe77226ee07878c07707119cd4047c7053eacd3c439a93db84e5d3",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_final_verdict.md",
+      "size": 827,
+      "sha256": "706b877ee8da30777e6f5499d5bfdfa2799f4cf8d6840a2ea4a4441acc8378e7",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_fragmentation_triage.json",
+      "size": 1031,
+      "sha256": "181a853ef850243a02febce0e8dbe36e1913be9697a9b066f8614da7e857bd46",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_jee2025_attribution_revalidation.json",
+      "size": 258,
+      "sha256": "ec43d0289385c875a63bc5265840cfcc8c9af086e34065731d24e93f285f9cc3",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_math_normalization_report.md",
+      "size": 656,
+      "sha256": "8aa9064c553fedb389dc704a70a9850ca80d908ae5f1d081cd232685ab6a4966",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_physics_part1_source_comparison.json",
+      "size": 652,
+      "sha256": "75c634056af3cdf752154d8500c8c8ea6119a9e2a0b818c4c2d8c2474e9e5f74",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_physics_structure_regression.md",
+      "size": 712,
+      "sha256": "6ce4d82d151ce566bde10ea94d2e2e8bc8ae156f09b63500e672f6a4bc90e4c3",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_rag_corpus_contract.md",
+      "size": 859,
+      "sha256": "718041fb208857228f01b4246a795c283f0ecc40317cbd1454d64c3cf7327082",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1723_regression_report.md",
+      "size": 672,
+      "sha256": "54b1215c29a20a7ec69ceb05db42ced8e747b58dd04a67cb791cdafd0ecb4f89",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1724_collision_and_glyph_evidence.json",
+      "size": 5772,
+      "sha256": "ffd061713aa1ccd5c76c3ae2d3a50f7436b0314089e14f0e7805cbc5381837d5",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1724_final_verdict.md",
+      "size": 4781,
+      "sha256": "ca5af4ab06c9e2d25471d94f769b5ebfd771b77a8c25b8b252df4cd99a2b49e9",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1724_regression_report.md",
+      "size": 1823,
+      "sha256": "adb6dbc1bd7726a375a720a36c017b67176f31461ea8faaf22af35c934d794c9",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_bm25_regression_report.md",
+      "size": 877,
+      "sha256": "ccdd0b825ade2095ac8dcce26809dbf75235f326dfc46f961c77c181df21b932",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_candidate_integrity.json",
+      "size": 1665,
+      "sha256": "660e9cd5f484629456c8a715b701c1993b9b0c5896fc0b26b3cc63dc0a651675",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_final_verdict.md",
+      "size": 1448,
+      "sha256": "bb38787953a85d0542c36f53aac41b2b7d1db3750c0bbc7581fe1c655c70862a",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_font_encoding_analysis.md",
+      "size": 1375,
+      "sha256": "84149f777c825082dbab0f454186eadbfdd575723f9ba80b9d2dd911df097f20",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_glyph_inventory.json",
+      "size": 454157,
+      "sha256": "fdf0f0589abef450f0a90a0a38c829a3541304edb9b5d37bb28faa5d7eb00460",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_handoff_checksum_correction.md",
+      "size": 919,
+      "sha256": "affc3c6bed6b162b13dc078682d424d84b0890bd4cbdfa8b8c63cfd41d6b4a87",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_physics_structure_manifest.json",
+      "size": 14658,
+      "sha256": "24e49ed6edefe6232c559cfabe1fb0129324947e2842eecf27712335421918da",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_recovery_architecture.md",
+      "size": 1284,
+      "sha256": "4d7e7e987230949fc1cb2adfc8541214a9860ea7f918f413e4e45dd20cde57c9",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_recovery_lineage.json",
+      "size": 490707,
+      "sha256": "196103ba83aeecad0371fe910a187e6f6eba28c16ce9aa26357ce90366e1e12d",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_recovery_pilot_report.md",
+      "size": 1419,
+      "sha256": "f6fbf907c640ded1e677a83f80d64db0f41f90ee26b83537ba89340f07cd057e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_recovery_quality_report.md",
+      "size": 1005,
+      "sha256": "a2602bf4d772017d3830d497ba57218db7a839a9d62968c74292e44e6bc38eb8",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_regression_report.md",
+      "size": 610,
+      "sha256": "f4cfc6cb5a69853b4ee8fa7e9994c06f4a475c7b1698c6a5e35904436baa874d",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_remaining_corruption.json",
+      "size": 436751,
+      "sha256": "69a20af8503a9bc0083382662e75998273524f3010d4b7fe158b7d18912b0893",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_retrieval_eligibility_report.md",
+      "size": 702,
+      "sha256": "79dee5226a20e9472e97750cbdf9cb83c8685e0efdc5536de3a33e0ef086581e",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1725_section_role_review.json",
+      "size": 3035,
+      "sha256": "e302e438143c3a671f2fa9897e15c32c7414a03a32aa0bc4ae0c8822ba61d156",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_bm25_results.json",
+      "size": 8700,
+      "sha256": "4586b559c36739ec445c03c981a209275e3f5e36dcfff51f2764bbb3bc1f0035",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_dense_results.json",
+      "size": 398,
+      "sha256": "f86c1d96b2290e6eb0aa173b5f6525a2662a65113d0a84a0e5d15b94473c7514",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_embedding_environment_report.md",
+      "size": 2166,
+      "sha256": "92b7536e652f9e4c2d8a962023b63509ddecf1f9b9ccdf5e0b8b67d3f5785171",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_embedding_model_manifest.json",
+      "size": 1062,
+      "sha256": "bf26b38bd5ffd5b7e9fd89bfb101a98a7d429b5aaf45833991ae39b05ea6d49b",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_failure_analysis.md",
+      "size": 1749,
+      "sha256": "ae7d55ac958b887421a68997adbdebd71b42f60057114a43c40cc08b29fc806c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_final_verdict.md",
+      "size": 1526,
+      "sha256": "665fdbfa3a108c49ff615c78f091d1fe282c33f9481cb22f95adcaeb5b52e98b",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_frozen_corpus_manifest.json",
+      "size": 1496,
+      "sha256": "e6de4b82c0696bcffa131b70b7d13312bad0d02c92667b61c20942cd69a25e28",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_grounding_contract.md",
+      "size": 1558,
+      "sha256": "b46130d3b8effdf1369c88a5cdf7eb817de6782ae80db76603dc1686648bd24c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_hybrid_results.json",
+      "size": 363,
+      "sha256": "ea86a70782420b849c4722c3b3ca0bd84ecf0eb935594b7f204697d6f9ad28d2",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_recovered_passage_review_queue.json",
+      "size": 71027,
+      "sha256": "f057ae0e25aef0104d30713b95559eabfa210708b7ead3df67eae773f7b12d21",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_regression_report.md",
+      "size": 813,
+      "sha256": "1105115b7bd1a45091e639d42ece4457e4544896e6cb3a59301cc74dd1b9a7f4",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_retrieval_benchmark.json",
+      "size": 58618,
+      "sha256": "3b810c26d52b5e66e7a8f84170d374db649110596a21660534581de993dbaa1b",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726_retrieval_comparison_report.md",
+      "size": 1513,
+      "sha256": "dcb911e1b1ffaa8a3c80d29bd4b7024a13b1bfdb874555bcb61ed0fb644cf166",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a1_chunking_capacity_analysis.json",
+      "size": 1955,
+      "sha256": "4fbb4131e33aae5b5e80d3c66721155cd9caa43aac10e5472194f7d79e2586ec",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a1_final_verdict.md",
+      "size": 1080,
+      "sha256": "1c84054ff530065d2d96b35bac2ec76fbaec2bd5db8423bc32cbe84c79a2fa8c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a1_hardware_inventory.json",
+      "size": 2596,
+      "sha256": "4525b4930935146749bfcfd7692d7c3c5936aa9ae8e5f5c7e32384c7b2b60241",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a1_installation_plan.md",
+      "size": 1736,
+      "sha256": "34cf771334cb16e963e00c221f221ff296c8c9b8f350fbf06f75bbfd58b8584c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a1_resource_utilization.json",
+      "size": 597,
+      "sha256": "d5ec99035b9f16af0896d13cf9544977a66b0280b8bdbeb8a93e900860b75fa2",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a1_runtime_comparison.md",
+      "size": 1717,
+      "sha256": "8f946732d22b5bebbd691d40262b61b0b0f9c9c8c09101c33a2f564a57f71696",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a2_dependency_readiness.md",
+      "size": 1362,
+      "sha256": "a3f0af7ab7db2420ef97da6ac182a5660fc29bad48781943c7dac968cec2b048",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a2_environment_preflight.json",
+      "size": 2201,
+      "sha256": "66a30c587984710c12645dc7fa144011d6950b822d84094fd4152d24bba8f801",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a2_final_verdict.md",
+      "size": 1516,
+      "sha256": "c1592f6f8e678cb85876d1da4d38aa7e6fe4299cbd48e51efc1b900745ced293",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a2_memory_optimization.md",
+      "size": 1274,
+      "sha256": "8299c49d9c1044d4995aae6ba6adf8cf582e955e5c6c6cc12fc9a494ef86c029",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a2_runtime_configuration.md",
+      "size": 1616,
+      "sha256": "7f1744165c20238b4bfaac23e98b2dfcad709fdb9fcd2743fed7e1df998c7fd1",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a2_storage_cache_audit.json",
+      "size": 1329,
+      "sha256": "0615b048711908b2b704a9ba6b430108c57c994f43c3250796341b77b0219595",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_dense_results.json",
+      "size": 389,
+      "sha256": "7f8958c7bcc64e1e4550a2b6e0048423c67c9ac7301e0ef176a7b6909e1d8c9f",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_dependency_manifest.json",
+      "size": 1556,
+      "sha256": "028527d6da2b2979508497ea118c110e46160c1148704d01ca1034ee6676579c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_embedding_smoke_test.json",
+      "size": 464,
+      "sha256": "2606bf3a1e3a9738cf0de919a6cbe0efd407148cd7b910aade1aef5f2546840c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_final_verdict.md",
+      "size": 1278,
+      "sha256": "4474d15a1526c895e31e4c7acb4fd63e96eae66fd6deb1fe0c22e25cb39e3d90",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_hybrid_results.json",
+      "size": 297,
+      "sha256": "4524b399dd163601520a35bfe037b11067f65a98c1e4e92956547131b1de8d19",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_regression_report.md",
+      "size": 484,
+      "sha256": "207abdff82baa85229ef3edfb036882e8ee1b03ee3c650f61b2e49057eadecea",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_retrieval_comparison_report.md",
+      "size": 1574,
+      "sha256": "59f0890a76cc64e2c1039f808ce1f74920b343bdfc94f97998a95f9aea69a1e5",
+      "verified": true
+    },
+    {
+      "path": "docs/stage1726a_tokenization_analysis.json",
+      "size": 1664,
+      "sha256": "fdfc9dedc9d27dfac9400715d12aff0e4aa45233629bceb3077b782412f218e1",
+      "verified": true
+    },
+    {
+      "path": "docs/stage_1_7_13_pre_migration_readiness_audit.md",
+      "size": 8008,
+      "sha256": "7d7f75960679c550bce6a806d229d72e9519de2a006e1c0a464e1be6bedf6a18",
+      "verified": true
+    },
+    {
+      "path": "docs/stage_1_7_14_candidate_migration_report.md",
+      "size": 4863,
+      "sha256": "76bce264eafa15405021ebef2a0c8c82d30a6b64bfac65a64e57838b1548642c",
+      "verified": true
+    },
+    {
+      "path": "docs/stage_1_7_15_candidate_quality_audit.md",
+      "size": 6708,
+      "sha256": "579e01c514561729971a71a8327059437c38a9b4343a2578139cc4d871431445",
+      "verified": true
+    },
+    {
+      "path": "docs/stage_1_7_16_staging_promotion_report.md",
+      "size": 3890,
+      "sha256": "cc66e84900b3bdbc87ace93356a12cb84907181b3f491f327e97639e2b502c32",
+      "verified": true
+    }
+  ],
+  "preflight_checks": {
+    "backup_287_mismatches": 0,
+    "original_287_mismatches": 0,
+    "protected_db_checked": 56,
+    "protected_db_changes": [],
+    "orig_venv_freeze_sha256": "fd881afe9a71ae2733f8e34d3249be772317d391b184e98552a0b527a56be12d"
+  },
+  "verdict": "CHECKPOINT_VERIFIED"
+}

@@ -1,0 +1,35 @@
+{
+  "stage": "1.7.26A.2",
+  "mode": "READ_ONLY",
+  "drive_free_gb_measured_in_sandbox": { "C": 62.38, "D": 218.57 },
+  "drive_free_gb_owner_reported": { "C": 58.1, "D": 203.56 },
+  "directory_sizes_mb_measured": {
+    ".venv": 1005.95,
+    "GSEB-Dataset": 1238.72,
+    "data": 186.72,
+    "data/processed": 41.08,
+    "backups": 167.76,
+    "models": 0.0,
+    "scratch": 67.93,
+    "artifacts": 33.21,
+    "hf_all_minilm_l6_v2_cache": 91.58
+  },
+  "onnx_models_discovered_in_venv": [
+    "rapidocr_onnxruntime/models/ch_PP-OCRv4_det_infer.onnx",
+    "rapidocr_onnxruntime/models/ch_PP-OCRv4_rec_infer.onnx",
+    "rapidocr_onnxruntime/models/ch_ppocr_mobile_v2.0_cls_infer.onnx",
+    "rapid_latex_ocr/models/decoder.onnx",
+    "rapid_latex_ocr/models/encoder.onnx",
+    "rapid_latex_ocr/models/image_resizer.onnx"
+  ],
+  "onnx_text_embedding_models_found": 0,
+  "faiss_indexes_found_in_repo": 0,
+  "temp_processing_location": "C:\\Users\\ikaka\\AppData\\Local\\Temp",
+  "recommended_future_D_drive_locations": {
+    "HF_HOME": "D:\\EduNavika_AI_Cache\\huggingface",
+    "PIP_CACHE_DIR": "D:\\EduNavika_AI_Cache\\pip",
+    "ONNX_MODELS": "D:\\EduNavika\\models\\onnx",
+    "FAISS_INDEXES": "D:\\EduNavika\\data\\processed\\indexes\\faiss"
+  },
+  "note": "No files were moved, duplicated, deleted, or modified during this stage."
+}

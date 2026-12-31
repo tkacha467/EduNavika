@@ -1,0 +1,16 @@
+{
+  "stage": "1.7.22",
+  "priority_papers": [
+    {
+      "paper": "2025_1_English.pdf",
+      "sha256": "563A68EBCA24815D1BEE98C1025BC91437CCB96695BC5F1B6DA1D6193567B920",
+      "pages": 31
+    },
+    {
+      "paper": "2025_2_English.pdf",
+      "sha256": "BDC7E174F608718A8E409E52BDFEE43B22B74BE8A01B6291761FDC0ADF930BAC",
+      "pages": 21
+    }
+  ],
+  "clone_path": "C:\\Users\\ikaka\\.gemini\\antigravity\\brain\\c837d4af-fb5a-4bb8-9755-cf30d4dc1ce6\\scratch\\stage1722_runtime_reconstruction.db"
+}

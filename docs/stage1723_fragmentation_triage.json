@@ -1,0 +1,32 @@
+{
+  "distinct_paper_qnums_reported": 345,
+  "math_preserving_unique_total": 497,
+  "residual_excess_over_distinct_qnums": 152,
+  "per_paper": {
+    "JEE_ADV_2023_P1_EN": {
+      "raw_rows": 128,
+      "math_preserving_unique": 83,
+      "confirmed_exact_dup_excess": 45,
+      "normalization_collision_groups": 1
+    },
+    "JEE_ADV_2024_P1_EN": {
+      "raw_rows": 130,
+      "math_preserving_unique": 93,
+      "confirmed_exact_dup_excess": 37,
+      "normalization_collision_groups": 1
+    },
+    "JEE_ADV_2025_P1_EN": {
+      "raw_rows": 144,
+      "math_preserving_unique": 122,
+      "confirmed_exact_dup_excess": 22,
+      "normalization_collision_groups": 1
+    },
+    "NEET_2021_M4": {
+      "raw_rows": 200,
+      "math_preserving_unique": 199,
+      "confirmed_exact_dup_excess": 1,
+      "normalization_collision_groups": 0
+    }
+  },
+  "note": "Residual excess represents fragmentation / multi-part / near-duplicate blocks requiring official PDF re-extraction + reviewer verification."
+}

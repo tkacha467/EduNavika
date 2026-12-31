@@ -1,0 +1,28 @@
+{
+  "stage": "1.7.23",
+  "source_staging_db": "data/ce3b_staging.db",
+  "source_staging_sha256": "CE1F44B4F5E4908D57F67F57B5AC91443276DB5E6D7EAB933F456A94B4B54B15",
+  "exported_artifact": "artifacts/handoff/isha_stage1723/ce3b_staging_handoff.db",
+  "exported_sha256": "EACBCBE7E0F425C741419E20BB123C8B3D8B49C8625BD50778D1F85FECF4AEC2",
+  "integrity_check": "ok",
+  "fk_errors": 0,
+  "counts": {
+    "standards": 2,
+    "subjects": 8,
+    "chapters": 100,
+    "topics": 528,
+    "curriculum_concepts": 464,
+    "textbook_volumes": 13,
+    "textbook_pages": 2803,
+    "learning_contents": 2187,
+    "verified_body_eligible": 1701
+  },
+  "pii_table_counts": {
+    "users": 0,
+    "student_profiles": 0,
+    "teacher_profiles": 0,
+    "auth_sessions": 0,
+    "password_reset_tokens": 0
+  },
+  "transfer_policy": "Out-of-band authorized transfer only; DO NOT commit raw SQLite DB to GitHub."
+}

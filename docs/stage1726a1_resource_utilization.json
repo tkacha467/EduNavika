@@ -1,0 +1,10 @@
+{
+  "stage": "1.7.26A.1",
+  "mode": "READ_ONLY",
+  "cpu_utilization_pct": "UNAVAILABLE_IN_SANDBOX (CIM/perf counter restricted)",
+  "ram_utilization_pct": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+  "available_physical_ram_gb": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+  "process_memory_snapshot": "UNAVAILABLE_IN_SANDBOX (host process enumeration restricted)",
+  "disk_free_gb": { "C": 62.38, "D": 218.57 },
+  "notes": "No processes were terminated or started. Use owner PowerShell commands in docs/stage1726a1_hardware_inventory.json outside the sandbox to record live RAM and GPU values."
+}

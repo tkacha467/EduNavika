@@ -1,0 +1,32 @@
+{
+  "stage": "1.7.22",
+  "clone_path": "C:\\Users\\ikaka\\.gemini\\antigravity\\brain\\c837d4af-fb5a-4bb8-9755-cf30d4dc1ce6\\scratch\\stage1722_runtime_reconstruction.db",
+  "protected_databases_unchanged": true,
+  "pyq_intelligence": {
+    "status": "PROVISIONAL_RESEARCH_ONLY",
+    "raw_records_seen": 602,
+    "canonical_unique_occurrences": 497,
+    "duplicates_excluded_from_counts": 105,
+    "by_paper": {
+      "NEET_2021_M4": 199,
+      "JEE_ADV_2023_P1_EN": 83,
+      "JEE_ADV_2024_P1_EN": 93,
+      "JEE_ADV_2025_P1_EN": 122
+    },
+    "by_year": {
+      "2021": 199,
+      "2023": 83,
+      "2024": 93,
+      "2025": 122
+    },
+    "by_question_type": {
+      "SCQ": 265,
+      "NUMERICAL": 70,
+      "MATCHING": 162
+    },
+    "by_answer_verification": {
+      "VERIFIED": 186,
+      "UNVERIFIED": 311
+    }
+  }
+}

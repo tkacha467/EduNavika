@@ -1,0 +1,120 @@
+{
+  "run_1": {
+    "dry_run": false,
+    "source_path": "D:\\EduNavika\\backups\\stage1718_source_snapshot.db",
+    "candidate_path": "D:\\EduNavika\\data\\stage1718_dev_candidate.db",
+    "standard_id_map": {
+      "778d79d7-697c-4714-8f9b-181058706177": "b882fb2a-2521-4ede-92d5-603589363bfe",
+      "3482d948-ffd7-4525-af44-f6fa83c2c92b": "a11cf112-dde1-4366-a85a-b8d38a9fb5c9"
+    },
+    "tables": {
+      "subjects": {
+        "source_rows": 8,
+        "inserted": 8,
+        "skipped_existing": 0,
+        "candidate_total": 8
+      },
+      "chapters": {
+        "source_rows": 100,
+        "inserted": 100,
+        "skipped_existing": 0,
+        "candidate_total": 100
+      },
+      "topics": {
+        "source_rows": 528,
+        "inserted": 528,
+        "skipped_existing": 0,
+        "candidate_total": 528
+      },
+      "textbook_volumes": {
+        "source_rows": 13,
+        "inserted": 13,
+        "skipped_existing": 0,
+        "candidate_total": 13
+      },
+      "curriculum_concepts": {
+        "source_rows": 464,
+        "inserted": 464,
+        "skipped_existing": 0,
+        "candidate_total": 464
+      },
+      "textbook_pages": {
+        "source_rows": 2803,
+        "inserted": 2803,
+        "skipped_existing": 0,
+        "candidate_total": 2803
+      },
+      "learning_contents": {
+        "source_rows": 2187,
+        "inserted": 2187,
+        "skipped_existing": 0,
+        "candidate_total": 2187
+      }
+    },
+    "conflicts": [],
+    "users_preserved": 4,
+    "user_hashes_unchanged": true,
+    "integrity_check": "ok",
+    "fk_errors": 0
+  },
+  "run_2": {
+    "dry_run": false,
+    "source_path": "D:\\EduNavika\\backups\\stage1718_source_snapshot.db",
+    "candidate_path": "D:\\EduNavika\\data\\stage1718_dev_candidate.db",
+    "standard_id_map": {
+      "778d79d7-697c-4714-8f9b-181058706177": "b882fb2a-2521-4ede-92d5-603589363bfe",
+      "3482d948-ffd7-4525-af44-f6fa83c2c92b": "a11cf112-dde1-4366-a85a-b8d38a9fb5c9"
+    },
+    "tables": {
+      "subjects": {
+        "source_rows": 8,
+        "inserted": 0,
+        "skipped_existing": 8,
+        "candidate_total": 8
+      },
+      "chapters": {
+        "source_rows": 100,
+        "inserted": 0,
+        "skipped_existing": 100,
+        "candidate_total": 100
+      },
+      "topics": {
+        "source_rows": 528,
+        "inserted": 0,
+        "skipped_existing": 528,
+        "candidate_total": 528
+      },
+      "textbook_volumes": {
+        "source_rows": 13,
+        "inserted": 0,
+        "skipped_existing": 13,
+        "candidate_total": 13
+      },
+      "curriculum_concepts": {
+        "source_rows": 464,
+        "inserted": 0,
+        "skipped_existing": 464,
+        "candidate_total": 464
+      },
+      "textbook_pages": {
+        "source_rows": 2803,
+        "inserted": 0,
+        "skipped_existing": 2803,
+        "candidate_total": 2803
+      },
+      "learning_contents": {
+        "source_rows": 2187,
+        "inserted": 0,
+        "skipped_existing": 2187,
+        "candidate_total": 2187
+      }
+    },
+    "conflicts": [],
+    "users_preserved": 4,
+    "user_hashes_unchanged": true,
+    "integrity_check": "ok",
+    "fk_errors": 0
+  },
+  "run_2_hash_match": true,
+  "candidate_sha256_post_merge": "8C41385160B9B8487B361B0E8B78B4D2E0F1961ED33750378D325AC3533D0F5F"
+}

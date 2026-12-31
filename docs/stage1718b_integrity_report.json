@@ -1,0 +1,19 @@
+{
+  "integrity": "ok",
+  "fk_errors": 0,
+  "counts": {
+    "standards": 3,
+    "subjects": 8,
+    "chapters": 100,
+    "topics": 528,
+    "curriculum_concepts": 464,
+    "textbook_volumes": 13,
+    "textbook_pages": 2803,
+    "learning_contents": 2187,
+    "users": 5,
+    "exam_topics": 0
+  },
+  "provenance_complete": 2187,
+  "verified_body_eligible": 1701,
+  "unresolved_eligible_leaks": 0
+}

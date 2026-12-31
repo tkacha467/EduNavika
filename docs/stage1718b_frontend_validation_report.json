@@ -1,0 +1,4 @@
+{
+  "gui_browser_run": false,
+  "reason": "Headless shell session; API & DB verified directly against promoted DB."
+}

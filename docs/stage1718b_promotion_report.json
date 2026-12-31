@@ -1,0 +1,8 @@
+{
+  "promotion_timestamp": "2026-12-30T16:44:27",
+  "method": "WAL truncate + same-volume temp copy + os.replace()",
+  "candidate": "D:\\EduNavika\\data\\stage1718_dev_candidate.db",
+  "target": "D:\\EduNavika\\data\\demo\\edunavika_final_rc.db",
+  "promoted_sha256": "C97CD60F040BA04C331485A6A0856741F3580937A9DFCA7D34D60974CA12657A",
+  "rollback_needed": false
+}

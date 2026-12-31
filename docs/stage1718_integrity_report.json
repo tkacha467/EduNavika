@@ -1,0 +1,46 @@
+{
+  "pre_hashes": {
+    "historical": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "runtime": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A",
+    "staging": "CE1F44B4F5E4908D57F67F57B5AC91443276DB5E6D7EAB933F456A94B4B54B15",
+    "dev_original": "367FE649032FFEC580437835F649295B2107AC18E81CA95F3E9EA2E0BF6E9181"
+  },
+  "post_hashes": {
+    "historical": "993F218F5BF15FDCFB2A9F3BFD19B4DEBB4F77D94EB9C35490BC09894F70AF4C",
+    "runtime": "F9790B9F60FE624B9178CAC48F499357A2C86CC488E29188B312D1D46109E68A",
+    "staging": "CE1F44B4F5E4908D57F67F57B5AC91443276DB5E6D7EAB933F456A94B4B54B15",
+    "dev_original": "367FE649032FFEC580437835F649295B2107AC18E81CA95F3E9EA2E0BF6E9181"
+  },
+  "protected_unchanged": true,
+  "metrics": {
+    "integrity_check": "ok",
+    "fk_errors": 0,
+    "standards": 3,
+    "subjects": 8,
+    "chapters": 100,
+    "topics": 528,
+    "curriculum_concepts": 464,
+    "textbook_volumes": 13,
+    "textbook_pages": 2803,
+    "learning_contents": 2187,
+    "textbook_id_populated": 2187,
+    "verified_body_eligible": 1701,
+    "unresolved_eligible_leaks": 0,
+    "section_role_dist": {
+      "BODY": 1701,
+      "SUMMARY": 46,
+      "EXERCISES": 123,
+      "POINTS_TO_PONDER": 15,
+      "GLYPH_CORRUPTED": 265,
+      "NOTES": 7,
+      "ANSWERS": 17,
+      "UNKNOWN": 6,
+      "BIBLIOGRAPHY": 2,
+      "INDEX": 5
+    },
+    "classification_status_dist": {
+      "VERIFIED": 1916,
+      "UNRESOLVED": 271
+    }
+  }
+}

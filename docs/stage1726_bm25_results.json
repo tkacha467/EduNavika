@@ -1,0 +1,257 @@
+{
+  "stage": "1.7.26",
+  "retriever": "BM25Okapi (backend/app/retrieval/lexical/bm25.py)",
+  "tokenization": "str.lower().split() (whitespace)",
+  "bm25_params": {
+    "k1": 1.5,
+    "b": 0.75,
+    "epsilon": 0.25
+  },
+  "frozen_corpus_chunks": 1701,
+  "corpus_manifest_sha256": "C09AFDADF4E6E0FC4956D6131CB67A879AE20241A40B81587FC598C9A86849B1",
+  "index_build_ms": 870.33,
+  "regression_30": {
+    "queries": 30,
+    "top1_volume_accuracy": "30/30",
+    "cross_volume_contamination": "0/150",
+    "ineligible_leaks": 0,
+    "median_latency_ms": 6.65,
+    "p95_latency_ms": 9.76
+  },
+  "benchmark_60_answerable_52": {
+    "answerable_queries": 52,
+    "precision_at_1": 0.25,
+    "precision_at_3": 0.1667,
+    "precision_at_5": 0.1077,
+    "recall_at_5": 0.5385,
+    "recall_at_10": 0.6538,
+    "hit_rate_at_5": 0.5385,
+    "mrr": 0.3948,
+    "ndcg_at_5": 0.4184,
+    "ndcg_at_10": 0.4579,
+    "top1_volume_accuracy": "52/52",
+    "top1_topic_accuracy": "33/52",
+    "cross_volume_contamination": "0/260",
+    "ineligible_leaks": 0,
+    "median_latency_ms": 28.32,
+    "p95_latency_ms": 278.14,
+    "median_top1_score_answerable": 25.969,
+    "miss_at_5_count": 24
+  },
+  "negative_controls_8": {
+    "queries": [
+      {
+        "query_id": "Q053",
+        "category": "G_OUT_OF_SCOPE",
+        "top_score": 13.515,
+        "returned": 5
+      },
+      {
+        "query_id": "Q054",
+        "category": "G_OUT_OF_SCOPE",
+        "top_score": 23.269,
+        "returned": 5
+      },
+      {
+        "query_id": "Q055",
+        "category": "G_OUT_OF_SCOPE",
+        "top_score": 15.377,
+        "returned": 5
+      },
+      {
+        "query_id": "Q056",
+        "category": "G_OUT_OF_SCOPE",
+        "top_score": 15.077,
+        "returned": 5
+      },
+      {
+        "query_id": "Q057",
+        "category": "H_UNAVAILABLE_OR_EXCLUDED",
+        "top_score": 16.599,
+        "returned": 5
+      },
+      {
+        "query_id": "Q058",
+        "category": "H_UNAVAILABLE_OR_EXCLUDED",
+        "top_score": 12.674,
+        "returned": 5
+      },
+      {
+        "query_id": "Q059",
+        "category": "H_UNAVAILABLE_OR_EXCLUDED",
+        "top_score": 22.304,
+        "returned": 5
+      },
+      {
+        "query_id": "Q060",
+        "category": "H_UNAVAILABLE_OR_EXCLUDED",
+        "top_score": 13.596,
+        "returned": 5
+      }
+    ],
+    "median_top1_score_negative": 15.227,
+    "max_top1_score_negative": 23.269
+  },
+  "sample_failures_at_5": [
+    {
+      "query_id": "Q002",
+      "query_text": "Explain how origin and evolution of man relates to human and health",
+      "subject": "Biology",
+      "standard": 12,
+      "category": "B_PARAPHRASED_CONCEPT",
+      "expected_volume": "Std 12 Biology (Combined/Single)",
+      "expected_topic": "6.9 ORIGIN AND EVOLUTION OF MAN",
+      "expected_page": [
+        139
+      ],
+      "expected_chunk_id": "doc_9d292433d320_p139",
+      "top1_returned_chunk": "doc_9d292433d320_p137",
+      "top1_returned_topic": "a53bb1bd-2a93-4082-ba22-027ad1d2e100",
+      "top1_score": 30.318
+    },
+    {
+      "query_id": "Q003",
+      "query_text": "formula equation derivation for AromAtic HydrocArbon hydrocarbons",
+      "subject": "Chemistry",
+      "standard": 11,
+      "category": "C_FORMULA_RELATED",
+      "expected_volume": "Std 11 Chemistry (Part 2)",
+      "expected_topic": "9.5 AromAtic HydrocArbon",
+      "expected_page": [
+        102
+      ],
+      "expected_chunk_id": "doc_5fe7ff2ddea8_p102",
+      "top1_returned_chunk": "doc_5fe7ff2ddea8_p73",
+      "top1_returned_topic": "4a9ee046-7c1e-409a-baf7-bd4219e99c67",
+      "top1_score": 25.101
+    },
+    {
+      "query_id": "Q004",
+      "query_text": "What is the definition of Actinoid contraction is greater from element to element than",
+      "subject": "Chemistry",
+      "standard": 12,
+      "category": "D_DEFINITION_BASED",
+      "expected_volume": "Std 12 Chemistry (Part 1)",
+      "expected_topic": "4.10 Actinoid contraction is greater from element to element than",
+      "expected_page": [
+        128
+      ],
+      "expected_chunk_id": "doc_c89255e0dbb7_p128",
+      "top1_returned_chunk": "doc_c89255e0dbb7_p126",
+      "top1_returned_topic": "efe76c71-8eeb-406f-a735-9a849d289478",
+      "top1_score": 49.027
+    },
+    {
+      "query_id": "Q011",
+      "query_text": "application example of IONIC EQUILIBRIUM IN SOLUTION involving chemistry dilute",
+      "subject": "Chemistry",
+      "standard": 11,
+      "category": "E_APPLICATION_CONCEPT",
+      "expected_volume": "Std 11 Chemistry (Part 1)",
+      "expected_topic": "6.9 IONIC EQUILIBRIUM IN SOLUTION",
+      "expected_page": [
+        207
+      ],
+      "expected_chunk_id": "doc_07bb989e5620_p207",
+      "top1_returned_chunk": "doc_07bb989e5620_p201",
+      "top1_returned_topic": "532ab00d-32df-4355-beb9-207f1fdec587",
+      "top1_score": 21.361
+    },
+    {
+      "query_id": "Q013",
+      "query_text": "Axiomatic Approach to Probability step solution",
+      "subject": "Mathematics",
+      "standard": 11,
+      "category": "A_EXACT_TERMINOLOGY",
+      "expected_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_topic": "14.2 Axiomatic Approach to Probability",
+      "expected_page": [
+        351
+      ],
+      "expected_chunk_id": "doc_7a6e43c4632f_p351",
+      "top1_returned_chunk": "doc_7a6e43c4632f_p315",
+      "top1_returned_topic": "f454325c-7d5b-4b34-bbb9-446759bbd7e3",
+      "top1_score": 22.677
+    },
+    {
+      "query_id": "Q014",
+      "query_text": "Explain how methods of integration relates to consider and dxdt",
+      "subject": "Mathematics",
+      "standard": 12,
+      "category": "B_PARAPHRASED_CONCEPT",
+      "expected_volume": "Std 12 Mathematics (Part 2)",
+      "expected_topic": "7.3 Methods of Integration",
+      "expected_page": [
+        26
+      ],
+      "expected_chunk_id": "stage14_89bb9fe0_p26",
+      "top1_returned_chunk": "stage14_89bb9fe0_p25",
+      "top1_returned_topic": "82a36865-cda3-4896-ae3e-7512496058b0",
+      "top1_score": 24.608
+    },
+    {
+      "query_id": "Q017",
+      "query_text": "application example of EUKARYOTIC CELLS involving cell unit",
+      "subject": "Biology",
+      "standard": 11,
+      "category": "E_APPLICATION_CONCEPT",
+      "expected_volume": "Std 11 Biology (Combined/Single)",
+      "expected_topic": "8.5 EUKARYOTIC CELLS",
+      "expected_page": [
+        114
+      ],
+      "expected_chunk_id": "doc_fc1a1a70e416_p114",
+      "top1_returned_chunk": "doc_fc1a1a70e416_p104",
+      "top1_returned_topic": "c42cc7d9-1e0a-4832-a195-48703a44c15d",
+      "top1_score": 25.086
+    },
+    {
+      "query_id": "Q019",
+      "query_text": "C alculate the mass per cent of different elements present in sodium sulphate chemistry agent",
+      "subject": "Chemistry",
+      "standard": 11,
+      "category": "A_EXACT_TERMINOLOGY",
+      "expected_volume": "Std 11 Chemistry (Part 2)",
+      "expected_topic": "1.2 C alculate the mass per cent of different elements present in sodium sulphate",
+      "expected_page": [
+        21
+      ],
+      "expected_chunk_id": "doc_5fe7ff2ddea8_p21",
+      "top1_returned_chunk": "doc_5fe7ff2ddea8_p62",
+      "top1_returned_topic": "4a9ee046-7c1e-409a-baf7-bd4219e99c67",
+      "top1_score": 46.962
+    },
+    {
+      "query_id": "Q021",
+      "query_text": "formula equation derivation for Axiomatic Approach to Probability solution",
+      "subject": "Mathematics",
+      "standard": 11,
+      "category": "C_FORMULA_RELATED",
+      "expected_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_topic": "14.2 Axiomatic Approach to Probability",
+      "expected_page": [
+        335
+      ],
+      "expected_chunk_id": "doc_7a6e43c4632f_p335",
+      "top1_returned_chunk": "doc_7a6e43c4632f_p315",
+      "top1_returned_topic": "f454325c-7d5b-4b34-bbb9-446759bbd7e3",
+      "top1_score": 25.969
+    },
+    {
+      "query_id": "Q022",
+      "query_text": "What is the definition of Some Properties of Definite Integrals",
+      "subject": "Mathematics",
+      "standard": 12,
+      "category": "D_DEFINITION_BASED",
+      "expected_volume": "Std 12 Mathematics (Part 2)",
+      "expected_topic": "7.10 Some Properties of Definite Integrals",
+      "expected_page": [
+        80
+      ],
+      "expected_chunk_id": "stage14_89bb9fe0_p80",
+      "top1_returned_chunk": "stage14_89bb9fe0_p57",
+      "top1_returned_topic": "ecc939c4-a2b3-48c7-b0a1-3f44d43c5708",
+      "top1_score": 31.248
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "stage": "1.7.26A.1",
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dimension": 384,
+  "dtype": "float32",
+  "bytes_per_vector": 1536,
+  "eligible_records": 1701,
+  "note": "Exact WordPiece token counts measured offline; metadata overhead (~512 B/chunk) is an estimate.",
+  "configurations": [
+    {
+      "config_name": "128_tok_16_overlap",
+      "window_tokens_including_special": 128,
+      "special_tokens_reserved": 2,
+      "effective_content_tokens": 126,
+      "overlap_tokens": 16,
+      "stride_tokens": 110,
+      "total_chunks": 8685,
+      "avg_chunks_per_record": 5.11,
+      "faiss_raw_float32_bytes": 13340160,
+      "faiss_raw_float32_mb": 12.72,
+      "estimated_metadata_overhead_mb": 4.24,
+      "estimated_total_index_plus_meta_mb": 16.96,
+      "embedding_workload_records_multiplier": 5.11
+    },
+    {
+      "config_name": "192_tok_32_overlap",
+      "window_tokens_including_special": 192,
+      "special_tokens_reserved": 2,
+      "effective_content_tokens": 190,
+      "overlap_tokens": 32,
+      "stride_tokens": 158,
+      "total_chunks": 6118,
+      "avg_chunks_per_record": 3.6,
+      "faiss_raw_float32_bytes": 9397248,
+      "faiss_raw_float32_mb": 8.96,
+      "estimated_metadata_overhead_mb": 2.99,
+      "estimated_total_index_plus_meta_mb": 11.95,
+      "embedding_workload_records_multiplier": 3.6
+    },
+    {
+      "config_name": "224_tok_32_overlap",
+      "window_tokens_including_special": 224,
+      "special_tokens_reserved": 2,
+      "effective_content_tokens": 222,
+      "overlap_tokens": 32,
+      "stride_tokens": 190,
+      "total_chunks": 5233,
+      "avg_chunks_per_record": 3.08,
+      "faiss_raw_float32_bytes": 8037888,
+      "faiss_raw_float32_mb": 7.67,
+      "estimated_metadata_overhead_mb": 2.56,
+      "estimated_total_index_plus_meta_mb": 10.22,
+      "embedding_workload_records_multiplier": 3.08
+    }
+  ]
+}

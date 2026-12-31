@@ -1,0 +1,11 @@
+{
+  "stage": "1.7.20",
+  "missing_assets": [
+    {"exam_family": "JEE_MAIN", "years": "2015-2026", "asset_type": "EXAM_QUESTION_PAPER", "local_count": 0, "priority": "P0", "availability": "NOT_ACQUIRED_LOCALLY", "usage_rights_status": "UNVERIFIED", "reason": "Required for JEE Main pattern analysis, PYQ catalogue, and CBT."},
+    {"exam_family": "JEE_MAIN", "years": "2015-2026", "asset_type": "OFFICIAL_ANSWER_KEY", "local_count": 0, "priority": "P0", "availability": "NOT_ACQUIRED_LOCALLY", "usage_rights_status": "UNVERIFIED", "reason": "Required for answer verification and official scoring."},
+    {"exam_family": "JEE_ADVANCED", "years": "2023-2025", "asset_type": "OFFICIAL_ANSWER_KEY", "local_count": 0, "priority": "P0", "availability": "NOT_ACQUIRED_LOCALLY", "usage_rights_status": "UNVERIFIED", "reason": "402 stored JEE Advanced questions lack verified answer keys."},
+    {"exam_family": "JEE_MAIN", "years": "2025-2026", "asset_type": "OFFICIAL_SYLLABUS", "local_count": 0, "priority": "P0", "availability": "NOT_ACQUIRED_LOCALLY", "usage_rights_status": "UNVERIFIED", "reason": "Required for Stage 1.7.21 versioned exam_topics mapping."},
+    {"exam_family": "JEE_ADVANCED", "years": "2025-2026", "asset_type": "OFFICIAL_SYLLABUS", "local_count": 0, "priority": "P0", "availability": "NOT_ACQUIRED_LOCALLY", "usage_rights_status": "UNVERIFIED", "reason": "Required for Stage 1.7.21 versioned exam_topics mapping."},
+    {"exam_family": "NEET_UG", "years": "2025-2026", "asset_type": "OFFICIAL_SYLLABUS", "local_count": 0, "priority": "P0", "availability": "NOT_ACQUIRED_LOCALLY", "usage_rights_status": "UNVERIFIED", "reason": "Required for Stage 1.7.21 versioned exam_topics mapping."}
+  ]
+}

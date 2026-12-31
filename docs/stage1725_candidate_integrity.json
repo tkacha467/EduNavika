@@ -1,0 +1,58 @@
+{
+  "stage": "1.7.25",
+  "source_staging_db": "D:\\EduNavika\\data\\ce3b_staging.db",
+  "candidate_db": "D:\\EduNavika\\scratch\\stage1725_glyph_recovery_candidate.db",
+  "before_original_staging": {
+    "table_counts": {
+      "standards": 2,
+      "subjects": 8,
+      "chapters": 100,
+      "topics": 528,
+      "textbook_volumes": 13,
+      "textbook_pages": 2803,
+      "learning_contents": 2187
+    },
+    "verification_role_counts": {
+      "VERIFIED+BODY": 1701,
+      "VERIFIED+SUMMARY": 46,
+      "VERIFIED+EXERCISES": 123,
+      "VERIFIED+POINTS_TO_PONDER": 15,
+      "UNRESOLVED+GLYPH_CORRUPTED": 265,
+      "VERIFIED+NOTES": 7,
+      "VERIFIED+ANSWERS": 17,
+      "UNRESOLVED+UNKNOWN": 6,
+      "VERIFIED+BIBLIOGRAPHY": 2,
+      "VERIFIED+INDEX": 5
+    },
+    "integrity_check": "ok",
+    "foreign_key_errors": 0
+  },
+  "after_candidate": {
+    "table_counts": {
+      "standards": 2,
+      "subjects": 8,
+      "chapters": 100,
+      "topics": 528,
+      "textbook_volumes": 13,
+      "textbook_pages": 2803,
+      "learning_contents": 2187
+    },
+    "verification_role_counts": {
+      "VERIFIED+BODY": 1701,
+      "VERIFIED+SUMMARY": 46,
+      "VERIFIED+EXERCISES": 123,
+      "VERIFIED+POINTS_TO_PONDER": 15,
+      "UNRESOLVED+GLYPH_CORRUPTED": 265,
+      "VERIFIED+NOTES": 12,
+      "VERIFIED+ANSWERS": 18,
+      "VERIFIED+BIBLIOGRAPHY": 2,
+      "VERIFIED+INDEX": 5
+    },
+    "integrity_check": "ok",
+    "foreign_key_errors": 0
+  },
+  "recovery_candidates_table_rows": 265,
+  "unknown_roles_updated_on_candidate": 0,
+  "promoted_to_verified_body": 0,
+  "idempotency_sample_changes": 0
+}

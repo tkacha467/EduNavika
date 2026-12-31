@@ -1,0 +1,19 @@
+{
+  "std_11": {
+    "status": 200,
+    "subjects": 4,
+    "chapters": 53
+  },
+  "std_12": {
+    "status": 200,
+    "subjects": 4,
+    "chapters": 45
+  },
+  "std_11_jee_main_filtered": {
+    "status": 200,
+    "subjects": 0
+  },
+  "authenticated_catalog": {
+    "status": 200
+  }
+}

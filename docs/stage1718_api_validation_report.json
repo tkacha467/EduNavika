@@ -1,0 +1,23 @@
+{
+  "curriculum_hierarchy_status": 200,
+  "curriculum_hierarchy_subjects": 0,
+  "curriculum_catalog_status": 401,
+  "dev_student_login_status": 200,
+  "dev_student_me_status": 200,
+  "bm25_30_query": {
+    "UNRESTRICTED": {
+      "top1_ok": 27,
+      "contam": 25,
+      "total_hits": 150,
+      "latency_ms": 1375.5,
+      "leaked": 0
+    },
+    "EXPLICIT_TEXTBOOK_ID": {
+      "top1_ok": 30,
+      "contam": 0,
+      "total_hits": 150,
+      "latency_ms": 712.3,
+      "leaked": 0
+    }
+  }
+}

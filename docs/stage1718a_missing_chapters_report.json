@@ -1,0 +1,31 @@
+{
+  "candidate_total_chapters": 100,
+  "hierarchy_api_returned_chapters": 98,
+  "std_11_returned": 53,
+  "std_12_returned": 45,
+  "excluded_count": 2,
+  "exclusion_rule": "backend/app/api/v1/endpoints/curriculum.py:219 (c.chapter_number < 90 and 'general content' not in title.lower())",
+  "excluded_chapters": [
+    {
+      "id": "8a87145e-9494-4ca4-b99b-1010476d0804",
+      "grade": 11,
+      "subject_code": "CHE11",
+      "chapter_number": 101,
+      "title": "1.17 ~ 15 × 10–4 g , 1.25 × 10–4 m",
+      "is_active": 1,
+      "topics": 2,
+      "reason": "chapter_number >= 90 (garbled legacy Chem11 artifact)"
+    },
+    {
+      "id": "5d9fc760-f901-4700-815d-f4a182c3a972",
+      "grade": 11,
+      "subject_code": "CHE11",
+      "chapter_number": 106,
+      "title": "e quiliBrium",
+      "is_active": 1,
+      "topics": 1,
+      "reason": "chapter_number >= 90 (pre-existing drop-cap Chem11 artifact)"
+    }
+  ],
+  "intentional_exclusion": true
+}

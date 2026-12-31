@@ -1,0 +1,9 @@
+{
+  "stage": "1.7.18A",
+  "verdict": "READY_WITH_DOCUMENTED_NON_BLOCKING_LIMITATIONS",
+  "limitations": [
+    "2 legacy Chem11 chapters (ch=101, ch=106) are intentionally excluded by the chapter_number < 90 guard in curriculum.py:219.",
+    "exam_topics table has 0 rows: GENERAL mode displays all 8 subjects and 98 chapters; JEE/NEET-filtered mode returns 0 subjects until the exam_topics mapping stage is executed."
+  ],
+  "candidate_promoted": false
+}

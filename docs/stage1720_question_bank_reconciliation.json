@@ -1,0 +1,55 @@
+{
+  "total_questions": 602,
+  "paper_breakdown": {
+    "NEET_2021_M4": {
+      "rows": 200,
+      "distinct_qnum": 200,
+      "verified_answers": 187,
+      "unverified_answers": 13
+    },
+    "JEE_ADV_2023_P1_EN": {
+      "rows": 128,
+      "distinct_qnum": 51,
+      "verified_answers": 0,
+      "unverified_answers": 128,
+      "note": "duplicate/over-extracted rows"
+    },
+    "JEE_ADV_2024_P1_EN": {
+      "rows": 130,
+      "distinct_qnum": 51,
+      "verified_answers": 0,
+      "unverified_answers": 130,
+      "note": "duplicate/over-extracted rows"
+    },
+    "JEE_ADV_2025_P1_EN": {
+      "rows": 144,
+      "distinct_qnum": 43,
+      "verified_answers": 0,
+      "unverified_answers": 144,
+      "note": "mixed Paper 1 + Paper 2 provenance; quarantined on clone"
+    }
+  },
+  "legacy_mcq_questions": 146,
+  "orphan_topic_links": 0,
+  "clone_quarantine": {
+    "before": [
+      [
+        "REVIEW_REQUIRED",
+        144
+      ]
+    ],
+    "after": [
+      [
+        "QUARANTINED_MIXED_PROVENANCE",
+        144
+      ]
+    ],
+    "rows_updated": 144
+  },
+  "eligibility_counts_on_clone": {
+    "INTERNAL_RESEARCH": 602,
+    "STUDENT_PRACTICE": 0,
+    "SCORED_EXAM": 0,
+    "PUBLIC_REDISTRIBUTION": 0
+  }
+}

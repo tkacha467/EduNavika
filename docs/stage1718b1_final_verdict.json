@@ -1,0 +1,10 @@
+{
+  "stage": "1.7.18B.1",
+  "verdict": "PROMOTION_SCRIPT_REQUIRES_CHANGES",
+  "secondary_status": "DATABASE_LOCK_STATUS_UNVERIFIED",
+  "reason": "Direct OS handle ownership could not be verified inside the sandbox (CIM blocked, handle.exe absent), and the existing scratch promotion script aborts on WAL/SHM rather than backing up sidecar files + safely checkpointing the WAL.",
+  "any_process_terminated": false,
+  "any_database_modified": false,
+  "wal_checkpoint_executed": false,
+  "promotion_executed": false
+}

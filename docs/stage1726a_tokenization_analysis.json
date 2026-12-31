@@ -1,0 +1,53 @@
+{
+  "stage": "1.7.26A",
+  "tokenizer_file": "C:\\Users\\ikaka\\.cache\\huggingface\\hub\\models--sentence-transformers--all-MiniLM-L6-v2\\snapshots\\1110a243fdf4706b3f48f1d95db1a4f5529b4d41\\tokenizer.json",
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "frozen_corpus_records": 1701,
+  "sentence_transformer_default_max_seq_length": 256,
+  "bert_max_position_embeddings": 512,
+  "token_length_stats": {
+    "min": 128,
+    "p25": 369.0,
+    "median": 505.0,
+    "mean": 523.7,
+    "p75": 645.0,
+    "p95": 883.0,
+    "max": 1741
+  },
+  "truncated_at_256_count": 1580,
+  "truncated_at_256_pct": 92.89,
+  "truncated_at_512_count": 828,
+  "truncated_at_512_pct": 48.68,
+  "by_subject": {
+    "Biology": {
+      "count": 313,
+      "median_tokens": 487.0,
+      "max_tokens": 801,
+      "gt_256": 267,
+      "gt_512": 139
+    },
+    "Chemistry": {
+      "count": 440,
+      "median_tokens": 622.5,
+      "max_tokens": 1741,
+      "gt_256": 417,
+      "gt_512": 308
+    },
+    "Mathematics": {
+      "count": 563,
+      "median_tokens": 392.0,
+      "max_tokens": 1247,
+      "gt_256": 518,
+      "gt_512": 81
+    },
+    "Physics": {
+      "count": 385,
+      "median_tokens": 643.0,
+      "max_tokens": 1081,
+      "gt_256": 378,
+      "gt_512": 300
+    }
+  },
+  "finding": "Notice sentence-transformers/all-MiniLM-L6-v2 defaults to max_seq_length=256 (even though BertModel supports 512). Most full-page textbook passages exceed 256 and 512 tokens, so chunking or sliding-window pooling should be evaluated alongside full-passage truncation."
+}

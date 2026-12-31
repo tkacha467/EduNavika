@@ -1,0 +1,64 @@
+{
+  "previous_aggressive_unique": 497,
+  "previous_aggressive_excess": 105,
+  "input_records": 602,
+  "math_preserving_unique_records": 497,
+  "confirmed_exact_duplicate_excess": 105,
+  "normalization_collision_groups": 3,
+  "normalization_collision_rows": 6,
+  "collision_samples": [
+    {
+      "paper_identifier": "JEE_ADV_2023_P1_EN",
+      "group_size": 2,
+      "distinct_math_digests": 2,
+      "sample_texts": [
+        "Let \n2\nn \uf0b3\nbe a natural number and \n:[0,1]\nf\n\uf0ae\uf0a1 be the function defined by\n1\n(1 2\n)\n if 0\n",
+        "Let \n2\nn \uf0b3\nbe a natural number and \n:[0,1]\nf\n\uf0ae\uf0a1 be the function defined by\n\uf0ec\n\uf02d\n\uf0a3\n\uf0a3\n\uf0ef\n\uf0ef\n\uf0ef\n\uf02d"
+      ]
+    },
+    {
+      "paper_identifier": "JEE_ADV_2024_P1_EN",
+      "group_size": 2,
+      "distinct_math_digests": 2,
+      "sample_texts": [
+        "Let \n3 2\na =\nand \n1/6\n1\n5\n6\nb =\n.  If ,x y \uf0ce\n are such that\n(\n)\n5\n4\n3\n2\nlog\n18\na\nx\ny\n+\n=\n ",
+        "Let \n3 2\na =\nand \n1/6\n1\n5\n6\nb =\n.  If ,x y \uf0ce\n are such that\n5\n4\n3\n2\nlog\n18\na\nx\ny\n+\n=\n     "
+      ]
+    },
+    {
+      "paper_identifier": "JEE_ADV_2025_P1_EN",
+      "group_size": 2,
+      "distinct_math_digests": 2,
+      "sample_texts": [
+        "List-I shows four configurations, each consisting of a pair of ideal electric dipoles. Eac",
+        "List-I shows four configurations, each consisting of a pair of ideal electric dipoles. Eac"
+      ]
+    }
+  ],
+  "per_paper": {
+    "JEE_ADV_2023_P1_EN": {
+      "raw_rows": 128,
+      "math_preserving_unique": 83,
+      "confirmed_exact_dup_excess": 45,
+      "normalization_collision_groups": 1
+    },
+    "JEE_ADV_2024_P1_EN": {
+      "raw_rows": 130,
+      "math_preserving_unique": 93,
+      "confirmed_exact_dup_excess": 37,
+      "normalization_collision_groups": 1
+    },
+    "JEE_ADV_2025_P1_EN": {
+      "raw_rows": 144,
+      "math_preserving_unique": 122,
+      "confirmed_exact_dup_excess": 22,
+      "normalization_collision_groups": 1
+    },
+    "NEET_2021_M4": {
+      "raw_rows": 200,
+      "math_preserving_unique": 199,
+      "confirmed_exact_dup_excess": 1,
+      "normalization_collision_groups": 0
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "stage": "1.7.21",
+  "queued_real_mappings": 0,
+  "note": "Partial and unresolved mappings are routed to review_queue with reviewer_status=PENDING once official syllabus PDFs are provided."
+}

@@ -1,0 +1,8 @@
+{
+  "stage": "1.7.26",
+  "status": "BLOCKED_MISSING_RUNTIME_PACKAGES",
+  "reason": "sentence-transformers, transformers, and torch are not installed in D:\\EduNavika\\.venv; local all-MiniLM-L6-v2 weights (90,868,376 B) are cached as safetensors with no ONNX export.",
+  "faiss_installed": true,
+  "faiss_version": "1.13.2",
+  "metrics": "NOT_EVALUATED (no fabricated or mocked embeddings used)"
+}

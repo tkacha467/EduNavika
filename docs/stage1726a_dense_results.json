@@ -1,0 +1,8 @@
+{
+  "stage": "1.7.26A",
+  "status": "BLOCKED_DEPENDENCY_INSTALLATION",
+  "reason": "Requires CPU-only torch and sentence-transformers installed in D:\\EduNavika\\.venv to run real inference on locally cached sentence-transformers/all-MiniLM-L6-v2.",
+  "frozen_corpus_records": 1701,
+  "faiss_installed": "1.13.2",
+  "metrics": "NOT_EVALUATED (zero mocked or fabricated embeddings used)"
+}

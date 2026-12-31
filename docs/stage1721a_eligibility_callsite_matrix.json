@@ -1,0 +1,10 @@
+{
+  "stage": "1.7.21A",
+  "centralized_policy": "backend/app/domain/question_eligibility.py",
+  "callsites": [
+    {"file": "backend/app/domain/question_eligibility.py", "function": "evaluate_question_eligibility / filter_eligible_questions", "purpose": "ALL_5_PURPOSES", "enforced": true, "tested": true, "bypass_risk": "NONE"},
+    {"file": "backend/app/api/v1/endpoints/exams.py", "function": "pyq_catalogue / exam endpoints", "purpose": "STUDENT_PRACTICE / CATALOGUE", "enforced": "PARTIAL (existing rights gates; adopt filter_eligible_questions in Stage 1.7.22)", "tested": false, "bypass_risk": "LOW_MEDIUM"},
+    {"file": "backend/app/api/v1/endpoints/competitive.py", "function": "start_assessment / CBT selection", "purpose": "SCORED_EXAM", "enforced": "PARTIAL (existing eligibility_for_scoring gate; wire centralized policy in Stage 1.7.22)", "tested": false, "bypass_risk": "MEDIUM"},
+    {"file": "backend/app/api/v1/endpoints/adaptive.py", "function": "next_practice / practice_questions", "purpose": "STUDENT_PRACTICE", "enforced": "PARTIAL (legacy bank gated; wire centralized policy in Stage 1.7.22)", "tested": false, "bypass_risk": "MEDIUM"}
+  ]
+}

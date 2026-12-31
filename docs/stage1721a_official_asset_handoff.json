@@ -1,0 +1,17 @@
+{
+  "stage": "1.7.21A",
+  "official_assets_root": "D:\\EduNavika\\GSEB-Dataset\\Official_Exam_Assets",
+  "directories_created": [
+    "JEE_MAIN/Syllabus", "JEE_MAIN/Question_Papers", "JEE_MAIN/Answer_Keys", "JEE_MAIN/Information_Bulletins",
+    "JEE_ADVANCED/Syllabus", "JEE_ADVANCED/Question_Papers", "JEE_ADVANCED/Answer_Keys", "JEE_ADVANCED/Information_Bulletins",
+    "NEET_UG/Syllabus", "NEET_UG/Question_Papers", "NEET_UG/Answer_Keys", "NEET_UG/Information_Bulletins"
+  ],
+  "discovered_owner_files": [],
+  "missing_priority_files": [
+    {"expected_filename": "JEE_MAIN_2027_SYLLABUS.pdf", "target_dir": "JEE_MAIN/Syllabus", "official_url": "https://jeemain.nta.nic.in/document/syllabus-2027/"},
+    {"expected_filename": "JEE_ADVANCED_2026_BROCHURE.pdf", "target_dir": "JEE_ADVANCED/Information_Bulletins", "official_url": "https://jeeadv.ac.in/documents/IBEnglish_2026.pdf"},
+    {"expected_filename": "NEET_UG_2026_SYLLABUS.pdf", "target_dir": "NEET_UG/Syllabus", "official_url": "https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/"},
+    {"expected_filename": "NEET_UG_2021_FINAL_ANSWER_KEYS.pdf", "target_dir": "NEET_UG/Answer_Keys", "official_url": "https://neet.nta.nic.in/document/national-testing-agency-national-eligibility-cum-entrance-test-ug-2021-final-answer-keys-on-which-the-result-declared-on-01-11-2021/"}
+  ],
+  "network_status": "BLOCKED_OFFLINE_SANDBOX"
+}

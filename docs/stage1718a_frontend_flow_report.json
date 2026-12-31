@@ -1,0 +1,20 @@
+{
+  "exam_code_default_behavior": "optional (omitted in GENERAL mode)",
+  "sources": [
+    {
+      "file": "frontend/src/services/curriculumService.ts:170,180-181",
+      "endpoint": "/api/v1/curriculum/hierarchy?grade={g}[&exam_code={code}]",
+      "behavior": "appends exam_code only when user selects JEE_MAIN/JEE_ADVANCED/NEET_UG"
+    },
+    {
+      "file": "frontend/src/features/student/StudentViews.ts:1104",
+      "endpoint": "/api/v1/curriculum/catalog?include_topics=true",
+      "behavior": "no exam_code filter"
+    },
+    {
+      "file": "frontend/src/features/auth/Login.ts",
+      "behavior": "defaults onboarding exam track to GENERAL"
+    }
+  ],
+  "global_interceptor_adds_exam_code": false
+}

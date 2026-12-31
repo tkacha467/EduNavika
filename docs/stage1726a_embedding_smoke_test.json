@@ -1,0 +1,10 @@
+{
+  "stage": "1.7.26A",
+  "status": "BLOCKED_DEPENDENCY_INSTALLATION",
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "local_files_only": true,
+  "reason": "torch and sentence-transformers are not installed in D:\\EduNavika\\.venv, and sandbox DNS/HTTPS blocks installation from download.pytorch.org.",
+  "weights_on_disk": "model.safetensors (90,868,376 bytes)",
+  "metrics": "NOT_EVALUATED"
+}

@@ -1,0 +1,14 @@
+{
+  "JEE_ADV_2023_P1_EN": {
+    "raw_rows": 128,
+    "canonical_text_unique": 83,
+    "exact_duplicate_excess": 45,
+    "duplicate_groups": 34
+  },
+  "JEE_ADV_2024_P1_EN": {
+    "raw_rows": 130,
+    "canonical_text_unique": 93,
+    "exact_duplicate_excess": 37,
+    "duplicate_groups": 26
+  }
+}

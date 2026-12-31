@@ -1,0 +1,498 @@
+{
+  "stage": "1.7.25",
+  "platform": "Windows",
+  "pdf_path": "GSEB-Dataset/STD-11th/SCIENCE/Std-11_Physics Part 1_English Medium.pdf",
+  "pdf_sha256": "68113B0FDFECF722617ED1B74E4BAE6EBB5F63CB8C04492A9BB0927D142DCF72",
+  "file_size_bytes": 9995349,
+  "page_count": 186,
+  "parser_module": "backend/app/ingestion/structure.py",
+  "parser_class": "StructureParser",
+  "chapter_count": 7,
+  "topic_count": 59,
+  "chapters": [
+    {
+      "chapter_number": 1,
+      "chapter_title": "UNITS AND MEASUREMENTS",
+      "start_pdf_page": 26,
+      "end_pdf_page": 29,
+      "confidence": "CONFIDENT",
+      "topic_count": 1,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "UNITS AND MEASUREMENTS",
+          "start_pdf_page": 26,
+          "end_pdf_page": 29,
+          "confidence": "CONFIDENT"
+        }
+      ]
+    },
+    {
+      "chapter_number": 2,
+      "chapter_title": "MOTION IN A STRAIGHT LINE",
+      "start_pdf_page": 30,
+      "end_pdf_page": 43,
+      "confidence": "CONFIDENT",
+      "topic_count": 4,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "2.1 INTRODUCTION",
+          "start_pdf_page": 30,
+          "end_pdf_page": 30,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 2,
+          "topic_title": "2.2 INSTANTANEOUS VELOCITY AND SPEED",
+          "start_pdf_page": 31,
+          "end_pdf_page": 31,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 3,
+          "topic_title": "2.3 ACCELERATION",
+          "start_pdf_page": 32,
+          "end_pdf_page": 33,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 4,
+          "topic_title": "2.4 KINEMA TIC E QUATIONS FOR",
+          "start_pdf_page": 34,
+          "end_pdf_page": 43,
+          "confidence": "CONFIDENT"
+        }
+      ]
+    },
+    {
+      "chapter_number": 3,
+      "chapter_title": "MOTION IN A PLANE",
+      "start_pdf_page": 44,
+      "end_pdf_page": 65,
+      "confidence": "CONFIDENT",
+      "topic_count": 10,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "3.1 INTRODUCTION",
+          "start_pdf_page": 44,
+          "end_pdf_page": 44,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 2,
+          "topic_title": "3.2 SCALARS AND VECTORS",
+          "start_pdf_page": 44,
+          "end_pdf_page": 45,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 3,
+          "topic_title": "3.3 MULTIPLICATION OF VECTORS BY REAL",
+          "start_pdf_page": 46,
+          "end_pdf_page": 46,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 4,
+          "topic_title": "3.4 ADDITION AND SUBTRACTION OF",
+          "start_pdf_page": 46,
+          "end_pdf_page": 47,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 5,
+          "topic_title": "3.5 RESOLUTION OF VECTORS",
+          "start_pdf_page": 48,
+          "end_pdf_page": 49,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 6,
+          "topic_title": "3.7 MOTION IN A PLANE",
+          "start_pdf_page": 51,
+          "end_pdf_page": 54,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 7,
+          "topic_title": "3.8 Motion in a plane with",
+          "start_pdf_page": 44,
+          "end_pdf_page": 44,
+          "confidence": "LOW_CONFIDENCE"
+        },
+        {
+          "topic_order": 8,
+          "topic_title": "3.9 PROJECTILE MOTION",
+          "start_pdf_page": 55,
+          "end_pdf_page": 56,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 9,
+          "topic_title": "3.10 UNIFORM CIRCULAR MOTION",
+          "start_pdf_page": 57,
+          "end_pdf_page": 65,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 10,
+          "topic_title": "3.6 VECTOR ADDITION – ANALYTICAL",
+          "start_pdf_page": 50,
+          "end_pdf_page": 50,
+          "confidence": "CONFIDENT"
+        }
+      ]
+    },
+    {
+      "chapter_number": 4,
+      "chapter_title": "LAWS OF MOTION",
+      "start_pdf_page": 66,
+      "end_pdf_page": 87,
+      "confidence": "CONFIDENT",
+      "topic_count": 11,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "4.1 INTRODUCTION",
+          "start_pdf_page": 66,
+          "end_pdf_page": 66,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 2,
+          "topic_title": "4.2 ARISTOTLE’S FALLACY",
+          "start_pdf_page": 67,
+          "end_pdf_page": 67,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 3,
+          "topic_title": "4.3 THE LAW OF INERTIA",
+          "start_pdf_page": 67,
+          "end_pdf_page": 67,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 4,
+          "topic_title": "4.4 NEWTON’S FIRST LAW OF MOTION",
+          "start_pdf_page": 68,
+          "end_pdf_page": 69,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 5,
+          "topic_title": "4.5 NEWTON’S SECOND LAW OF MOTION",
+          "start_pdf_page": 70,
+          "end_pdf_page": 72,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 6,
+          "topic_title": "4.6 NEWTON’S THIRD LAW OF MOTION",
+          "start_pdf_page": 73,
+          "end_pdf_page": 73,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 7,
+          "topic_title": "4.7 CONSERVATION OF MOMENTUM",
+          "start_pdf_page": 74,
+          "end_pdf_page": 74,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 8,
+          "topic_title": "4.8 EQUILIBRIUM OF A PARTICLE",
+          "start_pdf_page": 75,
+          "end_pdf_page": 75,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 9,
+          "topic_title": "4.9 COMMON FORCES IN MECHANICS",
+          "start_pdf_page": 76,
+          "end_pdf_page": 80,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 10,
+          "topic_title": "4.10 Circular motion",
+          "start_pdf_page": 66,
+          "end_pdf_page": 66,
+          "confidence": "LOW_CONFIDENCE"
+        },
+        {
+          "topic_order": 11,
+          "topic_title": "4.11 SOLVING PROBLEMS IN MECHANICS",
+          "start_pdf_page": 81,
+          "end_pdf_page": 87,
+          "confidence": "CONFIDENT"
+        }
+      ]
+    },
+    {
+      "chapter_number": 5,
+      "chapter_title": "WORK, ENERGY AND POWER",
+      "start_pdf_page": 88,
+      "end_pdf_page": 108,
+      "confidence": "CONFIDENT",
+      "topic_count": 11,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "5.1 Introduction",
+          "start_pdf_page": 88,
+          "end_pdf_page": 88,
+          "confidence": "LOW_CONFIDENCE"
+        },
+        {
+          "topic_order": 2,
+          "topic_title": "5.2 NOTIONS OF WORK AND KINETIC",
+          "start_pdf_page": 90,
+          "end_pdf_page": 90,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 3,
+          "topic_title": "5.3 WORK",
+          "start_pdf_page": 90,
+          "end_pdf_page": 90,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 4,
+          "topic_title": "5.4 KINETIC ENERGY",
+          "start_pdf_page": 91,
+          "end_pdf_page": 91,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 5,
+          "topic_title": "5.5 WORK DONE BY A VARIABLE FORCE",
+          "start_pdf_page": 92,
+          "end_pdf_page": 92,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 6,
+          "topic_title": "5.6 THE WORK-ENERGY THEOREM FOR A",
+          "start_pdf_page": 93,
+          "end_pdf_page": 94,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 7,
+          "topic_title": "5.7 The concept of potential",
+          "start_pdf_page": 88,
+          "end_pdf_page": 88,
+          "confidence": "LOW_CONFIDENCE"
+        },
+        {
+          "topic_order": 8,
+          "topic_title": "5.8 THE CONSERV ATION OF MECHANICAL",
+          "start_pdf_page": 95,
+          "end_pdf_page": 96,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 9,
+          "topic_title": "5.9 THE POTENTIAL ENERGY OF A SPRING",
+          "start_pdf_page": 97,
+          "end_pdf_page": 99,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 10,
+          "topic_title": "5.10 POWER",
+          "start_pdf_page": 100,
+          "end_pdf_page": 100,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 11,
+          "topic_title": "5.11 COLLISIONS",
+          "start_pdf_page": 100,
+          "end_pdf_page": 108,
+          "confidence": "CONFIDENT"
+        }
+      ]
+    },
+    {
+      "chapter_number": 6,
+      "chapter_title": "SYSTEM OF PARTICLES AND ROTATIONAL MOTION",
+      "start_pdf_page": 109,
+      "end_pdf_page": 143,
+      "confidence": "CONFIDENT",
+      "topic_count": 12,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "6.1 INTRODUCTION",
+          "start_pdf_page": 109,
+          "end_pdf_page": 111,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 2,
+          "topic_title": "6.2 CENTRE OF MASS",
+          "start_pdf_page": 112,
+          "end_pdf_page": 115,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 3,
+          "topic_title": "6.3 MOTION OF CENTRE OF MASS",
+          "start_pdf_page": 116,
+          "end_pdf_page": 116,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 4,
+          "topic_title": "6.4 LINEAR MOMENTUM OF A SYSTEM OF",
+          "start_pdf_page": 117,
+          "end_pdf_page": 117,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 5,
+          "topic_title": "6.5 VECTOR PRODUCT OF TWO VECTORS",
+          "start_pdf_page": 118,
+          "end_pdf_page": 119,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 6,
+          "topic_title": "6.6 ANGULAR VELOCITY AND ITS RELATION",
+          "start_pdf_page": 120,
+          "end_pdf_page": 121,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 7,
+          "topic_title": "6.7 TORQUE AND ANGULAR MOMENTUM",
+          "start_pdf_page": 122,
+          "end_pdf_page": 125,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 8,
+          "topic_title": "6.8 EQUILIBRIUM OF A RIGID BODY",
+          "start_pdf_page": 126,
+          "end_pdf_page": 130,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 9,
+          "topic_title": "6.9 MOMENT OF INERTIA",
+          "start_pdf_page": 131,
+          "end_pdf_page": 132,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 10,
+          "topic_title": "6.10 KINEMATICS OF ROTATIONAL MOTION",
+          "start_pdf_page": 133,
+          "end_pdf_page": 134,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 11,
+          "topic_title": "6.11 DYNAMICS OF ROTATIONAL MOTION",
+          "start_pdf_page": 135,
+          "end_pdf_page": 143,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 12,
+          "topic_title": "6.12 Angular momentum in case",
+          "start_pdf_page": 109,
+          "end_pdf_page": 109,
+          "confidence": "LOW_CONFIDENCE"
+        }
+      ]
+    },
+    {
+      "chapter_number": 7,
+      "chapter_title": "GRAVITATION",
+      "start_pdf_page": 144,
+      "end_pdf_page": 160,
+      "confidence": "CONFIDENT",
+      "topic_count": 10,
+      "topics": [
+        {
+          "topic_order": 1,
+          "topic_title": "7.1 INTRODUCTION",
+          "start_pdf_page": 144,
+          "end_pdf_page": 144,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 2,
+          "topic_title": "7.2 KEPLER’S LAWS",
+          "start_pdf_page": 145,
+          "end_pdf_page": 148,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 3,
+          "topic_title": "7.3 Universal law of",
+          "start_pdf_page": 144,
+          "end_pdf_page": 144,
+          "confidence": "LOW_CONFIDENCE"
+        },
+        {
+          "topic_order": 4,
+          "topic_title": "7.4 The gravitational",
+          "start_pdf_page": 144,
+          "end_pdf_page": 144,
+          "confidence": "LOW_CONFIDENCE"
+        },
+        {
+          "topic_order": 5,
+          "topic_title": "7.5 ACCELERATION DUE TO GRA VITY OF",
+          "start_pdf_page": 149,
+          "end_pdf_page": 149,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 6,
+          "topic_title": "7.6 ACCELERATION DUE TO GRAVITY BELOW",
+          "start_pdf_page": 150,
+          "end_pdf_page": 150,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 7,
+          "topic_title": "7.7 GRAVITATIONAL POTENTIAL ENERGY",
+          "start_pdf_page": 151,
+          "end_pdf_page": 151,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 8,
+          "topic_title": "7.8 ESCAPE SPEED",
+          "start_pdf_page": 152,
+          "end_pdf_page": 153,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 9,
+          "topic_title": "7.9 EARTH SATELLITES",
+          "start_pdf_page": 154,
+          "end_pdf_page": 154,
+          "confidence": "CONFIDENT"
+        },
+        {
+          "topic_order": 10,
+          "topic_title": "7.10 ENERGY OF AN ORBITING SATELLITE",
+          "start_pdf_page": 155,
+          "end_pdf_page": 160,
+          "confidence": "CONFIDENT"
+        }
+      ]
+    }
+  ],
+  "note": "Do not assume cross-platform page equivalence solely because both Windows and macOS PDFs contain 186 pages."
+}

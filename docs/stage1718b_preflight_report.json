@@ -1,0 +1,13 @@
+{
+  "stage": "1.7.18B.2",
+  "free_gb": 218.71,
+  "candidate_sha256": "E93BF3659117FE1CD440614552C63068154D7396C46D9605CC10F9D0B57943F8",
+  "target_pre_sha256": "367FE649032FFEC580437835F649295B2107AC18E81CA95F3E9EA2E0BF6E9181",
+  "wal_checkpoint_result": [
+    0,
+    0,
+    0
+  ],
+  "wal_size_after_truncate": 0,
+  "protected_hashes_match": true
+}

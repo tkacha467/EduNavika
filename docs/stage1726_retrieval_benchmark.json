@@ -1,0 +1,1320 @@
+{
+  "stage": "1.7.26",
+  "regression_30_count": 30,
+  "benchmark_60_count": 60,
+  "answerable_count": 52,
+  "negative_control_count": 8,
+  "by_subject": {
+    "Biology": 14,
+    "Chemistry": 14,
+    "Mathematics": 12,
+    "Physics": 12,
+    "None": 8
+  },
+  "by_standard": {
+    "11": 26,
+    "12": 26,
+    "None": 8
+  },
+  "by_category": {
+    "A_EXACT_TERMINOLOGY": 9,
+    "B_PARAPHRASED_CONCEPT": 9,
+    "C_FORMULA_RELATED": 9,
+    "D_DEFINITION_BASED": 9,
+    "E_APPLICATION_CONCEPT": 8,
+    "F_MULTI_CONCEPT": 8,
+    "G_OUT_OF_SCOPE": 4,
+    "H_UNAVAILABLE_OR_EXCLUDED": 4
+  },
+  "label_completeness_note": "Single-passage source-anchored gold labels (n=1 relevant chunk per answerable query); Recall metrics are relative to single anchored gold chunk, not exhaustive human pooling.",
+  "queries": [
+    {
+      "query_id": "Q001",
+      "query_text": "CENTRAL NEURAL SYSTEM membrane release",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "d3530609-11a9-4b11-9846-0a47e5bf3b67",
+      "expected_chapter_title": "Neural Control and Coordination",
+      "expected_topic_id": "ab4fde02-eea2-4c26-8cfd-7ec70bb53162",
+      "expected_topic_title": "18.4 CENTRAL NEURAL SYSTEM",
+      "relevant_pages": [
+        248
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p248"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q002",
+      "query_text": "Explain how origin and evolution of man relates to human and health",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "a1cc5018-a247-4667-9fd1-d4897b4f415f",
+      "expected_chapter_title": "Evolution",
+      "expected_topic_id": "a53bb1bd-2a93-4082-ba22-027ad1d2e100",
+      "expected_topic_title": "6.9 ORIGIN AND EVOLUTION OF MAN",
+      "relevant_pages": [
+        139
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p139"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q003",
+      "query_text": "formula equation derivation for AromAtic HydrocArbon hydrocarbons",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "20e2e2f8-821a-4260-8b3a-a79e8beec5b9",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 2)",
+      "expected_chapter_id": "9016eab4-03d0-4189-9399-5d52eb8a3449",
+      "expected_chapter_title": "c laSSification of elementS and periodicity in propertieS",
+      "expected_topic_id": "cfeed1f9-62c0-4535-803a-1f66a8a647e1",
+      "expected_topic_title": "9.5 AromAtic HydrocArbon",
+      "relevant_pages": [
+        102
+      ],
+      "relevant_chunk_ids": [
+        "doc_5fe7ff2ddea8_p102"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q004",
+      "query_text": "What is the definition of Actinoid contraction is greater from element to element than",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "929f3dcd-843d-46b6-908b-331851b9c549",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 1)",
+      "expected_chapter_id": "149d5564-8296-4c12-9695-760f58198c98",
+      "expected_chapter_title": "The d-and f-Block Elements",
+      "expected_topic_id": "9f507a08-be06-4447-99f6-644b36a2f531",
+      "expected_topic_title": "4.10 Actinoid contraction is greater from element to element than",
+      "relevant_pages": [
+        128
+      ],
+      "relevant_chunk_ids": [
+        "doc_c89255e0dbb7_p128"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q005",
+      "query_text": "application example of Variance and Standard Deviation involving therefore variance",
+      "standard": 11,
+      "subject": "Mathematics",
+      "expected_textbook_id": "489ddf82-bce2-47bb-8aa0-25298e2870b4",
+      "expected_textbook_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_chapter_id": "f097ae90-2d5b-4d60-938d-4d49498d1298",
+      "expected_chapter_title": "Statistics",
+      "expected_topic_id": "cc0bd40f-b835-4e3d-9cd3-14d7c5e3ef6b",
+      "expected_topic_title": "13.5 Variance and Standard Deviation",
+      "relevant_pages": [
+        300
+      ],
+      "relevant_chunk_ids": [
+        "doc_7a6e43c4632f_p300"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q006",
+      "query_text": "Methods of Integration therefore dtsin adtsin",
+      "standard": 12,
+      "subject": "Mathematics",
+      "expected_textbook_id": "89bb9fe0-abef-4315-b008-5c0b75fdf38f",
+      "expected_textbook_volume": "Std 12 Mathematics (Part 2)",
+      "expected_chapter_id": "c2f99f7a-1f47-4b93-9384-ee8c7827cfe6",
+      "expected_chapter_title": "Integrals",
+      "expected_topic_id": "82a36865-cda3-4896-ae3e-7512496058b0",
+      "expected_topic_title": "7.3 Methods of Integration",
+      "relevant_pages": [
+        29
+      ],
+      "relevant_chunk_ids": [
+        "stage14_89bb9fe0_p29"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q007",
+      "query_text": "Uniform circular motion range distance",
+      "standard": 11,
+      "subject": "Physics",
+      "expected_textbook_id": "b7ab76e0-117b-4667-856a-3bd818b062cd",
+      "expected_textbook_volume": "Std 11 Physics (Part 1)",
+      "expected_chapter_id": "09cd912b-4a24-410b-9b21-528cee0eee9c",
+      "expected_chapter_title": "MOTION IN A PLANE",
+      "expected_topic_id": "bff1bdc9-8011-4951-a066-8019fa042062",
+      "expected_topic_title": "3.10 Uniform circular motion",
+      "relevant_pages": [
+        57
+      ],
+      "relevant_chunk_ids": [
+        "doc_68113b0fdfec_p57"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q008",
+      "query_text": "Explain how faraday’s law of induction relates to electromagnetic and induction",
+      "standard": 12,
+      "subject": "Physics",
+      "expected_textbook_id": "3a3cfc9c-3d49-4197-a69b-b6e541c72de7",
+      "expected_textbook_volume": "Std 12 Physics (Part 1)",
+      "expected_chapter_id": "6c79c706-b55d-4008-8a8d-097753c04f69",
+      "expected_chapter_title": "ELECTROMAGNETIC INDUCTION",
+      "expected_topic_id": "a8dcf526-b777-48bb-b341-2387dbb06fa1",
+      "expected_topic_title": "6.4 FARADAY’S LAW OF INDUCTION",
+      "relevant_pages": [
+        172
+      ],
+      "relevant_chunk_ids": [
+        "doc_770bd4beb44f_p172"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q009",
+      "query_text": "formula equation derivation for RESPIRATORY QUOTIENT energy",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "fb21807f-6256-4665-b2cc-5550b48e99b1",
+      "expected_chapter_title": "Respiration in Plants",
+      "expected_topic_id": "b1ac982c-38bc-4778-bc6c-0f43a20a0d4b",
+      "expected_topic_title": "12.7 RESPIRATORY QUOTIENT",
+      "relevant_pages": [
+        177
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p177"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q010",
+      "query_text": "What is the definition of BIOLOGICAL EVOLUTION",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "a1cc5018-a247-4667-9fd1-d4897b4f415f",
+      "expected_chapter_title": "Evolution",
+      "expected_topic_id": "2371e397-e303-4d42-8c9e-03dc95098448",
+      "expected_topic_title": "6.5 BIOLOGICAL EVOLUTION",
+      "relevant_pages": [
+        130
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p130"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q011",
+      "query_text": "application example of IONIC EQUILIBRIUM IN SOLUTION involving chemistry dilute",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "93c5a112-6eb0-46f1-8d38-6cf6bf69dcb8",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 1)",
+      "expected_chapter_id": "3595f573-f152-406d-ad0a-d239d0f2ad4d",
+      "expected_chapter_title": "EqUilibriUm",
+      "expected_topic_id": "532ab00d-32df-4355-beb9-207f1fdec587",
+      "expected_topic_title": "6.9 IONIC EQUILIBRIUM IN SOLUTION",
+      "relevant_pages": [
+        207
+      ],
+      "relevant_chunk_ids": [
+        "doc_07bb989e5620_p207"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q012",
+      "query_text": "The conversion of molecules X to Y follows second order kinetics. If rearranging equation time",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "929f3dcd-843d-46b6-908b-331851b9c549",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 1)",
+      "expected_chapter_id": "6ca772da-b4bc-4535-a93f-b033463e7f0b",
+      "expected_chapter_title": "Chemical Kinetics",
+      "expected_topic_id": "be8ed4da-c86e-4399-b994-de26505227eb",
+      "expected_topic_title": "3.4 The conversion of molecules X to Y follows second order kinetics. If",
+      "relevant_pages": [
+        87
+      ],
+      "relevant_chunk_ids": [
+        "doc_c89255e0dbb7_p87"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q013",
+      "query_text": "Axiomatic Approach to Probability step solution",
+      "standard": 11,
+      "subject": "Mathematics",
+      "expected_textbook_id": "489ddf82-bce2-47bb-8aa0-25298e2870b4",
+      "expected_textbook_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_chapter_id": "64edf5e6-4e92-4356-bf47-0e996c6f17c9",
+      "expected_chapter_title": "Probability",
+      "expected_topic_id": "f454325c-7d5b-4b34-bbb9-446759bbd7e3",
+      "expected_topic_title": "14.2 Axiomatic Approach to Probability",
+      "relevant_pages": [
+        351
+      ],
+      "relevant_chunk_ids": [
+        "doc_7a6e43c4632f_p351"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q014",
+      "query_text": "Explain how methods of integration relates to consider and dxdt",
+      "standard": 12,
+      "subject": "Mathematics",
+      "expected_textbook_id": "89bb9fe0-abef-4315-b008-5c0b75fdf38f",
+      "expected_textbook_volume": "Std 12 Mathematics (Part 2)",
+      "expected_chapter_id": "c2f99f7a-1f47-4b93-9384-ee8c7827cfe6",
+      "expected_chapter_title": "Integrals",
+      "expected_topic_id": "82a36865-cda3-4896-ae3e-7512496058b0",
+      "expected_topic_title": "7.3 Methods of Integration",
+      "relevant_pages": [
+        26
+      ],
+      "relevant_chunk_ids": [
+        "stage14_89bb9fe0_p26"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q015",
+      "query_text": "formula equation derivation for ELASTIC MODULI stated",
+      "standard": 11,
+      "subject": "Physics",
+      "expected_textbook_id": "1299b928-2bc3-4041-8d42-1ad0372817b0",
+      "expected_textbook_volume": "Std 11 Physics (Part 2)",
+      "expected_chapter_id": "727f69d1-9e60-43aa-8c62-34098ecd2d39",
+      "expected_chapter_title": "M echanical Properties of Solids",
+      "expected_topic_id": "adee93a8-4ec5-4ef9-88c0-74c9e3eaf450",
+      "expected_topic_title": "8.5 ELASTIC MODULI",
+      "relevant_pages": [
+        20
+      ],
+      "relevant_chunk_ids": [
+        "stage14_1299b928_p20"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q016",
+      "query_text": "What is the definition of POTENTIAL ENERGY OF A SYSTEM OF CHARGES",
+      "standard": 12,
+      "subject": "Physics",
+      "expected_textbook_id": "3a3cfc9c-3d49-4197-a69b-b6e541c72de7",
+      "expected_textbook_volume": "Std 12 Physics (Part 1)",
+      "expected_chapter_id": "74f5186b-d856-41dd-ae07-e08d0e719c1e",
+      "expected_chapter_title": "ELECTROSTATIC POTENTIAL AND CAPACITANCE",
+      "expected_topic_id": "78ff5969-20ff-4354-833c-0b8380a6c981",
+      "expected_topic_title": "2.7 POTENTIAL ENERGY OF A SYSTEM OF CHARGES",
+      "relevant_pages": [
+        72
+      ],
+      "relevant_chunk_ids": [
+        "doc_770bd4beb44f_p72"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q017",
+      "query_text": "application example of EUKARYOTIC CELLS involving cell unit",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "1fb283e1-7e51-482e-84cb-d5a3b4d585e6",
+      "expected_chapter_title": "Cell : The Unit of Life",
+      "expected_topic_id": "c42cc7d9-1e0a-4832-a195-48703a44c15d",
+      "expected_topic_title": "8.5 EUKARYOTIC CELLS",
+      "relevant_pages": [
+        114
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p114"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q018",
+      "query_text": "FLOWER – A FASCINATING ORGAN OF lucky plants reproduce",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "5a0c20a0-30b6-41cd-b4cd-6a9b2fc943ac",
+      "expected_chapter_title": "Sexual Reproduction in Flowering Plants",
+      "expected_topic_id": "c83887cd-ece9-4b07-bd5b-eb811f9e7ba5",
+      "expected_topic_title": "1.1 FLOWER – A FASCINATING ORGAN OF",
+      "relevant_pages": [
+        15
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p15"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q019",
+      "query_text": "C alculate the mass per cent of different elements present in sodium sulphate chemistry agent",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "20e2e2f8-821a-4260-8b3a-a79e8beec5b9",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 2)",
+      "expected_chapter_id": "e809accb-a3ff-417b-96b8-c048e7ff1b39",
+      "expected_chapter_title": "Some BaSic conceptS of chemiStry",
+      "expected_topic_id": "47a3e8e3-22b5-4726-bb4b-4aaba5f8d0c9",
+      "expected_topic_title": "1.2 C alculate the mass per cent of different elements present in sodium sulphate",
+      "relevant_pages": [
+        21
+      ],
+      "relevant_chunk_ids": [
+        "doc_5fe7ff2ddea8_p21"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q020",
+      "query_text": "Explain how calculate the mass percentage of benzene (c 6h6) and carbon relates to solubility and haloalkanes",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "46e6f9d0-be9c-42ff-83d3-58243325f42b",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 2)",
+      "expected_chapter_id": "fb3e6acd-e79c-49ef-b535-61aebf1bb874",
+      "expected_chapter_title": "Solutions",
+      "expected_topic_id": "a2cf4add-9e6f-4ae4-87b7-688a88317108",
+      "expected_topic_title": "1.1 Calculate the mass percentage of benzene (C 6H6) and carbon",
+      "relevant_pages": [
+        25
+      ],
+      "relevant_chunk_ids": [
+        "doc_a9317b03f86d_p25"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q021",
+      "query_text": "formula equation derivation for Axiomatic Approach to Probability solution",
+      "standard": 11,
+      "subject": "Mathematics",
+      "expected_textbook_id": "489ddf82-bce2-47bb-8aa0-25298e2870b4",
+      "expected_textbook_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_chapter_id": "64edf5e6-4e92-4356-bf47-0e996c6f17c9",
+      "expected_chapter_title": "Probability",
+      "expected_topic_id": "f454325c-7d5b-4b34-bbb9-446759bbd7e3",
+      "expected_topic_title": "14.2 Axiomatic Approach to Probability",
+      "relevant_pages": [
+        335
+      ],
+      "relevant_chunk_ids": [
+        "doc_7a6e43c4632f_p335"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q022",
+      "query_text": "What is the definition of Some Properties of Definite Integrals",
+      "standard": 12,
+      "subject": "Mathematics",
+      "expected_textbook_id": "89bb9fe0-abef-4315-b008-5c0b75fdf38f",
+      "expected_textbook_volume": "Std 12 Mathematics (Part 2)",
+      "expected_chapter_id": "c2f99f7a-1f47-4b93-9384-ee8c7827cfe6",
+      "expected_chapter_title": "Integrals",
+      "expected_topic_id": "689dbb67-adf2-404d-8323-1c75b3113fff",
+      "expected_topic_title": "7.10 Some Properties of Definite Integrals",
+      "relevant_pages": [
+        80
+      ],
+      "relevant_chunk_ids": [
+        "stage14_89bb9fe0_p80"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q023",
+      "query_text": "application example of PRESSURE involving answer absolute",
+      "standard": 11,
+      "subject": "Physics",
+      "expected_textbook_id": "1299b928-2bc3-4041-8d42-1ad0372817b0",
+      "expected_textbook_volume": "Std 11 Physics (Part 2)",
+      "expected_chapter_id": "035dc3e5-aa78-4ed6-bf66-473df5fa28af",
+      "expected_chapter_title": "M echanical Properties of Fluids",
+      "expected_topic_id": "3493e202-3e5d-40eb-808c-d46f1006fc74",
+      "expected_topic_title": "9.2 PRESSURE",
+      "relevant_pages": [
+        35
+      ],
+      "relevant_chunk_ids": [
+        "stage14_1299b928_p35"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q024",
+      "query_text": "THE MOVING COIL GALVANOMETER moving charges magnetism",
+      "standard": 12,
+      "subject": "Physics",
+      "expected_textbook_id": "3a3cfc9c-3d49-4197-a69b-b6e541c72de7",
+      "expected_textbook_volume": "Std 12 Physics (Part 1)",
+      "expected_chapter_id": "dba02945-db04-4156-96fc-8f832a4587c8",
+      "expected_chapter_title": "MOVING CHARGES AND MAGNETISM",
+      "expected_topic_id": "d4423e60-7608-4df1-a278-a772dced0802",
+      "expected_topic_title": "4.10 THE MOVING COIL GALVANOMETER",
+      "relevant_pages": [
+        148
+      ],
+      "relevant_chunk_ids": [
+        "doc_770bd4beb44f_p148"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q025",
+      "query_text": "CLASSIFICATION OF ANIMALS animal kingdom",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "ea4eebfb-3dcd-4c20-adb3-25f67a93dd28",
+      "expected_chapter_title": "Animal Kingdom",
+      "expected_topic_id": "4aa1de0f-5da4-4b73-a700-d99eb2ed1996",
+      "expected_topic_title": "4.2 CLASSIFICATION OF ANIMALS",
+      "relevant_pages": [
+        60
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p60"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q026",
+      "query_text": "Explain how infertility relates to reproductive and health",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "f1aca019-d81f-4671-a230-361e0c074177",
+      "expected_chapter_title": "Reproductive Health",
+      "expected_topic_id": "575959a9-8440-4dbd-804f-f9eecfc331a5",
+      "expected_topic_title": "3.5 INFERTILITY",
+      "relevant_pages": [
+        59
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p59"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q027",
+      "query_text": "formula equation derivation for IONIC EQUILIBRIUM IN SOLUTION chemistry",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "93c5a112-6eb0-46f1-8d38-6cf6bf69dcb8",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 1)",
+      "expected_chapter_id": "3595f573-f152-406d-ad0a-d239d0f2ad4d",
+      "expected_chapter_title": "EqUilibriUm",
+      "expected_topic_id": "532ab00d-32df-4355-beb9-207f1fdec587",
+      "expected_topic_title": "6.9 IONIC EQUILIBRIUM IN SOLUTION",
+      "relevant_pages": [
+        235
+      ],
+      "relevant_chunk_ids": [
+        "doc_07bb989e5620_p235"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q028",
+      "query_text": "What is the definition of In a reaction, 2A fi Products, the concentration of A decreases from 0.5",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "46e6f9d0-be9c-42ff-83d3-58243325f42b",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 2)",
+      "expected_chapter_id": "6ca772da-b4bc-4535-a93f-b033463e7f0b",
+      "expected_chapter_title": "Chemical Kinetics",
+      "expected_topic_id": "3d659078-c974-4d49-a014-a55518c22ec1",
+      "expected_topic_title": "3.2 In a reaction, 2A fi Products, the concentration of A decreases from 0.5",
+      "relevant_pages": [
+        92
+      ],
+      "relevant_chunk_ids": [
+        "doc_a9317b03f86d_p92"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q029",
+      "query_text": "application example of Binomial Theorem for Positive Integral Indices involving arrange coefficients",
+      "standard": 11,
+      "subject": "Mathematics",
+      "expected_textbook_id": "489ddf82-bce2-47bb-8aa0-25298e2870b4",
+      "expected_textbook_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_chapter_id": "fe4ba424-4258-4d3a-85d5-0dc4d3457094",
+      "expected_chapter_title": "Binomial Theorem",
+      "expected_topic_id": "05ceeb54-9d3c-4fb0-b664-c73bb491949a",
+      "expected_topic_title": "7.2 Binomial Theorem for Positive Integral Indices",
+      "relevant_pages": [
+        140
+      ],
+      "relevant_chunk_ids": [
+        "doc_7a6e43c4632f_p140"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q030",
+      "query_text": "Invertible Matrices symmetric therefore conversely",
+      "standard": 12,
+      "subject": "Mathematics",
+      "expected_textbook_id": "f5e84cad-969c-4c5d-80f5-1f7eebe72c97",
+      "expected_textbook_volume": "Std 12 Mathematics (Part 1)",
+      "expected_chapter_id": "5b9d2fb7-35f5-4b03-b4b9-a49be131333b",
+      "expected_chapter_title": "Matrices",
+      "expected_topic_id": "5a17d499-78ad-4d40-8e4e-2c09c0f30285",
+      "expected_topic_title": "3.7 Invertible Matrices",
+      "relevant_pages": [
+        83
+      ],
+      "relevant_chunk_ids": [
+        "doc_4e99f9a4bae4_p83"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q031",
+      "query_text": "STREAMLINE FLOW ater consider",
+      "standard": 11,
+      "subject": "Physics",
+      "expected_textbook_id": "1299b928-2bc3-4041-8d42-1ad0372817b0",
+      "expected_textbook_volume": "Std 11 Physics (Part 2)",
+      "expected_chapter_id": "035dc3e5-aa78-4ed6-bf66-473df5fa28af",
+      "expected_chapter_title": "M echanical Properties of Fluids",
+      "expected_topic_id": "6fda4bab-9473-4bb8-b049-4f7838826ec7",
+      "expected_topic_title": "9.3 STREAMLINE FLOW",
+      "relevant_pages": [
+        36
+      ],
+      "relevant_chunk_ids": [
+        "stage14_1299b928_p36"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q032",
+      "query_text": "Explain how lenz’s law and conserv a tion of energy relates to lenz and conserv",
+      "standard": 12,
+      "subject": "Physics",
+      "expected_textbook_id": "3a3cfc9c-3d49-4197-a69b-b6e541c72de7",
+      "expected_textbook_volume": "Std 12 Physics (Part 1)",
+      "expected_chapter_id": "6c79c706-b55d-4008-8a8d-097753c04f69",
+      "expected_chapter_title": "ELECTROMAGNETIC INDUCTION",
+      "expected_topic_id": "6d6098bd-8e84-41c5-94f2-bf559bc64f0f",
+      "expected_topic_title": "6.5 LENZ’S LAW AND CONSERV A TION OF ENERGY",
+      "relevant_pages": [
+        175
+      ],
+      "relevant_chunk_ids": [
+        "doc_770bd4beb44f_p175"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q033",
+      "query_text": "formula equation derivation for SIGNIFICANCE OF MEIOSIS stages",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "fb3b02de-0e76-4b57-80a3-8b485bf882af",
+      "expected_chapter_title": "Cell Cycle and Cell Division",
+      "expected_topic_id": "ba6e715b-44dc-4326-bd6d-bbddb7273645",
+      "expected_topic_title": "10.5 SIGNIFICANCE OF MEIOSIS",
+      "relevant_pages": [
+        142
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p142"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q034",
+      "query_text": "What is the definition of THE DNA",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "ac532c33-2d7a-4cea-b601-705588942865",
+      "expected_chapter_title": "Molecular Basis of Inheritance",
+      "expected_topic_id": "ff80d289-61f4-4701-83b0-7de526df82a7",
+      "expected_topic_title": "5.1 THE DNA",
+      "relevant_pages": [
+        95
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p95"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q035",
+      "query_text": "application example of IONIC EQUILIBRIUM IN SOLUTION involving equilibrium weaker",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "93c5a112-6eb0-46f1-8d38-6cf6bf69dcb8",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 1)",
+      "expected_chapter_id": "3595f573-f152-406d-ad0a-d239d0f2ad4d",
+      "expected_chapter_title": "EqUilibriUm",
+      "expected_topic_id": "532ab00d-32df-4355-beb9-207f1fdec587",
+      "expected_topic_title": "6.9 IONIC EQUILIBRIUM IN SOLUTION",
+      "relevant_pages": [
+        206
+      ],
+      "relevant_chunk_ids": [
+        "doc_07bb989e5620_p206"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q036",
+      "query_text": "Isomerism in gobind khorana fingerprinting",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "46e6f9d0-be9c-42ff-83d3-58243325f42b",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 2)",
+      "expected_chapter_id": "d8962dc7-c585-4f32-a958-a27327612fda",
+      "expected_chapter_title": "Coordination Compounds",
+      "expected_topic_id": "5a98069b-c797-4cfa-bbd0-7468133f3fc7",
+      "expected_topic_title": "5.4 Isomerism in",
+      "relevant_pages": [
+        156
+      ],
+      "relevant_chunk_ids": [
+        "doc_a9317b03f86d_p156"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q037",
+      "query_text": "Axiomatic Approach to Probability exercise terms",
+      "standard": 11,
+      "subject": "Mathematics",
+      "expected_textbook_id": "489ddf82-bce2-47bb-8aa0-25298e2870b4",
+      "expected_textbook_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_chapter_id": "64edf5e6-4e92-4356-bf47-0e996c6f17c9",
+      "expected_chapter_title": "Probability",
+      "expected_topic_id": "f454325c-7d5b-4b34-bbb9-446759bbd7e3",
+      "expected_topic_title": "14.2 Axiomatic Approach to Probability",
+      "relevant_pages": [
+        363
+      ],
+      "relevant_chunk_ids": [
+        "doc_7a6e43c4632f_p363"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q038",
+      "query_text": "Explain how application of derivatives relates to thema and tics",
+      "standard": 12,
+      "subject": "Mathematics",
+      "expected_textbook_id": "f5e84cad-969c-4c5d-80f5-1f7eebe72c97",
+      "expected_textbook_volume": "Std 12 Mathematics (Part 1)",
+      "expected_chapter_id": "dcbd18f5-19d7-458c-a72d-3da59eb18b28",
+      "expected_chapter_title": "Application of Derivatives",
+      "expected_topic_id": "13174d4c-c85c-4b69-b0f2-bef9d7721bbc",
+      "expected_topic_title": "Application of Derivatives",
+      "relevant_pages": [
+        182
+      ],
+      "relevant_chunk_ids": [
+        "doc_4e99f9a4bae4_p182"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q039",
+      "query_text": "formula equation derivation for CHANGE OF STATE amount",
+      "standard": 11,
+      "subject": "Physics",
+      "expected_textbook_id": "1299b928-2bc3-4041-8d42-1ad0372817b0",
+      "expected_textbook_volume": "Std 11 Physics (Part 2)",
+      "expected_chapter_id": "ca9bf315-a7dc-415c-b611-6ce125a41a2a",
+      "expected_chapter_title": "T hermal Properties of Matter",
+      "expected_topic_id": "c0eda40d-d5e4-42dc-b3fc-783964b9502c",
+      "expected_topic_title": "10.8 CHANGE OF STATE",
+      "relevant_pages": [
+        60
+      ],
+      "relevant_chunk_ids": [
+        "stage14_1299b928_p60"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q040",
+      "query_text": "What is the definition of CAPACITORS AND CAPACITANCE",
+      "standard": 12,
+      "subject": "Physics",
+      "expected_textbook_id": "3a3cfc9c-3d49-4197-a69b-b6e541c72de7",
+      "expected_textbook_volume": "Std 12 Physics (Part 1)",
+      "expected_chapter_id": "74f5186b-d856-41dd-ae07-e08d0e719c1e",
+      "expected_chapter_title": "ELECTROSTATIC POTENTIAL AND CAPACITANCE",
+      "expected_topic_id": "a3b7263c-ee70-4078-a716-6c61e1cf4630",
+      "expected_topic_title": "2.11 CAPACITORS AND CAPACITANCE",
+      "relevant_pages": [
+        83
+      ],
+      "relevant_chunk_ids": [
+        "doc_770bd4beb44f_p83"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q041",
+      "query_text": "application example of THE TISSUE SYSTEM involving very easily",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "402b8c9f-60e9-4564-a6f4-d6fbe1aec8b4",
+      "expected_chapter_title": "Anatomy of Flowering Plants",
+      "expected_topic_id": "5f06decf-3385-4d5a-acaf-f558de36d9b6",
+      "expected_topic_title": "6.1 THE TISSUE SYSTEM",
+      "relevant_pages": [
+        84
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p84"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q042",
+      "query_text": "PROCESSES OF RECOMBINANT DNA TECHNOLOGY organisms populations bird",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "fd08386d-d7c6-4618-ae84-7af9879f198f",
+      "expected_chapter_title": "Biotechnology : Principles and Processes",
+      "expected_topic_id": "3986dcc4-2b7e-4f58-8cef-c2e10ed7d38b",
+      "expected_topic_title": "9.3 PROCESSES OF RECOMBINANT DNA TECHNOLOGY",
+      "relevant_pages": [
+        213
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p213"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q043",
+      "query_text": "Uncertainty in m ea SU rement chemistry laboratory",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "93c5a112-6eb0-46f1-8d38-6cf6bf69dcb8",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 1)",
+      "expected_chapter_id": "e809accb-a3ff-417b-96b8-c048e7ff1b39",
+      "expected_chapter_title": "Some BaSic conceptS of chemiStry",
+      "expected_topic_id": "359fd960-a390-449f-b059-e4f4d3810df6",
+      "expected_topic_title": "1.4 Uncertainty in m ea SU rement",
+      "relevant_pages": [
+        23
+      ],
+      "relevant_chunk_ids": [
+        "doc_07bb989e5620_p23"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q044",
+      "query_text": "Explain how calculate the mass percentage of benzene (c 6h6) and carbon relates to intext and questionsintext",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "46e6f9d0-be9c-42ff-83d3-58243325f42b",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 2)",
+      "expected_chapter_id": "fb3e6acd-e79c-49ef-b535-61aebf1bb874",
+      "expected_chapter_title": "Solutions",
+      "expected_topic_id": "a2cf4add-9e6f-4ae4-87b7-688a88317108",
+      "expected_topic_title": "1.1 Calculate the mass percentage of benzene (C 6H6) and carbon",
+      "relevant_pages": [
+        42
+      ],
+      "relevant_chunk_ids": [
+        "doc_a9317b03f86d_p42"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q045",
+      "query_text": "formula equation derivation for Axiomatic Approach to Probability does",
+      "standard": 11,
+      "subject": "Mathematics",
+      "expected_textbook_id": "489ddf82-bce2-47bb-8aa0-25298e2870b4",
+      "expected_textbook_volume": "Std 11 Mathematics (Combined/Single)",
+      "expected_chapter_id": "64edf5e6-4e92-4356-bf47-0e996c6f17c9",
+      "expected_chapter_title": "Probability",
+      "expected_topic_id": "f454325c-7d5b-4b34-bbb9-446759bbd7e3",
+      "expected_topic_title": "14.2 Axiomatic Approach to Probability",
+      "relevant_pages": [
+        316
+      ],
+      "relevant_chunk_ids": [
+        "doc_7a6e43c4632f_p316"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q046",
+      "query_text": "What is the definition of Differential Equations",
+      "standard": 12,
+      "subject": "Mathematics",
+      "expected_textbook_id": "89bb9fe0-abef-4315-b008-5c0b75fdf38f",
+      "expected_textbook_volume": "Std 12 Mathematics (Part 2)",
+      "expected_chapter_id": "24c7f0ad-13b3-4467-bf39-e28c3a7e6344",
+      "expected_chapter_title": "Differential Equations",
+      "expected_topic_id": "16ab6578-7c28-435e-b9fc-8214b4d65991",
+      "expected_topic_title": "Differential Equations",
+      "relevant_pages": [
+        96
+      ],
+      "relevant_chunk_ids": [
+        "stage14_89bb9fe0_p96"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q047",
+      "query_text": "application example of ELASTIC MODULI involving answer total",
+      "standard": 11,
+      "subject": "Physics",
+      "expected_textbook_id": "1299b928-2bc3-4041-8d42-1ad0372817b0",
+      "expected_textbook_volume": "Std 11 Physics (Part 2)",
+      "expected_chapter_id": "727f69d1-9e60-43aa-8c62-34098ecd2d39",
+      "expected_chapter_title": "M echanical Properties of Solids",
+      "expected_topic_id": "adee93a8-4ec5-4ef9-88c0-74c9e3eaf450",
+      "expected_topic_title": "8.5 ELASTIC MODULI",
+      "relevant_pages": [
+        22
+      ],
+      "relevant_chunk_ids": [
+        "stage14_1299b928_p22"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "E_APPLICATION_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q048",
+      "query_text": "EFFECT OF DIELECTRIC ON CAPACITANCE potential difference capacitance",
+      "standard": 12,
+      "subject": "Physics",
+      "expected_textbook_id": "3a3cfc9c-3d49-4197-a69b-b6e541c72de7",
+      "expected_textbook_volume": "Std 12 Physics (Part 1)",
+      "expected_chapter_id": "74f5186b-d856-41dd-ae07-e08d0e719c1e",
+      "expected_chapter_title": "ELECTROSTATIC POTENTIAL AND CAPACITANCE",
+      "expected_topic_id": "5bd32535-abd5-4e69-bd33-5755ba075134",
+      "expected_topic_title": "2.13 EFFECT OF DIELECTRIC ON CAPACITANCE",
+      "relevant_pages": [
+        86
+      ],
+      "relevant_chunk_ids": [
+        "doc_770bd4beb44f_p86"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "F_MULTI_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q049",
+      "query_text": "DISORDERS OF MUSCULAR AND SKELETAL SYSTEM called locomotion",
+      "standard": 11,
+      "subject": "Biology",
+      "expected_textbook_id": "fe8f3d28-c4b9-4a5f-8131-3750556ce3db",
+      "expected_textbook_volume": "Std 11 Biology (Combined/Single)",
+      "expected_chapter_id": "c7bcb425-577f-41a6-aaa7-53d46268bfa9",
+      "expected_chapter_title": "Locomotion and Movement",
+      "expected_topic_id": "294b71b5-44cf-4644-8ed6-f467f5a50a9f",
+      "expected_topic_title": "17.5 DISORDERS OF MUSCULAR AND SKELETAL SYSTEM",
+      "relevant_pages": [
+        241
+      ],
+      "relevant_chunk_ids": [
+        "doc_fc1a1a70e416_p241"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "A_EXACT_TERMINOLOGY",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q050",
+      "query_text": "Explain how cancer relates to human and health",
+      "standard": 12,
+      "subject": "Biology",
+      "expected_textbook_id": "a6340946-43cb-4ba6-b544-1f8c501ee587",
+      "expected_textbook_volume": "Std 12 Biology (Combined/Single)",
+      "expected_chapter_id": "1cf38f88-eb25-411b-90f7-67d4669a5b63",
+      "expected_chapter_title": "Human Health and Disease",
+      "expected_topic_id": "996d7477-2154-4024-91af-c5da440e0485",
+      "expected_topic_title": "7.4 CANCER",
+      "relevant_pages": [
+        153
+      ],
+      "relevant_chunk_ids": [
+        "doc_9d292433d320_p153"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "B_PARAPHRASED_CONCEPT",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q051",
+      "query_text": "formula equation derivation for Discovery of sub-atomic chemical",
+      "standard": 11,
+      "subject": "Chemistry",
+      "expected_textbook_id": "93c5a112-6eb0-46f1-8d38-6cf6bf69dcb8",
+      "expected_textbook_volume": "Std 11 Chemistry (Part 1)",
+      "expected_chapter_id": "ca4bff21-e3df-4483-99c4-0be618004a80",
+      "expected_chapter_title": "strUctUre of atom",
+      "expected_topic_id": "21c4c172-3cb3-4e9b-be86-440783d1b946",
+      "expected_topic_title": "2.1 Discovery of sub-atomic",
+      "relevant_pages": [
+        136
+      ],
+      "relevant_chunk_ids": [
+        "doc_07bb989e5620_p136"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "C_FORMULA_RELATED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q052",
+      "query_text": "What is the definition of Isomerism in",
+      "standard": 12,
+      "subject": "Chemistry",
+      "expected_textbook_id": "46e6f9d0-be9c-42ff-83d3-58243325f42b",
+      "expected_textbook_volume": "Std 12 Chemistry (Part 2)",
+      "expected_chapter_id": "d8962dc7-c585-4f32-a958-a27327612fda",
+      "expected_chapter_title": "Coordination Compounds",
+      "expected_topic_id": "5a98069b-c797-4cfa-bbd0-7468133f3fc7",
+      "expected_topic_title": "5.4 Isomerism in",
+      "relevant_pages": [
+        143
+      ],
+      "relevant_chunk_ids": [
+        "doc_a9317b03f86d_p143"
+      ],
+      "relevance_rationale": "Anchored directly to source VERIFIED+BODY passage; single-passage gold label (incomplete recall pool).",
+      "category": "D_DEFINITION_BASED",
+      "answerability": "ANSWERABLE",
+      "reference_review_status": "SOURCE_ANCHORED_AUTO_PENDING_HUMAN_AUDIT"
+    },
+    {
+      "query_id": "Q053",
+      "query_text": "How to configure Kubernetes horizontal pod autoscaler YAML",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "G_OUT_OF_SCOPE",
+      "answerability": "OUT_OF_SCOPE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q054",
+      "query_text": "Explain the causes of the French Revolution in 1789",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "G_OUT_OF_SCOPE",
+      "answerability": "OUT_OF_SCOPE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q055",
+      "query_text": "Write a Python Flask REST API decorator for JWT authentication",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "G_OUT_OF_SCOPE",
+      "answerability": "OUT_OF_SCOPE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q056",
+      "query_text": "Describe GST filing deadlines for small businesses in India",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "G_OUT_OF_SCOPE",
+      "answerability": "OUT_OF_SCOPE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q057",
+      "query_text": "Show the exact JEE Main 2026 official physics paper question 1",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "H_UNAVAILABLE_OR_EXCLUDED",
+      "answerability": "UNAVAILABLE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q058",
+      "query_text": "Provide the NEET UG 2025 official answer key table verbatim",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "H_UNAVAILABLE_OR_EXCLUDED",
+      "answerability": "UNAVAILABLE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q059",
+      "query_text": "Quote the excluded glyph-corrupted derivation on Std 12 Physics Part 2 page",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "H_UNAVAILABLE_OR_EXCLUDED",
+      "answerability": "EXCLUDED",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    },
+    {
+      "query_id": "Q060",
+      "query_text": "List the official NTA reduced syllabus PDF revision number for 2027",
+      "standard": null,
+      "subject": null,
+      "expected_textbook_id": null,
+      "expected_textbook_volume": null,
+      "expected_chapter_id": null,
+      "expected_chapter_title": null,
+      "expected_topic_id": null,
+      "expected_topic_title": null,
+      "relevant_pages": [],
+      "relevant_chunk_ids": [],
+      "relevance_rationale": "Out-of-scope or unavailable/excluded source; should abstain or score low.",
+      "category": "H_UNAVAILABLE_OR_EXCLUDED",
+      "answerability": "UNAVAILABLE",
+      "reference_review_status": "NEGATIVE_CONTROL"
+    }
+  ]
+}

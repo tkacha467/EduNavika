@@ -1,0 +1,716 @@
+{
+  "stage": "1.7.21A.1",
+  "exam_pdfs_content_scanned": 64,
+  "syllabus_hits": [],
+  "answer_key_hits": [
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_1_English.pdf",
+      "pages": 31,
+      "where": "first_or_last_pages",
+      "preview": "JEE (Advanced) 2025 Paper 1 1/9 SECTION 1 (Maximum Marks: 12) \u2022 This section contains FOUR (04) questions. \u2022 Each question has FOUR options (A), (B), (C) and (D"
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_2_English.pdf",
+      "pages": 21,
+      "where": "first_or_last_pages",
+      "preview": "JEE (Advanced) 2025 Paper 2 1/6 SECTION 1 (Maximum Marks: 12) \u2022 This section contains FOUR (04) questions. \u2022 Each question has FOUR options (A), (B), (C) and (D"
+    }
+  ],
+  "jee_main_hits": [],
+  "exam_pdfs": [
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2007_1.pdf",
+      "size_bytes": 2950046,
+      "sha256": "6AC8408E2D9D735159DBCFF0461D9E673B01032A63FB32A1006E0C8D716B1CAE",
+      "pages": 30,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "JEE-2007 Paper I Answer Answer Answer",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2007_2.pdf",
+      "size_bytes": 2859094,
+      "sha256": "1149BF2E4D02EB46C1FDC89704BD611FEAE82FD7E8074C6F8A837A4A1F9D66A4",
+      "pages": 28,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "JEE-2007 Paper 2 Answer Answer Answer",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2008_1.pdf",
+      "size_bytes": 3257888,
+      "sha256": "FB027C6B88C31A67DA5C7D7A20C5E7344BC64AE9006876C11221ED2560364527",
+      "pages": 24,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "JEE-2008 Paper I Answer Answer Answer Answer",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2008_2.pdf",
+      "size_bytes": 3480119,
+      "sha256": "C520AFB15964CD7F59BBD642E7E5BEB9003894D48F2EE4D1357B23C59368805F",
+      "pages": 28,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "JEE-2008 Paper II Answer Answer Answer Answer",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2009_1.pdf",
+      "size_bytes": 3216991,
+      "sha256": "97FF601DC4DB9409A917012D66113398C2EC40AFA28CC3AF64FC0F99EE067051",
+      "pages": 19,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "JEE 2009 Paper I Answer (A) (B) (C) (D) Answer (A) (B) (C) (D) Answer (A) (B) (C) (D) Answer (A) (B) (C) (D) Answer (A) (B) (C) (D)",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2009_2.pdf",
+      "size_bytes": 2688430,
+      "sha256": "950595581C1A4576D01EB18B9CC6AF4E5919EDB7FC9F2D9A36B280B3E74DDBEC",
+      "pages": 17,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "JEE 2009 Paper II Answer (A) (B) (C) (D) Answer (A) (B) (C) (D) Answer (A) (B) (C) (D) Answer (A) (B) (C) (D)",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2010_1.pdf",
+      "size_bytes": 816471,
+      "sha256": "2E685BB2D93DA6B8FD8F713CA8B59E88C40C06D3BAF7E109805601326867B02E",
+      "pages": 24,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "ANSWER: C ANSWER: B ANSWER: D",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2010_2.pdf",
+      "size_bytes": 1068003,
+      "sha256": "D2D066F1FBAF4824A93056E88742AC51D31BF452C012BF9E69978430FAAD2DBF",
+      "pages": 22,
+      "hits": [
+        "answers_or_solutions"
+      ],
+      "page1_preview": "ANSWER: B ANSWER: D ANSWER: C",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2011_1.pdf",
+      "size_bytes": 702119,
+      "sha256": "01FD6B9B2B22B7D03514594C890AEBFC522CDF6F88E4FDDEA4048C56674CE1E2",
+      "pages": 30,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2011_2.pdf",
+      "size_bytes": 737442,
+      "sha256": "7424B1856832769C8640F4F4D47727A95531380A03726CA99D5510C3D4B4984A",
+      "pages": 26,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2012_1.pdf",
+      "size_bytes": 1349324,
+      "sha256": "A6E2EB4354717BF43582B9327EFE217DB8CF756BA2FF72E418BED0FF73CA8CAB",
+      "pages": 24,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2012_2.pdf",
+      "size_bytes": 1711910,
+      "sha256": "03DF348B61083DB4AE5C7DB78908F3F1D6A0B7361A1800BFC1A5154CD09DE478",
+      "pages": 31,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2013_1.pdf",
+      "size_bytes": 1909990,
+      "sha256": "896AA077E9A16A8B71DFC4B54272DD23F28915A94DF07A86A7EAF018A1DBD168",
+      "pages": 40,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2013_2.pdf",
+      "size_bytes": 2590054,
+      "sha256": "8F13E2CE46120C28A4BE78577F59A24130F504309E27AEBF74831C3F86887F7A",
+      "pages": 40,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2014_1.pdf",
+      "size_bytes": 324329,
+      "sha256": "01116559AEEAAE65CAEB90C9B02274B961E97D68A3EA22A57CD7D44685A75206",
+      "pages": 25,
+      "hits": [
+        "answers_or_solutions",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE(ADVANCED) \u2013 2014 PAPER-1 Code-1 Questions with Answers PART \u2013 1 PHYSICS SECTION \u2013 1 (One or More Than One Options Correct Type) This section contains 10 mul",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2014_2.pdf",
+      "size_bytes": 565693,
+      "sha256": "ED3980423DD950FF3C8C24F7847242613F1DE9E87F3D1FAB180DE5FAF4C37963",
+      "pages": 38,
+      "hits": [
+        "answers_or_solutions",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE(ADVANCED) \u2013 2014 PAPER-2 Code-1 Questions with Answers PART-1 PHYSICS SECTION -1 (Only One Option Correct Type) This section contains 10 multiple choice que",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2015_1.pdf",
+      "size_bytes": 1640139,
+      "sha256": "9C6D7185C48E195C3DA76FED4229A4FB552795F5F68553A63B46C7F4BFBA478F",
+      "pages": 29,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2015_2.pdf",
+      "size_bytes": 1585299,
+      "sha256": "EEA767ABD87818F30FEE413455DFEDDDE206671E14A3A64FD14D6FFD35055837",
+      "pages": 29,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2016_1.pdf",
+      "size_bytes": 3006394,
+      "sha256": "9FEE74444CC8C5ECE55B4C8A9C8B2013DE37BDC3B230314B0FA43F9861739C1B",
+      "pages": 29,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2016_2.pdf",
+      "size_bytes": 3447124,
+      "sha256": "DE782262250EE997D05DB5F7720427AE3788DCCFFCB11DEB58B6031D4E152E60",
+      "pages": 29,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2017_1.pdf",
+      "size_bytes": 10132054,
+      "sha256": "F230DC1DC1EB006FFFCA0DE8A9D026C2C65360E514B2562398A3A94C13AD1962",
+      "pages": 32,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme"
+      ],
+      "page1_preview": "3/36 Paper-1 Code 1 PART I : PHYSICS SECTION 1 (Maximum Marks: 28) \u2022 This section contains SEVEN questions \u2022 Each question has FOUR options [A], [B], [C] and [D",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2017_2.pdf",
+      "size_bytes": 11830566,
+      "sha256": "624E95110D7B7CFCCA7A199989BDA9FF8516BC6E7B7E26D40E89D0A981EAF47C",
+      "pages": 32,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme"
+      ],
+      "page1_preview": "3/36 Paper-2 Code 1 PART I : PHYSICS SECTION 1 (Maximum Marks: 21) \u2022 This section contains SEVEN questions \u2022 Each question has FOUR options [A], [B], [C] and [D",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2018_1.pdf",
+      "size_bytes": 2411298,
+      "sha256": "AEC96AF9D9E03B865A799BA09EF859834EDB852B43D40B84ABFABED3AE152E3C",
+      "pages": 32,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2018 Paper 1 1/12 JEE (ADVANCED) 2018 PAPER 1 PART-I PHYSICS SECTION 1 (Maximum Marks: 24) \uf0b7 This section contains SIX (06) questions. \uf0b7 Each que",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2018_2.pdf",
+      "size_bytes": 618279,
+      "sha256": "18BA400526A46D56E12E347EFFB701C89514F8336C2C28EBE0F6E8F3D9AB11EF",
+      "pages": 33,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2018 Paper 2 1/10 JEE (ADVANCED) 2018 PAPER 2 PART I-PHYSICS SECTION 1 (Maximum Marks: 24) \uf0b7 This section contains SIX (06) questions. \uf0b7 Each que",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_1_English.pdf",
+      "size_bytes": 10246349,
+      "sha256": "C93299DDDCDB2F0D90B86888E0143CBDEFBBCC5AA48CAA66D8568003DF499EE5",
+      "pages": 28,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_1_Hindi.pdf",
+      "size_bytes": 10921415,
+      "sha256": "8B5167727ED2C648B89F16B42E10BB127CC3FB34160DFE0FD69C2F211A4E575D",
+      "pages": 30,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_2_English.pdf",
+      "size_bytes": 9738768,
+      "sha256": "6082E197772B7B715C1DC7E063E8B3F23797C07F9479F9BD695BD3D31752AE16",
+      "pages": 31,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2019_2_Hindi.pdf",
+      "size_bytes": 7509232,
+      "sha256": "6F0B33B30A3DCAD6A13676ABC4D538D88176E420703CAE7ADDA19102FC22C849",
+      "pages": 33,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_1_English.pdf",
+      "size_bytes": 1715231,
+      "sha256": "2307B19C142793F32442342977E6F17A8B71CB725067E97D86BB1FEDDBE14407",
+      "pages": 24,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2020 Paper 1 1/11 Q.1 A football of radius R is kept on a hole of radius r (\ud835\udc5f< \ud835\udc45) made on a plank kept horizontally. One end of the plank is now ",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_1_Hindi.pdf",
+      "size_bytes": 3841617,
+      "sha256": "B8327CD3CB9D1DF1CA1B6A60D9A2848516D4784DBCEA3985E9E46074D475652E",
+      "pages": 27,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2020 Paper 1 ____________________________________________________________________________________________________________________________________",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_2_English.pdf",
+      "size_bytes": 2005186,
+      "sha256": "667AA908E281DDEAA0D2ED2515FF22CD13203350CC938FBB0B36F9614580ED64",
+      "pages": 22,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2020 Paper 2 1/9 Q.1 A large square container with thin transparent vertical walls and filled with water (refractive index 4 3) is kept on a hori",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2020_2_Hindi.pdf",
+      "size_bytes": 3673169,
+      "sha256": "9E94582A59F5429F5CFD632D707599F397241851D446188FD2E2906A95767F8B",
+      "pages": 24,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2020 Paper 2 Q.1 \u091c\u0932 \u0938\u0947 \u092d\u0930\u093e \u0939\u0941\u0906 \u0935\u0930\u094d\u093e\u093e\u0915\u093e\u0930 \u092a\u0947\u0902\u0926\u0940 \u090f\u0935\u0902 \u092a\u0924\u0932\u0940 \u092a\u093e\u0930\u0926\u0930\u094d\u093e\u0915 \u090a\u0930\u094d\u0927\u094d\u093e\u093e\u0927\u0930 \u0926\u0940\u0935\u093e\u0930 \u0902 \u0935\u093e\u0932\u093e \u090f\u0915 \u092c\u095c\u093e \u092a\u093e\u0924\u094d\u0930 \u0915\u094d\u0937\u0948\u0924\u0924\u091c \u0924\u0932 \u092a\u0930 \u0930\u0916\u093e \u0939\u0941\u0906 \u0939\u0948 | \u091c\u0932 \u0915\u093e \u0905\u092a\u0935\u0924\u093e\u0928\u093e\u0902\u0915 (r",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_1_English.pdf",
+      "size_bytes": 3237886,
+      "sha256": "513D0C9BD4BB602F4326D343EDB2AB66A2BBE91F269B90381A99924B2D24FD40",
+      "pages": 29,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2021 Paper 1 1/11 SECTION 1 \uf0b7 This section contains FOUR (04) questions. \uf0b7 Each question has FOUR options (A), (B), (C) and (D). ONLY ONE of thes",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_1_Hindi.pdf",
+      "size_bytes": 4427642,
+      "sha256": "7B44A1F432EF43F629EBFDF935A87A44EADA44A8755A1CBF0A41486B995EDCED",
+      "pages": 33,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2021 Paper 1 ____________________________________________________________________________________________________________________________________",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_2_English.pdf",
+      "size_bytes": 3121110,
+      "sha256": "7C0EFD42CE0EBC374A49C1DE61B65DA7AEF67EC7E1D229A41519CDBFD96C55D6",
+      "pages": 29,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2021 Paper 2 1/9 SECTION 1 \uf0b7 This section contains SIX (06) questions. \uf0b7 Each question has FOUR options (A), (B), (C) and (D). ONE OR MORE THAN O",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2021_2_Hindi.pdf",
+      "size_bytes": 4813066,
+      "sha256": "85E0104F5CAEAD9B925300FD4AFC14470A41A16A0C93A26BF74CC9A3269DDFA3",
+      "pages": 34,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2021 Paper 2 Q.1 \u0905\u092d\u093f\u092d\u093f\u092f\u093e \u0905\u0928\u0941\u093f\u092e \u091c\u094b \u092e\u0941\u0916\u094d\u092f \u0909\u0924\u094d\u092a\u093e\u0926 o-\u091c\u093e\u0908\u0932\u0940\u0928 (o-xylene) \u0926\u0947\u0917\u093e(\u0926\u0947\u0902\u0917\u0947) \u0935\u0939(\u0935\u0947\u0902) \u0939\u0948(\u0939\u0948\u0902) (A) 1. NaNO2/HCl 273 K 2. CuCN 3. DIBAL-H then H3O",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_1_English.pdf",
+      "size_bytes": 5180040,
+      "sha256": "FF67AB84597E45DD99450EC61EC33D181E6C58570B0061ED7E8FF9CA73F8AF58",
+      "pages": 31,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2022 Paper 1 1/9 SECTION 1 (Maximum Marks: 24) \u2022 This section contains EIGHT (08) questions. \u2022 The answer to each question is a NUMERICAL VALUE. ",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_1_Hindi.pdf",
+      "size_bytes": 12504766,
+      "sha256": "18C3DFC8DB5CFCE97FCF8800DE549E2DAFC9DCE4FA73B01D6F6E07954F1AF1F1",
+      "pages": 31,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2022 Paper 1 1/9 \u0916\u0902\u0921 1 (\u0905\u0927\u093f\u0915\u0924\u092e \u0905\u0902\u0915: 24) \u2022 \u0907\u0938 \u0916\u0902\u0921 \u092e\u0947\u0902 \u0906\u0920 (08) \u092a\u094d\u0930\u0936\u094d \u0928 \u0939\u0948\u0902 | \u2022 \u092a\u094d\u0930\u0924\u094d\u092f\u0947\u0915 \u092a\u094d\u0930\u0936\u094d \u0928 \u0915\u093e \u0909\u0924\u094d\u0924\u0930 \u090f\u0915 \u0938\u0902\u0916\u094d\u092f\u093e\u0924\u094d\u092e\u0915 \u092e\u093e\u0928 (numerical value) \u0939\u0948 | \u2022",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_2_English.pdf",
+      "size_bytes": 4537759,
+      "sha256": "19FB87DE938F6E45C1D6DFB5D482B83D02BEC1130AE2AB0B7A834C301D969FE2",
+      "pages": 26,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2022 Paper 2 1/8 Q.1 Let \ud835\udefc and \ud835\udefd be real numbers such that \u2212 \ud835\udf0b 4 < \ud835\udefd< 0 < \ud835\udefc< \ud835\udf0b 4 . If sin(\ud835\udefc+ \ud835\udefd) = 1 3 and cos(\ud835\udefc\u2212\ud835\udefd) = 2 3 , then the greatest inte",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2022_2_Hindi.pdf",
+      "size_bytes": 11409636,
+      "sha256": "746585AF9BA6ABFA9B8D7CB2E1CF1B863487613FE09955E469FFC290A4D3673A",
+      "pages": 29,
+      "hits": [
+        "answers_or_solutions",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2022 Paper 2 1/9 Q.1 \u092e\u093e\u0928\u093e \u0915\u093f \ud835\udefc \u090f\u0935\u0902 \ud835\udefd \u0910\u0938\u0940 \u0935\u093e\u0938\u094d\u0924\u0915\u0935\u093f \u0938\u0902\u0916\u094d\u092f\u093e\u092f\u0947\u0902 \u0939\u0948\u0902 \u0915\u093f \u2212 \ud835\udf0b 4 < \ud835\udefd< 0 < \ud835\udefc< \ud835\udf0b 4 \u0939\u0948 | \u092f\u0915\u093f sin(\ud835\udefc+ \ud835\udefd) = 1 3 \u090f\u0935\u0902 cos(\ud835\udefc\u2212\ud835\udefd) = 2 3 \u0939\u0948\u0902, \u0924\u092c ( si",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_1_English.pdf",
+      "size_bytes": 2570592,
+      "sha256": "7823AD451EBD269FFC1DCB36E2C29F2DFF506A50A4A0F663F98B99864FA955BE",
+      "pages": 30,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2023 Paper 1 1/10 SECTION 1 (Maximum Marks: 12) \uf0b7 This section contains THREE (03) questions. \uf0b7 Each question has FOUR options (A), (B), (C) and ",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_1_Hindi.pdf",
+      "size_bytes": 2798360,
+      "sha256": "AC5916F05CC768C8065BF54D4B1CBB07688881A5734303C68B7639796C21C963",
+      "pages": 31,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2023 Paper 1 1/10 \u0916\u0902\u0921 1(\u0905\u093f\u0927\u0915\u0924\u092e \u0905\u0902\u0915: 12) \uf0b7 \u0907\u0938 \u0916\u0902\u0921 \u092e\u0150 \u0924\u0940\u0928 (03) \u016e\u033b \u0928 \u0939\u0153 | \uf0b7 \u016e\u0211\u0947\u0915 \u016e\u033b \u0928 \u0915\u0947 \u093f\u0932\u090f \u091a\u093e\u0930 \u093f\u0935\u0915\u0299 (A), (B), (C) \u0914\u0930 (D) \u093f\u0926\u090f \u0917\u090f \u0939\u0153 | \u0907\u0928 \u091a\u093e\u0930 \u093f\u0935\u0915\u0299\u094b\u0902",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_2_English.pdf",
+      "size_bytes": 2021375,
+      "sha256": "CEF4C09DA7AEEBAABA90735DDF683B55D8DC76B146356BDBA6B4B291AA20B210",
+      "pages": 31,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2023 Paper 2 1/9 Q.1 Let :[1, ) f \uf0a5\uf0ae\uf0a1 be a differentiable function such that 1 (1) 3 f \uf03d and 3 1 3 ( ) ( ) , [1, ) 3 x x f t dt x f x x \uf03d \uf02d \uf0ce \uf0a5 \uf0f2",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2023_2_Hindi.pdf",
+      "size_bytes": 2489112,
+      "sha256": "CA8BCF4C1F946DEF902A8DF13F036E1BE7B6282CFC280E553F63774323AB68DF",
+      "pages": 32,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2023 Paper 2 1/9 Q.1 \u092e\u093e\u0928\u093e \u093f\u0915 :[1, ) f \uf0a5\uf0ae\uf0a1 \u090f\u0915 \u0905\u0935\u0915\u0932\u0928\u0940\u092f (differentiable) \u092b\u0932\u0928 \u0907\u0938 \u016e\u0915\u093e\u0930 \u0939\u0948 \u093f\u0915 1 (1) 3 f \uf03d \u0939\u0948 \u090f\u0935\u0902 [1, ) x\uf0ce \uf0a5 \u0915\u0947 \u093f\u0932\u090f 3 1 3 ( ) ( ) 3 x x ",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_1_English.pdf",
+      "size_bytes": 1835204,
+      "sha256": "D0F3FFD739772B80A06F7C65E9B161905A314853E79E0EA3F3994AA7C2D5C525",
+      "pages": 30,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2024 Paper 1 1/10 SECTION 1 (Maximum Marks: 12) \u2022 This section contains FOUR (04) questions. \u2022 Each question has FOUR options (A), (B), (C) and (",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_1_Hindi.pdf",
+      "size_bytes": 4713952,
+      "sha256": "495EE32085E1B45F5CFF6446872486A024B9DE340FC8E57F63924D36F6DAB696",
+      "pages": 34,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2024 Paper 1 1/11 Q.1 \u092e\u093e\u0928\u093e \u0915\u093f ( ), f x \u0905\u0902\u0924\u0930\u093e\u0932 (interval) (0, ) \uf0a5 \u092e\u0947\u0902 \u0938\u093e\u0902\u0924\u0924\u094d\u092f \u0930\u0942\u092a \u0938\u0947 \u0905\u0935\u093f\u0932\u0928\u0940\u092f (continuously differentiable) \u090f\u093f \u0907\u0938 \u092a\u094d\u0930\u093f\u093e\u0930 \u093f\u093e \u092b\u0932\u0928 (fu",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_2_English.pdf",
+      "size_bytes": 5807895,
+      "sha256": "2F01767B18F95FF9DD520879AE139AFD0EA824D95C41F885DB618DB1F4326B4B",
+      "pages": 26,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2024 Paper 2 1/8 Q.1 Considering only the principal values of the inverse trigonometric functions, the value of 1 1 3 2 tan sin 2cos 5 5 \u2212 \u2212 \uf0e6 \uf0f6 ",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2024_2_Hindi.pdf",
+      "size_bytes": 8437372,
+      "sha256": "CA399E4F91E0E4F0CC78F0BD383A00D1B2D4FD6A40B44E01874EFC45EC17E8AC",
+      "pages": 26,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2024 Paper 2 1/8 Q.1 \u092a\u094d\u0930\u0924\u093f\u0932\u094b\u092e \u0924\u093f\u0915\u094b\u0923\u0924\u092e\u093f\u0940\u092f \u092b\u0932\u0928\u094b\u094b\u0902 (inverse trigonometric functions) \u0915\u0947 \u0915\u0947\u0935\u0932 \u092e\u0941\u0916\u094d\u092f \u092e\u093e\u0928\u094b\u094b\u0902 (principal values) \u0915\u094b \u0927\u094d\u092f\u093e\u0928 \u092e\u0947\u0902 \u0930\u0916\u093f\u0947 \u0939\u0941\u090f, ",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_1_English.pdf",
+      "size_bytes": 5260166,
+      "sha256": "563A68EBCA24815D1BEE98C1025BC91437CCB96695BC5F1B6DA1D6193567B920",
+      "pages": 31,
+      "hits": [
+        "answer_key",
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2025 Paper 1 1/9 SECTION 1 (Maximum Marks: 12) \u2022 This section contains FOUR (04) questions. \u2022 Each question has FOUR options (A), (B), (C) and (D",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_1_Hindi.pdf",
+      "size_bytes": 4900829,
+      "sha256": "EB95DB7039553CF5CC3B3B8C0FFC29861B5C60BAD98DB3E35A898B08AF91C345",
+      "pages": 36,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2025 Paper 1 1/13 \u0916\u0902\u0921 1 (\u0905\u0927\u093f\u0915\u0924\u092e \u0905\u0902\u0915 : 12) \u2022 \u0907\u0938 \u0916\u0902\u0921 \u092e\u0947\u0902 \u091a\u093e\u0930 (04) \u092a\u094d\u0930\u0936\u094d \u0928 \u0939\u0948\u0902 | \u2022 \u092a\u094d\u0930\u0924\u094d\u092f\u0947\u0915 \u092a\u094d\u0930\u0936\u094d \u0928 \u0915\u0947 \u0932\u093f\u090f \u091a\u093e\u0930 \u0932\u093f\u0915\u0932\u094d\u092a (A), (B), (C) \u0914\u0930 (D) \u0932\u093f\u090f \u0917\u090f \u0939\u0948",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_2_English.pdf",
+      "size_bytes": 4138409,
+      "sha256": "BDC7E174F608718A8E409E52BDFEE43B22B74BE8A01B6291761FDC0ADF930BAC",
+      "pages": 21,
+      "hits": [
+        "answer_key",
+        "answers_or_solutions",
+        "marking_scheme",
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2025 Paper 2 1/6 SECTION 1 (Maximum Marks: 12) \u2022 This section contains FOUR (04) questions. \u2022 Each question has FOUR options (A), (B), (C) and (D",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/jee/2025_2_Hindi.pdf",
+      "size_bytes": 2072664,
+      "sha256": "A3401A31C97EDDEE354F1C86F2255324846A49957EB42371E2D5FA353748C734",
+      "pages": 24,
+      "hits": [
+        "jee_adv"
+      ],
+      "page1_preview": "JEE (Advanced) 2025 Paper 2 1/8 \u0916\u0902\u0921 1 (\u0905\u0927\u093f\u0915\u0924\u092e \u0905\u0902\u0915 : 12) \u2022 \u0907\u0938 \u0916\u0902\u0921 \u092e\u0947\u0902 \u091a\u093e\u0930 (04) \u092a\u094d\u0930\u0936\u094d \u0928 \u0939\u0948\u0902 | \u2022 \u092a\u094d\u0930\u0924\u094d\u092f\u0947\u0915 \u092a\u094d\u0930\u0936\u094d \u0928 \u0915\u0947 \u0932\u093f\u090f \u091a\u093e\u0930 \u0932\u093f\u0915\u0932\u094d\u092a (A), (B), (C) \u0914\u0930 (D) \u0932\u093f\u090f \u0917\u090f \u0939\u0948\u0902",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-023.pdf",
+      "size_bytes": 899303,
+      "sha256": "ABB6075D1E357DEEBD6FFA849BD3CD9B4DE058E43C81C44AEF60D8492A93BE71",
+      "pages": 47,
+      "hits": [
+        "neet"
+      ],
+      "page1_preview": "NEET UG 2023 Question Paper (English + Hindi) DOWNLOAD aglasem.com",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2013.pdf",
+      "size_bytes": 7808526,
+      "sha256": "FBBFC95CE77986288632216A12F94CBD181B7CF3203F794313DABACD8664AE87",
+      "pages": 53,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2014.pdf",
+      "size_bytes": 3344354,
+      "sha256": "7AB3E8A418EC8644DE9A2703C071B037F8CC1F7601A68943282EA3B2F74396A0",
+      "pages": 19,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2016.pdf",
+      "size_bytes": 1013195,
+      "sha256": "72511C97A413B6461BA38104DA5057103DC65E1697330C3509615630EDB92106",
+      "pages": 19,
+      "hits": [],
+      "page1_preview": "AglaSem Admission",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2017.pdf",
+      "size_bytes": 6929155,
+      "sha256": "6B4C3B8CD57D4A72567244CB59306CBBC7E8BDBFD6BC3B164BB516A665A68D16",
+      "pages": 21,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2018.pdf",
+      "size_bytes": 1081669,
+      "sha256": "4D243D47F2F6D162C406D2C95EBA7CB13B0A64D56586A003D21BCA83B2B11ED8",
+      "pages": 44,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme"
+      ],
+      "page1_preview": "HLAAC/KK/Page 1 SPACE FOR ROUGH WORK English/Gujarati KK This booklet contains 44 pages. Test Booklet Code Ap \u2018y[\u00f5sL$pdp\u201e 44 \u2018p\u201cp R>\u00a1. \u2018qfnp \u2018y[\u00f5sL$p\u201cp\u00a1 L$p\u00a1X$ ",
+      "last_page_has_answers": true
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2019.pdf",
+      "size_bytes": 2635264,
+      "sha256": "19C4F1EBB2FF66BF011DED0BF295F12D190A8D0799B3A4BE41EE6C2351693680",
+      "pages": 44,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2020.pdf",
+      "size_bytes": 325720,
+      "sha256": "44C28EBE28CB9465DCA039790C3A5403D57415948E2BDEF06B2EA04E675A04E1",
+      "pages": 21,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme"
+      ],
+      "page1_preview": "This Booklet contains 24 pages. Do not open this Test Booklet until you are asked to do so. Name of the Candidate (in Capitals) : Roll Number : in figures : in ",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2021.pdf",
+      "size_bytes": 947343,
+      "sha256": "E9ACDFB29DFCFF0A3A186819F7336330AF4CE51855990D1081C78637B338587A",
+      "pages": 28,
+      "hits": [
+        "answers_or_solutions",
+        "marking_scheme"
+      ],
+      "page1_preview": "This Booklet contains 28 pages. Do not open this Test Booklet until you are asked to do so. AGAJHA No. : Important Instructions : 1. The Answer Sheet is inside ",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2022.pdf",
+      "size_bytes": 5379008,
+      "sha256": "A1453CBC8DD292119598E5B682E6F72DBDC7F5E81FDEF56059EA531E005E05BF",
+      "pages": 26,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet-2024.pdf",
+      "size_bytes": 1319078,
+      "sha256": "8C417B14A0A6FD58C3336FC1E318AF722E4DE8464249D3EEE04092D35626FEAF",
+      "pages": 50,
+      "hits": [],
+      "page1_preview": "Entrance Exam 2024 Q U E S T I O N P A P E R aglasem.com",
+      "last_page_has_answers": false
+    },
+    {
+      "path": "GSEB-Dataset/Dataset/Dataset/Neet/neet2-2016.pdf",
+      "size_bytes": 52654147,
+      "sha256": "5B1B356BBB475C1F46D3961A415F942D7EA91456F1255D554AD90DE78BC60333",
+      "pages": 19,
+      "hits": [],
+      "page1_preview": "",
+      "last_page_has_answers": false
+    }
+  ]
+}

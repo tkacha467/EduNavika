@@ -1,0 +1,46 @@
+{
+  "stage": "1.7.26",
+  "eligibility_policy": "VERIFIED+BODY (ContentEligibilityPolicy.is_textbook_explanation_eligible)",
+  "source_db": "D:\\EduNavika\\data\\ce3b_staging.db",
+  "eval_snapshot_db": "D:\\EduNavika\\scratch\\stage1726_eval_snapshot.db",
+  "total_source_records": 2187,
+  "eligible_record_count": 1701,
+  "excluded_record_count": 486,
+  "excluded_by_status_role": {
+    "UNRESOLVED+GLYPH_CORRUPTED": 265,
+    "VERIFIED+EXERCISES": 123,
+    "VERIFIED+POINTS_TO_PONDER": 15,
+    "VERIFIED+SUMMARY": 46,
+    "VERIFIED+ANSWERS": 17,
+    "VERIFIED+NOTES": 7,
+    "VERIFIED+INDEX": 5,
+    "UNRESOLVED+UNKNOWN": 6,
+    "VERIFIED+BIBLIOGRAPHY": 2
+  },
+  "by_subject": {
+    "Chemistry": 440,
+    "Mathematics": 563,
+    "Biology": 313,
+    "Physics": 385
+  },
+  "by_standard": {
+    "12": 973,
+    "11": 728
+  },
+  "by_volume": {
+    "Std 12 Chemistry (Part 1)": 77,
+    "Std 11 Mathematics (Combined/Single)": 165,
+    "Std 12 Mathematics (Part 2)": 218,
+    "Std 11 Biology (Combined/Single)": 113,
+    "Std 12 Mathematics (Part 1)": 180,
+    "Std 11 Chemistry (Part 2)": 65,
+    "Std 12 Biology (Combined/Single)": 200,
+    "Std 11 Chemistry (Part 1)": 186,
+    "Std 12 Physics (Part 1)": 186,
+    "Std 11 Physics (Part 1)": 102,
+    "Std 11 Physics (Part 2)": 97,
+    "Std 12 Chemistry (Part 2)": 112
+  },
+  "corpus_manifest_sha256": "C09AFDADF4E6E0FC4956D6131CB67A879AE20241A40B81587FC598C9A86849B1",
+  "corpus_manifest_sha256_len": 64
+}

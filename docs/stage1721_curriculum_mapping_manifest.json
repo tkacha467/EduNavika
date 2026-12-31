@@ -1,0 +1,6 @@
+{
+  "stage": "1.7.21",
+  "algorithm_version": "stage1721-det-v1.0",
+  "active_exam_topics_populated": 0,
+  "status": "ENGINE_IMPLEMENTED_AND_TESTED_ON_FIXTURES_REAL_DATA_BLOCKED"
+}

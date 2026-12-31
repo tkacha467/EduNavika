@@ -1,0 +1,7 @@
+{
+  "stage": "1.7.26A",
+  "status": "BLOCKED_DEPENDENCY_INSTALLATION",
+  "fusion": "reciprocal_rank_fusion (k=60)",
+  "reason": "Hybrid evaluation requires real Dense retrieval results. Not fabricated while Dense is blocked by missing torch/sentence-transformers.",
+  "metrics": "NOT_EVALUATED"
+}

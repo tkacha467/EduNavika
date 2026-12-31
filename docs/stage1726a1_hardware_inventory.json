@@ -1,0 +1,58 @@
+{
+  "stage": "1.7.26A.1",
+  "mode": "READ_ONLY",
+  "os": "Windows-10-10.0.26300-SP0 (Windows 11 build 26300, x64)",
+  "cpu": {
+    "identifier": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "logical_cores": 12,
+    "exact_marketing_model": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+    "physical_cores": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+    "base_max_frequency_mhz": "UNAVAILABLE_IN_SANDBOX (CIM restricted)"
+  },
+  "laptop_manufacturer_model": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+  "memory": {
+    "installed_ram_gb": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+    "available_ram_gb": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+    "pagefile_gb": "UNAVAILABLE_IN_SANDBOX (CIM restricted)"
+  },
+  "gpu": {
+    "nvidia_smi_present": false,
+    "cuda_available": false,
+    "integrated_dedicated_gpu_model": "UNAVAILABLE_IN_SANDBOX (CIM restricted)",
+    "directml_provider_in_ort": false
+  },
+  "storage": {
+    "C_drive": { "total_gb": 267.87, "used_gb": 205.49, "free_gb": 62.38, "role": "TEMP, pip cache, HF cache" },
+    "D_drive": { "total_gb": 242.7, "used_gb": 24.12, "free_gb": 218.57, "role": "EduNavika repo, .venv, datasets" },
+    "directory_sizes_mb": {
+      "venv": 1005.95,
+      "gseb_dataset": 1238.72,
+      "data": 186.72,
+      "hf_all_minilm_l6_v2_cache": 91.58
+    },
+    "temp_dir": "C:\\Users\\ikaka\\AppData\\Local\\Temp",
+    "local_app_data": "C:\\Users\\ikaka\\AppData\\Local"
+  },
+  "ai_software_environment": {
+    "python_version": "3.11.9",
+    "pip_check": "No broken requirements found.",
+    "faiss_cpu": "1.13.2",
+    "numpy": "1.26.4",
+    "onnxruntime": "1.31.0",
+    "onnx_providers": ["AzureExecutionProvider", "CPUExecutionProvider"],
+    "huggingface_hub": "2.6.0",
+    "tokenizers": "0.23.3",
+    "rapidocr_onnxruntime": "1.4.4",
+    "torch_installed": false,
+    "transformers_installed": false,
+    "sentence_transformers_installed": false,
+    "fastembed_installed": false,
+    "onnx_embedding_model_found": false
+  },
+  "owner_readonly_cim_commands": [
+    "Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model, @{N='TotalRAM_GB';E={[math]::Round($_.TotalPhysicalMemory/1GB,2)}}",
+    "Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed",
+    "Get-CimInstance Win32_VideoController | Select-Object Name, AdapterRAM, DriverVersion",
+    "Get-CimInstance Win32_OperatingSystem | Select-Object @{N='FreeRAM_GB';E={[math]::Round($_.FreePhysicalMemory/1MB,2)}}, @{N='TotalVirtual_GB';E={[math]::Round($_.TotalVirtualMemorySize/1MB,2)}}"
+  ]
+}

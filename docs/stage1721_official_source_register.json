@@ -1,0 +1,11 @@
+{
+  "stage": "1.7.21",
+  "internet_access_available": false,
+  "official_sources": [
+    {"exam_code": "JEE_MAIN", "authority": "National Testing Agency (NTA)", "portal_domain": "jeemain.nta.nic.in", "syllabus_downloaded": false, "status": "BLOCKED_OFFLINE_SANDBOX"},
+    {"exam_code": "JEE_ADVANCED", "authority": "Organizing IIT (JEE Advanced)", "portal_domain": "jeeadv.ac.in", "syllabus_downloaded": false, "status": "BLOCKED_OFFLINE_SANDBOX"},
+    {"exam_code": "NEET_UG", "authority": "NTA / NMC", "portal_domain": "neet.nta.nic.in", "syllabus_downloaded": false, "status": "BLOCKED_OFFLINE_SANDBOX"},
+    {"exam_code": "GSEB_STD11_12", "authority": "GSHSEB", "portal_domain": "gseb.org", "syllabus_downloaded": false, "status": "BLOCKED_OFFLINE_SANDBOX"}
+  ],
+  "note": "No URLs fabricated and no unauthorized downloads attempted inside offline sandbox."
+}

@@ -1,0 +1,80 @@
+{
+  "stage": "1.7.25",
+  "reviewed_count": 6,
+  "updated_on_candidate": 0,
+  "promoted_to_body": 0,
+  "results": [
+    {
+      "learning_content_id": "59a07550-baf9-4be1-b55d-30b43c0d102b",
+      "volume_title": "Std 11 Chemistry (Part 1)",
+      "page_start": 247,
+      "previous_role": "UNKNOWN",
+      "previous_status": "UNRESOLVED",
+      "new_role": "NOTES",
+      "new_status": "VERIFIED",
+      "evidence": "Back-matter InDesign stub: Answer.indd",
+      "text_preview": "Notes\nAnswer.indd 234 8/24/2022 14:05:44",
+      "retrieval_eligible_for_explanation": false
+    },
+    {
+      "learning_content_id": "ac108afd-d2c9-40b5-9571-8257b0d8eb60",
+      "volume_title": "Std 11 Chemistry (Part 1)",
+      "page_start": 252,
+      "previous_role": "UNKNOWN",
+      "previous_status": "UNRESOLVED",
+      "new_role": "NOTES",
+      "new_status": "VERIFIED",
+      "evidence": "Back-matter InDesign stub: Index.indd",
+      "text_preview": "Notes\nIndex.indd 239 8/24/2022 14:07:18",
+      "retrieval_eligible_for_explanation": false
+    },
+    {
+      "learning_content_id": "efb0ec1e-9772-481f-a558-d6ac3c9926d2",
+      "volume_title": "Std 11 Chemistry (Part 1)",
+      "page_start": 253,
+      "previous_role": "UNKNOWN",
+      "previous_status": "UNRESOLVED",
+      "new_role": "NOTES",
+      "new_status": "VERIFIED",
+      "evidence": "Back-matter InDesign stub: Index.indd",
+      "text_preview": "Notes\nIndex.indd 240 8/24/2022 14:07:18",
+      "retrieval_eligible_for_explanation": false
+    },
+    {
+      "learning_content_id": "b86a8b15-13f6-4bc4-b945-7cd9dc76ce2f",
+      "volume_title": "Std 11 Chemistry (Part 2)",
+      "page_start": 109,
+      "previous_role": "UNKNOWN",
+      "previous_status": "UNRESOLVED",
+      "new_role": "NOTES",
+      "new_status": "VERIFIED",
+      "evidence": "Back-matter InDesign stub: Answers.indd",
+      "text_preview": "Notes\nAnswers.indd 332 12/1/2022 11:01:10",
+      "retrieval_eligible_for_explanation": false
+    },
+    {
+      "learning_content_id": "34922799-2d02-42c1-bf5e-134edfe75b59",
+      "volume_title": "Std 12 Mathematics (Part 1)",
+      "page_start": 236,
+      "previous_role": "UNKNOWN",
+      "previous_status": "UNRESOLVED",
+      "new_role": "NOTES",
+      "new_status": "VERIFIED",
+      "evidence": "Back-matter Mathematics NOTES page",
+      "text_preview": "MA THEMA TICS224\nNOTES",
+      "retrieval_eligible_for_explanation": false
+    },
+    {
+      "learning_content_id": "c363dac7-d9fc-4184-830e-49607a7ff0ba",
+      "volume_title": "Std 12 Mathematics (Part 2)",
+      "page_start": 247,
+      "previous_role": "UNKNOWN",
+      "previous_status": "UNRESOLVED",
+      "new_role": "ANSWERS",
+      "new_status": "VERIFIED",
+      "evidence": "Back-matter answer key tail (4..13)",
+      "text_preview": "4. 5. 27\n6. 128,,15 5 15 7. 1429 8. 316\n9. (i) 0.5 (ii) 0.05 10. 1631\n11. A 12. C 13. B\nv",
+      "retrieval_eligible_for_explanation": false
+    }
+  ]
+}

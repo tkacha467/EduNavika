@@ -1,0 +1,9 @@
+{
+  "table": "exam_topics",
+  "columns": ["id", "exam_code", "topic_id", "curriculum_role", "inclusion_status", "verification_status", "created_at"],
+  "candidate_row_count": 0,
+  "join_location": "backend/app/api/v1/endpoints/curriculum.py:229-234",
+  "effect_when_empty_and_exam_code_set": "INNER JOIN ExamTopic returns 0 topics -> 0 subjects displayed",
+  "unfiltered_hierarchy_works_independently": true,
+  "recommended_as_separate_stage": true
+}

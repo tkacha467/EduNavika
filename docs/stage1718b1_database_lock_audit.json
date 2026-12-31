@@ -1,0 +1,14 @@
+{
+  "stage": "1.7.18B.1",
+  "target_db": "D:\\EduNavika\\data\\demo\\edunavika_final_rc.db",
+  "files": [
+    {"name": "edunavika_final_rc.db", "length": 1388544, "last_write_time": "2026-12-30 14:06:24"},
+    {"name": "edunavika_final_rc.db-wal", "length": 218392, "last_write_time": "2026-12-30 14:11:26"},
+    {"name": "edunavika_final_rc.db-shm", "length": 32768, "last_write_time": "2026-12-30 16:17:00"}
+  ],
+  "immutable_ro_check": {"journal_mode": "delete", "integrity_check": "ok"},
+  "wal_checkpoint_executed": false,
+  "wal_shm_modified_or_deleted": false,
+  "checkpoint_appears_pending": true,
+  "direct_handle_ownership_verified": false
+}

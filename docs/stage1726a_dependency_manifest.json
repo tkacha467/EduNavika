@@ -1,0 +1,33 @@
+{
+  "stage": "1.7.26A",
+  "status": "BLOCKED_DEPENDENCY_INSTALLATION",
+  "venv_python": "D:\\EduNavika\\.venv\\Scripts\\python.exe",
+  "python_version": "3.11.9",
+  "pip_version": "26.2.1",
+  "installed_relevant_packages": {
+    "faiss-cpu": "1.13.2",
+    "huggingface_hub": "2.6.0",
+    "numpy": "1.26.4",
+    "onnxruntime": "1.31.0",
+    "rapidocr-onnxruntime": "1.4.4",
+    "tokenizers": "0.23.3"
+  },
+  "missing_required_packages": [
+    "torch (CPU-only wheel from https://download.pytorch.org/whl/cpu)",
+    "transformers",
+    "sentence-transformers"
+  ],
+  "sandbox_failure_evidence": "NameResolutionError: Failed to resolve 'download.pytorch.org' ([Errno 11001] getaddrinfo failed) — sandbox blocks outbound DNS/HTTPS.",
+  "cached_model_verified": {
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "weights_file": "model.safetensors",
+    "weights_size_bytes": 90868376
+  },
+  "owner_powershell_install_commands": [
+    "D:\\EduNavika\\.venv\\Scripts\\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu torch",
+    "D:\\EduNavika\\.venv\\Scripts\\python.exe -m pip install sentence-transformers",
+    "D:\\EduNavika\\.venv\\Scripts\\python.exe -m pip check",
+    "D:\\EduNavika\\.venv\\Scripts\\python.exe -c \"from sentence_transformers import SentenceTransformer; m = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2', local_files_only=True); print('DIM:', m.get_sentence_embedding_dimension(), 'MAX_SEQ:', m.max_seq_length)\""
+  ]
+}

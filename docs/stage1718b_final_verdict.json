@@ -1,0 +1,11 @@
+{
+  "stage": "1.7.18B.2",
+  "verdict": "PROMOTION_SUCCESSFUL_WITH_LIMITATIONS",
+  "promoted_sha256": "C97CD60F040BA04C331485A6A0856741F3580937A9DFCA7D34D60974CA12657A",
+  "backup_dir": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426",
+  "protected_hashes_unchanged": true,
+  "limitations": [
+    "GUI browser launch not executed in headless shell.",
+    "exam_topics table has 0 rows (GENERAL mode displays all 8 subjects and 98 chapters)."
+  ]
+}

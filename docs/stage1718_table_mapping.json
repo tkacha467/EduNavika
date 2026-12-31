@@ -1,0 +1,16 @@
+{
+  "tables": [
+    "subjects",
+    "chapters",
+    "topics",
+    "textbook_volumes",
+    "curriculum_concepts",
+    "textbook_pages",
+    "learning_contents"
+  ],
+  "schema_exact_match": true,
+  "standard_id_map": {
+    "778d79d7-697c-4714-8f9b-181058706177": "b882fb2a-2521-4ede-92d5-603589363bfe",
+    "3482d948-ffd7-4525-af44-f6fa83c2c92b": "a11cf112-dde1-4366-a85a-b8d38a9fb5c9"
+  }
+}

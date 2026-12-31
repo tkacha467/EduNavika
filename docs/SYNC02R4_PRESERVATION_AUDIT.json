@@ -1,0 +1,447 @@
+{
+  "stage": "SYNC-02R.4",
+  "timestamp": "2026-12-31",
+  "original_workspace": {
+    "path": "D:\\EduNavika",
+    "branch": "feat/isha-curriculum-intelligence",
+    "head": "a60d96ec500cb7462e390ac47d1066c3857d21f5",
+    "branch_unchanged": true,
+    "head_unchanged": true,
+    "source_mismatches": 0,
+    "source_mismatch_paths": []
+  },
+  "integration_workspace": {
+    "path": "D:\\EduNavika_Integration",
+    "branch": "integration/isha-tushar-sync",
+    "head": "4b830fb3fcdb22a4c7a945bffbf3ca4a7be8ea44",
+    "incoming_ancestor_ok": true,
+    "incoming_commit_count": 36,
+    "commits_created": 0,
+    "pushes_performed": 0,
+    "env_files_present": [
+      ".env.example"
+    ],
+    "real_credentials_exposed": false
+  },
+  "stash": {
+    "entries": [
+      "stash@{0} 4108105a7610801906c70026d065ea12cd84b2da On feat/longitudinal-assessment-engine: pre-pull-pr04-pr041-local-work"
+    ],
+    "unchanged": true
+  },
+  "backup": {
+    "path": "D:\\EduNavika_Sync_Backups\\20261231_140713",
+    "total_verified": 287,
+    "mismatches": 0,
+    "mismatch_paths": []
+  },
+  "disposition_manifest": {
+    "total_entries": 287,
+    "counts": {
+      "Integrated with reconciliation": 4,
+      "Integrated unchanged": 38,
+      "Preserved research artifact": 245
+    },
+    "complete_287": true
+  },
+  "protected_databases": {
+    "total_tracked_files": 56,
+    "changed_or_missing_count": 0,
+    "changes": [],
+    "baseline_records": [
+      {
+        "path": "D:\\EduNavika\\edunavika.db",
+        "relative_path": "edunavika.db",
+        "size": 5541888,
+        "mtime_ns": 1797419422767022500,
+        "sha256": "993f218f5bf15fdcfb2a9f3bfd19b4debb4f77d94eb9c35490bc09894f70af4c"
+      },
+      {
+        "path": "D:\\EduNavika\\edunavika.db-shm",
+        "relative_path": "edunavika.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798702100410658600,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\edunavika.db-wal",
+        "relative_path": "edunavika.db-wal",
+        "size": 0,
+        "mtime_ns": 1798535870506495000,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\artifacts\\handoff\\isha_stage1723\\ce3b_staging_handoff.db",
+        "relative_path": "artifacts/handoff/isha_stage1723/ce3b_staging_handoff.db",
+        "size": 33206272,
+        "mtime_ns": 1798641223683083700,
+        "sha256": "eacbcbe7e0f425c741419e20bb123c8b3d8b49c8625bd50778d1f85fecf4aec2"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\c1_verified_backup_20261130.db",
+        "relative_path": "backups/c1_verified_backup_20261130.db",
+        "size": 5541888,
+        "mtime_ns": 1796049808831382000,
+        "sha256": "993f218f5bf15fdcfb2a9f3bfd19b4debb4f77d94eb9c35490bc09894f70af4c"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\c1_verified_backup_20261130.db-shm",
+        "relative_path": "backups/c1_verified_backup_20261130.db-shm",
+        "size": 32768,
+        "mtime_ns": 1797419422721453500,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\c1_verified_backup_20261130.db-wal",
+        "relative_path": "backups/c1_verified_backup_20261130.db-wal",
+        "size": 0,
+        "mtime_ns": 1796049808841278000,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\ce3b_staging_pre_promotion_20261230_154809.db",
+        "relative_path": "backups/ce3b_staging_pre_promotion_20261230_154809.db",
+        "size": 28954624,
+        "mtime_ns": 1796902877780764300,
+        "sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\ce3b_staging_pre_stage17128.db",
+        "relative_path": "backups/ce3b_staging_pre_stage17128.db",
+        "size": 28954624,
+        "mtime_ns": 1796902877780764300,
+        "sha256": "84831b7bc910c052aa2c15d68f57d8803949a0f370238888b7d438774ce701b1"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_pre_phase_f_20261019_153342.db",
+        "relative_path": "backups/edunavika_pre_phase_f_20261019_153342.db",
+        "size": 3981312,
+        "mtime_ns": 1792404222962516800,
+        "sha256": "5df476e628c08569bd093aafa5ac4a4b3cbc9a7c77b63d0ef558a791128327fd"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_pre_phase_f_20261019_153342.db-shm",
+        "relative_path": "backups/edunavika_pre_phase_f_20261019_153342.db-shm",
+        "size": 32768,
+        "mtime_ns": 1792405356045739600,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_pre_phase_f_20261019_153342.db-wal",
+        "relative_path": "backups/edunavika_pre_phase_f_20261019_153342.db-wal",
+        "size": 0,
+        "mtime_ns": 1792405356045739600,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_pre_pyq_practice_20261025_164719.db",
+        "relative_path": "backups/edunavika_pre_pyq_practice_20261025_164719.db",
+        "size": 4894720,
+        "mtime_ns": 1792927039631780200,
+        "sha256": "97f760b8cfa3bc22d632700e15b494013dfca2fa2200cebd56f80ba9934ceb01"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_ei4m_20261221_212411.db",
+        "relative_path": "backups/edunavika_runtime_pre_ei4m_20261221_212411.db",
+        "size": 5500928,
+        "mtime_ns": 1797868451652635700,
+        "sha256": "943fa0ba0c723b4fc5cb3420347c3dc72fd12416e71633cbabdddf118dbe2544"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_ei6m_20261223_060848.db-shm",
+        "relative_path": "backups/edunavika_runtime_pre_ei6m_20261223_060848.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798006128242727500,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_ei6m_20261223_060848.db-wal",
+        "relative_path": "backups/edunavika_runtime_pre_ei6m_20261223_060848.db-wal",
+        "size": 0,
+        "mtime_ns": 1798006128242727500,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_ei6m_20261223_060900.db",
+        "relative_path": "backups/edunavika_runtime_pre_ei6m_20261223_060900.db",
+        "size": 5566464,
+        "mtime_ns": 1798006140533109500,
+        "sha256": "e97f7f513a4355a1b70f166c1a69515ad5e6e25ece499735a3dfc742759b6f6d"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_ei6m_20261223_060900.db-shm",
+        "relative_path": "backups/edunavika_runtime_pre_ei6m_20261223_060900.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798036177027285300,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_ei6m_20261223_060900.db-wal",
+        "relative_path": "backups/edunavika_runtime_pre_ei6m_20261223_060900.db-wal",
+        "size": 0,
+        "mtime_ns": 1798006140546311400,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\edunavika_runtime_pre_launch_20261223_173204.db",
+        "relative_path": "backups/edunavika_runtime_pre_launch_20261223_173204.db",
+        "size": 5570560,
+        "mtime_ns": 1798027324664350700,
+        "sha256": "a8afdd1d9d0487874bde51344015a808743cddda462d67b3d076e9959a2e5a46"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\runtime_backup_20261217_h4c5d6e7f8a9.db",
+        "relative_path": "backups/runtime_backup_20261217_h4c5d6e7f8a9.db",
+        "size": 5259264,
+        "mtime_ns": 1797517998042473200,
+        "sha256": "1491ca9ea28af61f74fa6ea3ed9dcaee7459ac6dda8f0c2b2f0e3929bda3eea8"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\runtime_backup_20261217_h4c5d6e7f8a9.db-shm",
+        "relative_path": "backups/runtime_backup_20261217_h4c5d6e7f8a9.db-shm",
+        "size": 32768,
+        "mtime_ns": 1797517998051444800,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\runtime_backup_20261217_h4c5d6e7f8a9.db-wal",
+        "relative_path": "backups/runtime_backup_20261217_h4c5d6e7f8a9.db-wal",
+        "size": 0,
+        "mtime_ns": 1797517998051444800,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\runtime_backup_20261217_j6e7f8a9b0c1.db",
+        "relative_path": "backups/runtime_backup_20261217_j6e7f8a9b0c1.db",
+        "size": 5476352,
+        "mtime_ns": 1797520182980940200,
+        "sha256": "93a5c4bbbfd5e3953b8ed0a127e861130c049cfd062b102775112884afe4929a"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\runtime_backup_20261218_k7f8a9b0c1d2.db",
+        "relative_path": "backups/runtime_backup_20261218_k7f8a9b0c1d2.db",
+        "size": 5476352,
+        "mtime_ns": 1797573531387259400,
+        "sha256": "d87041ea1856559f0323acb7c9577023854eeedfa9edf63e6ac112268df5865e"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718_dev_pre_merge.db",
+        "relative_path": "backups/stage1718_dev_pre_merge.db",
+        "size": 1388544,
+        "mtime_ns": 1798619784343397200,
+        "sha256": "367fe649032ffec580437835f649295b2107ac18e81ca95f3e9ea2e0bf6e9181"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718_source_snapshot.db",
+        "relative_path": "backups/stage1718_source_snapshot.db",
+        "size": 33206272,
+        "mtime_ns": 1798623232444950500,
+        "sha256": "ce1f44b4f5e4908d57f67f57b5ac91443276db5e6d7eab933f456a94b4b54b15"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\milestone_2_pre_cleanup\\edunavika.db",
+        "relative_path": "backups/milestone_2_pre_cleanup/edunavika.db",
+        "size": 3584000,
+        "mtime_ns": 1792039003443818700,
+        "sha256": "7c7d8d842d17d2df7cf73170e0c87ec3db95f2b350578f5ade1c594718a276d3"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\milestone_4_baseline_e4\\edunavika_baseline_84432e.db",
+        "relative_path": "backups/milestone_4_baseline_e4/edunavika_baseline_84432e.db",
+        "size": 3981312,
+        "mtime_ns": 1792053244849353700,
+        "sha256": "84432e58eb4b67f12da53a914e806b448212948a307a799f7de35b4cf04a2174"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\milestone_4_pre_migration\\edunavika_pre_m4.db",
+        "relative_path": "backups/milestone_4_pre_migration/edunavika_pre_m4.db",
+        "size": 3874816,
+        "mtime_ns": 1792052884971391400,
+        "sha256": "6514ce4d59724371fbfd40bc0e4976a9e0e343503208314aae25ac8628e7b02b"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\milestone_4_pre_phase_e\\edunavika_pre_phase_e.db",
+        "relative_path": "backups/milestone_4_pre_phase_e/edunavika_pre_phase_e.db",
+        "size": 3981312,
+        "mtime_ns": 1792059794387118000,
+        "sha256": "5df476e628c08569bd093aafa5ac4a4b3cbc9a7c77b63d0ef558a791128327fd"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\milestone_4_pre_pilot\\edunavika_pre_pilot.db",
+        "relative_path": "backups/milestone_4_pre_pilot/edunavika_pre_pilot.db",
+        "size": 3981312,
+        "mtime_ns": 1792057189350547800,
+        "sha256": "5df476e628c08569bd093aafa5ac4a4b3cbc9a7c77b63d0ef558a791128327fd"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426\\consistent_snapshot.db",
+        "relative_path": "backups/stage1718b2_pre_promotion_20261230_164426/consistent_snapshot.db",
+        "size": 1388544,
+        "mtime_ns": 1798629267154780400,
+        "sha256": "64666bbfa565fd098d92af11da6cacd07c4ca4d8880799b245c34fa2ec7a6fb6"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426\\consistent_snapshot.db-shm",
+        "relative_path": "backups/stage1718b2_pre_promotion_20261230_164426/consistent_snapshot.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798629267166405800,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426\\consistent_snapshot.db-wal",
+        "relative_path": "backups/stage1718b2_pre_promotion_20261230_164426/consistent_snapshot.db-wal",
+        "size": 0,
+        "mtime_ns": 1798629267166405800,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426\\edunavika_final_rc.db",
+        "relative_path": "backups/stage1718b2_pre_promotion_20261230_164426/edunavika_final_rc.db",
+        "size": 1388544,
+        "mtime_ns": 1798619784343397200,
+        "sha256": "367fe649032ffec580437835f649295b2107ac18e81ca95f3e9ea2e0bf6e9181"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426\\edunavika_final_rc.db-shm",
+        "relative_path": "backups/stage1718b2_pre_promotion_20261230_164426/edunavika_final_rc.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798627620804034300,
+        "sha256": "1dd12e0f02bd63e481d2eb3ef87d9ceb5704d58dc8ed041093656599adbb443a"
+      },
+      {
+        "path": "D:\\EduNavika\\backups\\stage1718b2_pre_promotion_20261230_164426\\edunavika_final_rc.db-wal",
+        "relative_path": "backups/stage1718b2_pre_promotion_20261230_164426/edunavika_final_rc.db-wal",
+        "size": 218392,
+        "mtime_ns": 1798620086735648600,
+        "sha256": "014978547b38cf3e9a2f35e431474c50a7149b0d3e0f2a8af7d55d98626edf5b"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\ce3b_staging.db",
+        "relative_path": "data/ce3b_staging.db",
+        "size": 33206272,
+        "mtime_ns": 1798623232444950500,
+        "sha256": "ce1f44b4f5e4908d57f67f57b5ac91443276db5e6d7eab933f456a94b4b54b15"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\ce3b_staging_candidate.db",
+        "relative_path": "data/ce3b_staging_candidate.db",
+        "size": 33206272,
+        "mtime_ns": 1798623232444950500,
+        "sha256": "ce1f44b4f5e4908d57f67f57b5ac91443276db5e6d7eab933f456a94b4b54b15"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\edunavika_runtime.db",
+        "relative_path": "data/edunavika_runtime.db",
+        "size": 5574656,
+        "mtime_ns": 1798027673286476400,
+        "sha256": "f9790b9f60fe624b9178cac48f499357a2c86cc488e29188b312d1d46109e68a"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\edunavika_runtime.db-shm",
+        "relative_path": "data/edunavika_runtime.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798641664793701000,
+        "sha256": "8800978200771bf72a4b51de116c6595ef5774aa734a1a78efad8d6fe2665723"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\edunavika_runtime.db-wal",
+        "relative_path": "data/edunavika_runtime.db-wal",
+        "size": 111272,
+        "mtime_ns": 1798027992569443400,
+        "sha256": "52b28c6929458bad5f68d966f8400a1e697dd46e141536ab584565e10cd17397"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\stage1718_dev_candidate.db",
+        "relative_path": "data/stage1718_dev_candidate.db",
+        "size": 32116736,
+        "mtime_ns": 1798627723845455500,
+        "sha256": "e93bf3659117fe1cd440614552c63068154d7396c46d9605cc10f9d0b57943f8"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\stage1718_dev_candidate.db-shm",
+        "relative_path": "data/stage1718_dev_candidate.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798629266970579500,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\stage1718_dev_candidate.db-wal",
+        "relative_path": "data/stage1718_dev_candidate.db-wal",
+        "size": 0,
+        "mtime_ns": 1798628454105013100,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\demo\\edunavika_final_rc.db",
+        "relative_path": "data/demo/edunavika_final_rc.db",
+        "size": 32116736,
+        "mtime_ns": 1798633780465151500,
+        "sha256": "96307e67dbf545ae0aa8f1e91f6c06ce1b62a0884f42518059063fdf455334c6"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\demo\\edunavika_final_rc.db-shm",
+        "relative_path": "data/demo/edunavika_final_rc.db-shm",
+        "size": 32768,
+        "mtime_ns": 1798633788083921300,
+        "sha256": "0811bcafca3bc862f678443941b0d763bc5a6c6c4e4e20206c58d2083d19db3e"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\demo\\edunavika_final_rc.db-wal",
+        "relative_path": "data/demo/edunavika_final_rc.db-wal",
+        "size": 53592,
+        "mtime_ns": 1798634161846296400,
+        "sha256": "96aba8413ad9646d32a07d76fa49d1f34c6eeb6c87d2b65e3926646894128363"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\incident_recovery\\edunavika_restore_candidate.tmp.db-shm",
+        "relative_path": "data/incident_recovery/edunavika_restore_candidate.tmp.db-shm",
+        "size": 32768,
+        "mtime_ns": 1797419422776159600,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\incident_recovery\\edunavika_restore_candidate.tmp.db-wal",
+        "relative_path": "data/incident_recovery/edunavika_restore_candidate.tmp.db-wal",
+        "size": 0,
+        "mtime_ns": 1797419422776159600,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\incident_recovery\\edunavika_incident_20261216\\edunavika.db",
+        "relative_path": "data/incident_recovery/edunavika_incident_20261216/edunavika.db",
+        "size": 6410240,
+        "mtime_ns": 1797418349050493500,
+        "sha256": "68dab75719dc72122b87e22f9977e513d0871db4b6e0a5de94fe85c8644340f2"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\incident_recovery\\edunavika_incident_20261216\\edunavika.db-shm",
+        "relative_path": "data/incident_recovery/edunavika_incident_20261216/edunavika.db-shm",
+        "size": 32768,
+        "mtime_ns": 1797419422648747500,
+        "sha256": "fd4c9fda9cd3f9ae7c962b0ddf37232294d55580e1aa165aa06129b8549389eb"
+      },
+      {
+        "path": "D:\\EduNavika\\data\\incident_recovery\\edunavika_incident_20261216\\edunavika.db-wal",
+        "relative_path": "data/incident_recovery/edunavika_incident_20261216/edunavika.db-wal",
+        "size": 0,
+        "mtime_ns": 1797418466620312500,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "D:\\EduNavika\\scratch\\stage1725_glyph_recovery_candidate.db",
+        "relative_path": "scratch/stage1725_glyph_recovery_candidate.db",
+        "size": 34590720,
+        "mtime_ns": 1798642472348520300,
+        "sha256": "3c2c6b3f4fc1aa94c20d3fdce6880d7a1a656a1f8e4d8518840fbc9b6f4b2c6c"
+      },
+      {
+        "path": "D:\\EduNavika\\scratch\\stage1726_eval_snapshot.db",
+        "relative_path": "scratch/stage1726_eval_snapshot.db",
+        "size": 33206272,
+        "mtime_ns": 1798701978360402600,
+        "sha256": "eacbcbe7e0f425c741419e20bb123c8b3d8b49c8625bd50778d1f85fecf4aec2"
+      }
+    ]
+  },
+  "verdict": "PASS"
+}

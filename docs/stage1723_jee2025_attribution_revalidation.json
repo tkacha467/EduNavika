@@ -1,0 +1,10 @@
+{
+  "paper_identifier": "JEE_ADV_2025_P1_EN",
+  "raw_rows": 144,
+  "matched_to_paper_1": 126,
+  "matched_to_paper_2": 16,
+  "unresolved": 2,
+  "math_preserving_unique": 122,
+  "confirmed_exact_dup_excess": 22,
+  "normalization_collision_groups": 1
+}

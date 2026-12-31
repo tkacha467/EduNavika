@@ -1,0 +1,21 @@
+# EduNavika — Formal Coordination Handoff: Isha → Tushar (Stage 1.7.23)
+
+- **Developer / Workstream:** Isha — Textbook, Curriculum, Exam Data & RAG Corpus Quality (Windows)
+- **Git Branch / HEAD:** `main` at `a60d96e` *(owner to run `git switch -c feat/isha-curriculum-intelligence` outside sandbox)*
+- **New / Extended Contracts:**
+  - `backend/app/ingestion/exam_asset_registry.py`
+  - `backend/app/domain/question_eligibility.py` (`evaluate_question_eligibility`, `filter_eligible_questions`)
+  - `backend/app/domain/syllabus_mapping.py` (`SyllabusVersion`, `SyllabusUnit`, `CurriculumMapping`, PCM/PCB boundaries)
+  - `backend/app/models/syllabus_models.py` (`syllabus_versions`, `syllabus_units`, `syllabus_curriculum_mappings`)
+  - `backend/app/ingestion/pyq_reconstruction.py` (`normalize_math_preserving`, `detect_normalization_collisions`, Paper 1/2 separation)
+- **Curriculum Snapshot Artifact (Out-of-Band Transfer Only — Do NOT Commit to GitHub):**
+  - Path: `artifacts/handoff/isha_stage1723/ce3b_staging_handoff.db`
+  - Original `data/ce3b_staging.db` SHA-256: `CE1F44B4F5E4908D57F67F57B5AC91443276DB5E6D7EAB933F456A94B4B54B15`
+  - Exported snapshot SHA-256: `EACBCBE7E0F425C741419E20BB123C8B3D8B49C8625BD5077D1F85FECF4AEC2`
+  - Integrity: `ok` | FK errors: `0` | **PII tables:** `users=0`, `student_profiles=0`, `teacher_profiles=0`, `auth_sessions=0`, `password_reset_tokens=0`
+  - Counts: `standards=2`, `subjects=8`, `chapters=100`, `topics=528`, `curriculum_concepts=464`, `textbook_volumes=13`, `textbook_pages=2,803`, `learning_contents=2,187`, `VERIFIED+BODY=1,701`
+- **Tushar Blocker #1 (`data/ce3b_staging.db`):** Resolved — transfer `ce3b_staging_handoff.db` out-of-band to macOS `data/ce3b_staging.db`.
+- **Tushar Blocker #2 (`Std 11 Physics Part-I`):** Root cause confirmed — **different PDF binaries** (Windows `9,995,349` B `68113b0f...` vs macOS `11,967,109` B `366982e9...`, both `186` pages).
+- **PYQ Reconstruction Summary:** `602` raw → `497` math-unique (`105` exact dup excess, `3` normalization collision groups / `6` rows); `JEE_ADV_2025_P1_EN` = `126` P1 / `16` P2 / `2` unresolved; `0` student-eligible pending rights clearance.
+- **RAG Corpus Contract:** Filter pre-index by portable UUID `textbook_id`; enforce `classification_status=='VERIFIED' AND section_role=='BODY'`; previously verified real BM25 `30/30 (100.0%)`, `0/150` contam, `0` leaked.
+- **Zero secrets, zero PII, zero conflicts with Tushar's branches.**

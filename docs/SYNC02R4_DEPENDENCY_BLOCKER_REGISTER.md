@@ -1,0 +1,9 @@
+# EduNavika — SYNC-02R.4 Dependency & Blocker Register
+
+| ID | Category | Item | Impact | Resolution Path (Next Stage) |
+|---|---|---|---|---|
+| BLK-01 | Environment / Frontend | `D:\EduNavika_Integration\frontend\node_modules` absent (no installs permitted in SYNC-02R.4) | Blocks `tsc --noEmit`, `vitest run`, and `vite build` inside `D:\EduNavika_Integration\frontend` | Run `npm ci` inside `D:\EduNavika_Integration\frontend` in SYNC-03, then execute `npm run typecheck`, `npm test`, and `npm run build` |
+| BLK-02 | Database / Migration | `backend/app/models/syllabus_models.py` not yet imported in `backend/app/models/__init__.py` or Alembic migrations | `syllabus_versions`, `syllabus_units`, `syllabus_curriculum_mappings` are not auto-created by `alembic upgrade head` | Register models in `models/__init__.py` and add Alembic revision off `n0c1d2e3f4a5` in SYNC-03 |
+| BLK-03 | Test Isolation | `backend/tests/test_p0_1_dev_entry_flow.py::test_real_demo_db_clone_login_and_onboarding_ready` hardcodes `Path("D:/EduNavika/data/demo/edunavika_final_rc.db")` and expects `4` active users (actual DB has `5`) | `1` test failure in the 16 integrated Isha suites; reads outside integration workspace | Parameterize DB path via env var / temp fixture and avoid hardcoded user count on mutable demo DBs |
+| BLK-04 | Architecture | Dual `exam_asset_registry.py` (`services/` lowercase SHA-256/`record_id` vs `ingestion/` uppercase SHA-256/`stable_asset_id`) | Minor duplication and hash-casing inconsistency | Consolidate PDF signature/macOS metadata checks and SHA-256 casing in SYNC-03 |
+| BLK-05 | Optional Runtime | No embedding model download or LLM download performed; `pymupdf` AppControl / `pillow` advisory status inherited from incoming | Non-blocking for core unit/API validation | Track separately under release engineering |

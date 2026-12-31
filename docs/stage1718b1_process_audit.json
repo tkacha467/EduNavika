@@ -1,0 +1,8 @@
+{
+  "stage": "1.7.18B.1",
+  "cim_win32_process": "unavailable (CimException: Access to a CIM resource was not available to the client inside sandbox)",
+  "get_process_matches": [],
+  "listening_ports_8001_3000": [],
+  "sysinternals_handle_installed": false,
+  "limitation": "Full cross-session command-line and OS file-handle ownership cannot be proven inside the sandbox without CIM access or Sysinternals handle.exe."
+}

@@ -1,0 +1,24 @@
+{
+  "stage": "1.7.26",
+  "status": "WEIGHTS_CACHED_RUNTIME_PACKAGES_MISSING",
+  "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "cache_path": "C:\\Users\\ikaka\\.cache\\huggingface\\hub\\models--sentence-transformers--all-MiniLM-L6-v2\\snapshots\\1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "architecture": "BertModel (6 layers, 12 heads, gelu)",
+  "weights_file": "model.safetensors",
+  "weights_size_bytes": 90868376,
+  "embedding_dimension": 384,
+  "max_position_embeddings": 512,
+  "pooling_strategy": "mean (pooling_mode_mean_tokens=true)",
+  "tokenizer_files": ["tokenizer.json", "tokenizer_config.json", "vocab.txt", "special_tokens_map.json"],
+  "onnx_export_present": false,
+  "license": "Apache-2.0",
+  "smoke_test_status": "BLOCKED_MISSING_SENTENCE_TRANSFORMERS_AND_TORCH",
+  "invalid_artifacts_rejected": [
+    {
+      "path": "D:\\EduNavika\\models\\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "size_bytes": 1028,
+      "reason": "Dummy stub file, not a valid GGUF model"
+    }
+  ]
+}

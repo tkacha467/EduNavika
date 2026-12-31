@@ -1,0 +1,12 @@
+{
+  "windows_file": "GSEB-Dataset/STD-11th/Std-11_Physics Part 1_English Medium.pdf",
+  "windows_size_bytes": 9995349,
+  "windows_pages": 186,
+  "windows_sha256": "68113b0fdfecf722617ed1b74e4bae6ebb5f63cb8c04492a9bb0927d142dcf72",
+  "windows_producer": "Bullzip PDF Printer / Adobe Acrobat Pro 11.0.23",
+  "macos_size_bytes": 11967109,
+  "macos_pages": 186,
+  "macos_sha256": "366982e98b4a78828c8d30b4c724846c77a7a010d819330b634c2c0ef29ec001",
+  "binary_identical": false,
+  "diagnosis": "Different PDF binary/edition (same 186 physical pages). Windows holds original 9.99 MB source; macOS holds Revised 2024/2025/2026 reprint (11.96 MB)."
+}

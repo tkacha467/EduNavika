@@ -1,0 +1,10 @@
+{
+  "duplicate_group_count": 1,
+  "duplicate_groups": {
+    "7A6E43C4632FB53FAB510F4A3ADB2931161788BF2567D90D287EB891B985F3B6": [
+      "asset_92a2241e10316405",
+      "asset_991b0e675a795149"
+    ]
+  },
+  "note": "First valid non-metadata asset per SHA-256 is marked canonical; duplicates keep duplicate_of pointer."
+}
