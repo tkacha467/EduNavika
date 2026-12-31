@@ -11,8 +11,8 @@ import {
   bindResetPasswordEvents,
 } from '../features/auth/Login';
 import { renderLanding, bindLandingEvents } from '../features/auth/LandingView';
-import { renderReview1Showcase, bindReview1ShowcaseEvents } from '../features/showcase/Review1Showcase';
-import { renderAppShell } from '../layouts/AppShell';
+import { registerNavigator } from '../utils/nav';
+import { renderAppShell, setSidebarCollapsed, setNavGroupCollapsed } from '../layouts/AppShell';
 import { getCurrentUser, isAuthenticated, getRole, authService } from '../services/authService';
 import {
   studentDashboard,
@@ -75,12 +75,17 @@ import {
   teacherProfile,
   bindTeacherDashboardEvents,
 } from '../features/teacher/TeacherViews';
-import { teacherReviewerView } from '../features/teacher/ReviewerView';
-import { researchAdaptiveView } from '../features/research/ResearchAdaptiveDashboard';
 import { startQuiz } from '../features/interactive/QuizRunner';
-import { openBuilder } from '../features/interactive/AssessmentBuilder';
+let unsubscribeConnectivity: (() => void) | null = null;
+let activeAsyncRouteToken = 0;
 import { setLanguage, getLanguage } from '../utils/i18n';
-import { initGlobalSearch } from '../features/search/GlobalSearch';
+import { initGlobalSearch, resetGlobalSearchCache } from '../features/search/GlobalSearch';
+import {
+  initConnectivityListeners,
+  onConnectivityChange,
+  getConnectivityBannerInfo,
+  checkBackendHealth,
+} from '../services/connectivityService';
 import { getSelectedExam, getSelectedExamCode, setSelectedExam } from '../services/examService';
 
 declare const window: any;
@@ -129,8 +134,8 @@ export const ROUTES: Record<string, ViewRenderer> = {
   'teacher/revision': teacherRevision,
   'teacher/notifications': teacherNotifications,
   'teacher/profile': teacherProfile,
-  'teacher/review': teacherReviewerView,
-  'teacher/research-adaptive': researchAdaptiveView,
+  'teacher/review': () => `<div class="page"><div class="card pad">Loading Question Review workspace...</div></div>`,
+  'teacher/research-adaptive': () => `<div class="page"><div class="card pad">Loading Research & Diagnostics workspace...</div></div>`,
 };
 
 let currentRoute = 'student/dashboard';
@@ -258,15 +263,28 @@ export function renderCurrentRoute(): void {
   }
 
   if (currentRoute === 'review1') {
-    const html = renderReview1Showcase();
-    if (isAuthenticated()) {
-      const user = getCurrentUser();
-      root.innerHTML = renderAppShell(user, 'review1', html);
-      bindShellInteractions();
-    } else {
-      root.innerHTML = html;
-    }
-    bindReview1ShowcaseEvents();
+    const asyncToken = ++activeAsyncRouteToken;
+    root.innerHTML = `<div class="page"><div class="card pad">Loading showcase...</div></div>`;
+    void Promise.all([
+      // @ts-expect-error Vite CSS dynamic import
+      import('../styles/review1.css'),
+      import('../features/showcase/Review1Showcase'),
+    ]).then(([, mod]) => {
+      if (asyncToken !== activeAsyncRouteToken || currentRoute !== 'review1') return;
+      const html = mod.renderReview1Showcase();
+      if (isAuthenticated()) {
+        const user = getCurrentUser();
+        root.innerHTML = renderAppShell(user, 'review1', html);
+        bindShellInteractions();
+      } else {
+        root.innerHTML = html;
+      }
+      mod.bindReview1ShowcaseEvents();
+    }).catch(() => {
+      if (asyncToken === activeAsyncRouteToken) {
+        root.innerHTML = `<div class="page"><div class="card pad"><b>Unable to load showcase.</b> <button type="button" class="btn btn-sm btn-primary" onclick="window.navigate && window.navigate('review1')">Retry</button></div></div>`;
+      }
+    });
     return;
   }
 
@@ -305,8 +323,8 @@ export function renderCurrentRoute(): void {
   }
   const cleanRoute = currentRoute.split('?')[0];
 
-  // If navigating to student revision or student dashboard, sync backend revision plans
-  if (user && user.role === 'student' && (cleanRoute === 'student/revision' || cleanRoute === 'student/dashboard')) {
+  // If navigating to student revision, sync backend revision plans
+  if (user && user.role === 'student' && cleanRoute === 'student/revision') {
     loadRevisionPlansFromBackend().then(() => {
       // Re-render if route still matches to update counters and dynamic queue
       const currentClean = currentRoute.split('?')[0];
@@ -320,6 +338,43 @@ export function renderCurrentRoute(): void {
         bindStudentInterventionEvents(() => renderCurrentRoute());
       }
     }).catch(() => {});
+  }
+
+  if (cleanRoute === 'teacher/review' && user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    const asyncToken = ++activeAsyncRouteToken;
+    const loadingHtml = ROUTES['teacher/review']();
+    root.innerHTML = renderAppShell(user, cleanRoute, loadingHtml);
+    bindShellInteractions();
+    void import('../features/teacher/ReviewerView').then((mod) => {
+      if (asyncToken !== activeAsyncRouteToken || currentRoute.split('?')[0] !== 'teacher/review') return;
+      root.innerHTML = renderAppShell(user, cleanRoute, mod.teacherReviewerView());
+      bindShellInteractions();
+      bindAcademicContentReviewEvents(() => renderCurrentRoute());
+    }).catch(() => {
+      if (asyncToken === activeAsyncRouteToken) {
+        root.innerHTML = renderAppShell(user, cleanRoute, `<div class="page"><div class="card pad"><b>Unable to load Question Review workspace.</b> <button type="button" class="btn btn-sm btn-primary" onclick="window.navigate && window.navigate('teacher/review')">Retry</button></div></div>`);
+        bindShellInteractions();
+      }
+    });
+    return;
+  }
+
+  if (cleanRoute === 'teacher/research-adaptive' && user && ['admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    const asyncToken = ++activeAsyncRouteToken;
+    const loadingHtml = ROUTES['teacher/research-adaptive']();
+    root.innerHTML = renderAppShell(user, cleanRoute, loadingHtml);
+    bindShellInteractions();
+    void import('../features/research/ResearchAdaptiveDashboard').then((mod) => {
+      if (asyncToken !== activeAsyncRouteToken || currentRoute.split('?')[0] !== 'teacher/research-adaptive') return;
+      root.innerHTML = renderAppShell(user, cleanRoute, mod.researchAdaptiveView());
+      bindShellInteractions();
+    }).catch(() => {
+      if (asyncToken === activeAsyncRouteToken) {
+        root.innerHTML = renderAppShell(user, cleanRoute, `<div class="page"><div class="card pad"><b>Unable to load Research workspace.</b> <button type="button" class="btn btn-sm btn-primary" onclick="window.navigate && window.navigate('teacher/research-adaptive')">Retry</button></div></div>`);
+        bindShellInteractions();
+      }
+    });
+    return;
   }
 
   const renderer = ROUTES[cleanRoute] || (user.role === 'teacher' ? teacherDashboard : studentDashboard);
@@ -348,22 +403,68 @@ export function renderCurrentRoute(): void {
 }
 
 function bindShellInteractions(): void {
-  // Sidebar collapse toggle
+  // Apply per-user text size preference on render
+  const activeUser = authService.getUser();
+  if (typeof document !== 'undefined' && activeUser) {
+    try {
+      const uid = String(activeUser.id || 'anon');
+      const ts = localStorage.getItem(`edunavika_text_size_${uid}`) || 'standard';
+      document.documentElement.setAttribute('data-text-size', ts);
+    } catch {
+      document.documentElement.setAttribute('data-text-size', 'standard');
+    }
+  }
+
+  // Sidebar collapse toggle (persisted across route navigation)
   const btnToggle = document.getElementById('btnToggleSidebar');
   const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  const closeDrawer = () => {
+    sidebar?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  };
+
   if (btnToggle && sidebar) {
     btnToggle.onclick = () => {
-      sidebar.classList.toggle('collapsed');
+      const collapsed = sidebar.classList.toggle('collapsed');
+      setSidebarCollapsed(collapsed);
+      btnToggle.setAttribute('aria-expanded', String(!collapsed));
+      btnToggle.setAttribute('title', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      btnToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
     };
   }
 
-  // Mobile burger toggle
+  // Mobile burger & drawer close
   const btnBurger = document.getElementById('btnBurger');
   if (btnBurger && sidebar) {
     btnBurger.onclick = () => {
-      sidebar.classList.toggle('open');
+      const isOpen = sidebar.classList.toggle('open');
+      backdrop?.classList.toggle('open', isOpen);
     };
   }
+  const btnCloseSidebar = document.getElementById('btnCloseSidebar');
+  if (btnCloseSidebar) {
+    btnCloseSidebar.onclick = closeDrawer;
+  }
+  if (backdrop) {
+    backdrop.onclick = closeDrawer;
+  }
+  sidebar?.querySelectorAll('.nav-group-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const groupId = (btn as HTMLElement).getAttribute('data-nav-group');
+      const groupEl = btn.closest('.nav-group');
+      if (!groupId || !groupEl) return;
+      const collapsed = groupEl.classList.toggle('is-collapsed');
+      btn.setAttribute('aria-expanded', String(!collapsed));
+      setNavGroupCollapsed(groupId, collapsed);
+    });
+  });
+
+  sidebar?.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      if (window.innerWidth <= 960) closeDrawer();
+    });
+  });
 
   // Sign out button
   const btnLogout = document.getElementById('btnAppLogout');
@@ -374,8 +475,33 @@ function bindShellInteractions(): void {
       resetConceptLabCache();
       resetTeacherDashboardState();
       resetAcademicReviewCache();
+      resetGlobalSearchCache();
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-text-size', 'standard');
+      }
       authService.logout();
       navigate('login');
+    };
+  }
+
+  initConnectivityListeners();
+  const updateBannerDom = (state: import('../services/connectivityService').ConnectivityState) => {
+    const banner = document.getElementById('connectivityBanner');
+    if (!banner) return;
+    const info = getConnectivityBannerInfo(state);
+    banner.className = `connectivity-banner ${info.visible ? `is-${info.tone}` : 'hide'}`;
+    banner.innerHTML = `<span id="connectivityBannerText">${info.message}</span>${
+      info.showRetry ? `<button type="button" class="btn btn-xs btn-outline" id="btnRetryConnectivity">Retry Connection</button>` : ''
+    }`;
+    const btn = document.getElementById('btnRetryConnectivity');
+    if (btn) btn.onclick = () => void checkBackendHealth();
+  };
+  unsubscribeConnectivity?.();
+  unsubscribeConnectivity = onConnectivityChange(updateBannerDom);
+  const retryBtn = document.getElementById('btnRetryConnectivity');
+  if (retryBtn) {
+    retryBtn.onclick = () => {
+      void checkBackendHealth();
     };
   }
 
@@ -445,9 +571,12 @@ if (typeof window !== 'undefined') {
 
 // Expose navigation globals for HTML templates
 if (typeof window !== 'undefined') {
+  registerNavigator(navigate);
   window.navigate = navigate;
   window.startQuiz = startQuiz;
-  window.openBuilder = openBuilder;
+  window.openBuilder = () => {
+    void import('../features/interactive/AssessmentBuilder').then((mod) => mod.openBuilder());
+  };
   window.openAIPanel = openAIPanel;
   window.setLanguage = setLanguage;
   window.getLanguage = getLanguage;

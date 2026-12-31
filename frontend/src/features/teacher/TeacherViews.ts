@@ -27,6 +27,118 @@ import {
 
 declare const window: any;
 
+export const teacherRosterUiState: {
+  search: string;
+  statusFilter: 'ALL' | 'ASSESSED' | 'UNASSESSED' | 'NEEDS_ATTENTION';
+} = {
+  search: '',
+  statusFilter: 'ALL',
+};
+
+export function filterTeacherStudents<
+  T extends {
+    student_id: string;
+    roll_number: string | null;
+    assessed: boolean;
+    unresolved_mistakes: number;
+    due_revisions: number;
+    observed_accuracy_pct: number | null;
+  }
+>(students: T[]): T[] {
+  const q = teacherRosterUiState.search.trim().toLowerCase();
+  return students.filter((s) => {
+    if (teacherRosterUiState.statusFilter === 'ASSESSED' && !s.assessed) return false;
+    if (teacherRosterUiState.statusFilter === 'UNASSESSED' && s.assessed) return false;
+    if (
+      teacherRosterUiState.statusFilter === 'NEEDS_ATTENTION' &&
+      !(s.unresolved_mistakes > 0 || s.due_revisions > 0 || (s.observed_accuracy_pct !== null && s.observed_accuracy_pct < 60))
+    ) {
+      return false;
+    }
+    if (q) {
+      const hay = `${s.roll_number || ''} ${s.student_id}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderResponsiveStudentDirectory(
+  students: Array<{
+    student_id: string;
+    roll_number: string | null;
+    assessed: boolean;
+    attempt_count: number;
+    observed_accuracy_pct: number | null;
+    unresolved_mistakes: number;
+    due_revisions: number;
+    evidence_sufficiency: string;
+  }>
+): string {
+  const filtered = filterTeacherStudents(students);
+  const filterControls = `
+    <div class="teacher-filter-row mb-3">
+      <input id="teacherStudentSearch" type="search" class="inp" style="max-width:240px"
+        placeholder="Search roll number or ID..." value="${esc(teacherRosterUiState.search)}" aria-label="Search students" />
+      <select id="teacherStudentFilter" class="inp" style="max-width:210px" aria-label="Filter students by status">
+        <option value="ALL" ${teacherRosterUiState.statusFilter === 'ALL' ? 'selected' : ''}>All Students</option>
+        <option value="ASSESSED" ${teacherRosterUiState.statusFilter === 'ASSESSED' ? 'selected' : ''}>Assessed</option>
+        <option value="UNASSESSED" ${teacherRosterUiState.statusFilter === 'UNASSESSED' ? 'selected' : ''}>Not Assessed Yet</option>
+        <option value="NEEDS_ATTENTION" ${teacherRosterUiState.statusFilter === 'NEEDS_ATTENTION' ? 'selected' : ''}>Needs Attention</option>
+      </select>
+    </div>`;
+
+  if (filtered.length === 0) {
+    return `${filterControls}<div class="small muted" style="text-align:center;padding:28px">No enrolled students match the current filter.</div>`;
+  }
+
+  return `
+    ${filterControls}
+    <div class="teacher-student-table-wrap" style="overflow-x:auto">
+      <table class="tbl">
+        <thead>
+          <tr><th>Student / Roll</th><th>Status</th><th>Attempts</th><th>Observed accuracy</th><th>Unresolved mistakes</th><th>Due revisions</th><th></th></tr>
+        </thead>
+        <tbody>
+          ${filtered
+            .map(
+              (s) => `
+            <tr>
+              <td class="nm">${esc(s.roll_number || s.student_id)}</td>
+              <td>${s.assessed ? '<span class="badge green dot">Assessed</span>' : '<span class="badge grey dot">Not assessed</span>'}</td>
+              <td>${s.attempt_count}</td>
+              <td><b>${s.observed_accuracy_pct !== null ? `${s.observed_accuracy_pct}%` : 'N/A'}</b></td>
+              <td>${s.unresolved_mistakes}</td>
+              <td>${s.due_revisions}</td>
+              <td class="right"><button class="btn btn-sm btn-outline" type="button" data-td-inspect-student="${esc(s.student_id)}">Inspect</button></td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="teacher-student-cards">
+      ${filtered
+        .map(
+          (s) => `
+        <div class="teacher-student-card">
+          <div class="flex-b items-center">
+            <strong>${esc(s.roll_number || s.student_id)}</strong>
+            ${s.assessed ? '<span class="badge green">Assessed</span>' : '<span class="badge grey">Not assessed</span>'}
+          </div>
+          <div class="tiny" style="color:var(--text-2)">
+            Accuracy: <strong>${s.observed_accuracy_pct !== null ? `${s.observed_accuracy_pct}%` : 'N/A'}</strong> (${s.attempt_count} attempts) ·
+            Mistakes: <strong>${s.unresolved_mistakes}</strong> · Due revisions: <strong>${s.due_revisions}</strong>
+          </div>
+          <div>
+            <button class="btn btn-xs btn-outline" type="button" data-td-inspect-student="${esc(s.student_id)}">Inspect Student</button>
+          </div>
+        </div>`
+        )
+        .join('')}
+    </div>`;
+}
+
 function esc(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -426,9 +538,9 @@ export function teacherDashboard(): string {
     <div class="welcome mb-6">
       <div class="welcome-c">
         <div class="welcome-l">
-          <div class="hi">Faculty Intelligence · ${esc(user.name || 'Teacher')}</div>
-          <h1>Live Classroom &amp; Cohort Intelligence</h1>
-          <p>${analytics ? `${analytics.assessed_students} of ${analytics.total_active_enrolled} enrolled students assessed · Evidence: ${esc(analytics.evidence_sufficiency)}` : 'Select an assigned cohort to view observed classroom evidence.'}</p>
+          <div class="hi">Teacher Workspace · ${esc(user.name || 'Teacher')}</div>
+          <h1>Class Overview</h1>
+          <p>${analytics ? `${analytics.assessed_students} of ${analytics.total_active_enrolled} enrolled students assessed in this cohort` : 'Select an assigned class to review student progress and common difficulties.'}</p>
         </div>
       </div>
     </div>
@@ -441,18 +553,17 @@ export function teacherDashboard(): string {
       </div>
     ` : ''}
 
-    <div class="grid g-4 mb-6">
+    <div class="prog-overview-grid mb-6">
       ${statBlock('Active enrolled', `${analytics?.total_active_enrolled ?? 0}`, `${analytics?.unassessed_students ?? 0} unassessed`, 'users')}
-      ${statBlock('Observed accuracy', accDisplay, analytics ? `Evidence: ${analytics.evidence_sufficiency}` : 'Awaiting cohort', 'chart', 'up')}
+      ${statBlock('Observed accuracy', accDisplay, analytics ? `${analytics.total_attempts} recorded attempts` : 'Awaiting cohort', 'chart', 'up')}
       ${statBlock('Participation', partDisplay, analytics ? `${analytics.assessed_students}/${analytics.total_active_enrolled} assessed` : '--', 'check', 'up')}
       ${statBlock('Unresolved mistakes', `${analytics?.unresolved_mistake_count ?? 0}`, `Due revisions: ${analytics?.revision_summary?.due_count ?? 0}`, 'alert')}
     </div>
 
-    <div class="grid g-2 mb-6">
+    <div class="prog-two-col mb-6">
       <div class="card">
         <div class="card-h">
-          <div><h3>Concept performance</h3><div class="sub">Observed accuracy by curriculum topic</div></div>
-          <span class="badge indigo">OBSERVED_EVIDENCE</span>
+          <div><h3>Topic performance</h3><div class="sub">Observed accuracy with sample counts</div></div>
         </div>
         <div class="card-b" role="region" aria-label="Concept performance chart">
           ${concepts.length === 0 ? `
@@ -474,12 +585,12 @@ export function teacherDashboard(): string {
 
       <div class="card">
         <div class="card-h">
-          <div><h3>Observed misconceptions &amp; revisions</h3><div class="sub">Repeated incorrect items and revision status</div></div>
+          <div><h3>Common mistakes &amp; revisions</h3><div class="sub">Frequently missed topics and revision status</div></div>
           <span class="badge grey">${analytics?.revision_summary?.completed_count ?? 0} completed revisions</span>
         </div>
         <div class="card-b">
           ${misconceptions.length === 0 ? `
-            <div class="small muted" style="text-align:center;padding:28px">No recurring misconceptions observed yet.</div>
+            <div class="small muted" style="text-align:center;padding:28px">No recurring mistakes observed yet.</div>
           ` : misconceptions.map((m) => `
             <div class="flex-b" style="padding:10px 0;border-bottom:1px solid var(--border-2)">
               <div>
@@ -494,12 +605,11 @@ export function teacherDashboard(): string {
 
     <div class="card mb-6">
       <div class="card-h">
-        <div><h3>Evidence-based intervention recommendations</h3><div class="sub">Read-only deterministic indicators from observed cohort evidence</div></div>
-        <span class="badge teal">DETERMINISTIC_INDICATORS</span>
+        <div><h3>Suggested class actions</h3><div class="sub">Recommendations based on observed cohort activity</div></div>
       </div>
       <div class="card-b">
         ${interventions.length === 0 ? `
-          <div class="small muted" style="text-align:center;padding:24px">No cohort-level interventions triggered for the current evidence window.</div>
+          <div class="small muted" style="text-align:center;padding:24px">No class actions flagged for the current cohort activity.</div>
         ` : interventions.map((rec) => `
           <div class="flex-b" style="padding:10px 0;border-bottom:1px solid var(--border-2)">
             <div>
@@ -513,33 +623,14 @@ export function teacherDashboard(): string {
 
     <div class="card mb-6">
       <div class="card-h">
-        <div><h3>Student intelligence directory</h3><div class="sub">Showing ${students.length} of ${totalStudents} enrolled students</div></div>
+        <div><h3>Student directory</h3><div class="sub">Showing ${students.length} of ${totalStudents} enrolled students</div></div>
         <div class="right flex gap-2">
           <button id="td-prev-page" class="btn btn-sm" type="button" ${offset <= 0 ? 'disabled' : ''}>Prev</button>
           <button id="td-next-page" class="btn btn-sm" type="button" ${offset + limit >= totalStudents ? 'disabled' : ''}>Next</button>
         </div>
       </div>
-      <div style="overflow-x:auto">
-        <table class="tbl">
-          <thead>
-            <tr><th>Student / Roll</th><th>Status</th><th>Attempts</th><th>Observed accuracy</th><th>Unresolved mistakes</th><th>Due revisions</th><th>Evidence</th><th></th></tr>
-          </thead>
-          <tbody>
-            ${students.length === 0 ? `
-              <tr><td colspan="8" style="text-align:center;padding:28px;color:var(--text-3)">No enrolled students in this section.</td></tr>
-            ` : students.map((s) => `
-              <tr>
-                <td class="nm">${esc(s.roll_number || s.student_id)}</td>
-                <td>${s.assessed ? '<span class="badge green dot">Assessed</span>' : '<span class="badge grey dot">Unassessed</span>'}</td>
-                <td>${s.attempt_count}</td>
-                <td><b>${s.observed_accuracy_pct !== null ? `${s.observed_accuracy_pct}%` : 'N/A'}</b></td>
-                <td>${s.unresolved_mistakes}</td>
-                <td>${s.due_revisions}</td>
-                <td><span class="badge grey">${esc(s.evidence_sufficiency)}</span></td>
-                <td class="right"><button class="btn btn-sm" type="button" data-td-inspect-student="${esc(s.student_id)}">Inspect</button></td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+      <div class="card-b">
+        ${renderResponsiveStudentDirectory(students)}
       </div>
     </div>
 
@@ -581,35 +672,18 @@ export function teacherStudents(): string {
 
   return `
   <div class="page">
-    ${pageHead('Students', 'Cohort students', 'Live enrollment-scoped student roster for the active section and subject.')}
+    ${pageHead('Students', 'Assigned class roster', 'Search, filter, and inspect enrolled students in your selected class.')}
     ${teacherDashboardState.cohorts.length > 0 ? renderCohortSelectorBar() : ''}
-    <div class="card">
+    <div class="card mb-6">
       <div class="card-h">
         <h3>Enrolled students</h3>
         <div class="right"><span class="badge grey">Showing ${students.length} of ${total}</span></div>
       </div>
-      <table class="tbl">
-        <thead><tr><th>Student / Roll</th><th>Status</th><th>Attempts</th><th>Observed accuracy</th><th>Unresolved mistakes</th><th>Due revisions</th><th>Evidence</th></tr></thead>
-        <tbody>
-          ${students.length === 0 ? `
-            <tr>
-              <td colspan="7" style="text-align:center;padding:36px;color:var(--text-3)">
-                No enrolled students loaded. Open Teacher Dashboard to select an assigned cohort.
-              </td>
-            </tr>
-          ` : students.map((s) => `
-            <tr>
-              <td class="nm">${esc(s.roll_number || s.student_id)}</td>
-              <td>${s.assessed ? '<span class="badge green dot">Assessed</span>' : '<span class="badge grey dot">Unassessed</span>'}</td>
-              <td>${s.attempt_count}</td>
-              <td><b>${s.observed_accuracy_pct !== null ? `${s.observed_accuracy_pct}%` : 'N/A'}</b></td>
-              <td>${s.unresolved_mistakes}</td>
-              <td>${s.due_revisions}</td>
-              <td><span class="badge grey">${esc(s.evidence_sufficiency)}</span></td>
-            </tr>`).join('')}
-        </tbody>
-      </table>
+      <div class="card-b">
+        ${renderResponsiveStudentDirectory(students)}
+      </div>
     </div>
+    ${renderDrilldownPanel()}
   </div>`;
 }
 
@@ -690,7 +764,7 @@ export function teacherAssessments(): string {
               <td>${statusBadge(a.status)}</td>
               <td class="muted">${a.date}</td>
               <td class="right">
-                ${a.status === 'completed' ? `<button class="btn btn-sm" onclick="toast('Viewing results for ${a.title}','','good')">Results</button>` : a.status === 'draft' ? `<button class="btn btn-sm btn-primary" onclick="openBuilder()">Review</button>` : `<button class="btn btn-sm" onclick="toast('Viewing assessment ${a.title}','','good')">View</button>`}
+                ${a.status === 'completed' ? `<button class="btn btn-sm" data-go="teacher/analytics">Results</button>` : a.status === 'draft' ? `<button class="btn btn-sm btn-primary" onclick="openBuilder()">Review</button>` : `<button class="btn btn-sm" data-go="teacher/analytics">View</button>`}
               </td>
             </tr>`).join('')}
         </tbody>
@@ -1038,6 +1112,28 @@ export function bindTeacherDashboardEvents(rerender: () => void): void {
     nextBtn.onclick = () => {
       teacherDashboardState.offset += teacherDashboardState.limit;
       loadSelectedCohortData().then(() => rerender());
+    };
+  }
+
+  const stuSearch = document.getElementById('teacherStudentSearch') as HTMLInputElement | null;
+  if (stuSearch) {
+    stuSearch.oninput = () => {
+      teacherRosterUiState.search = stuSearch.value;
+      rerender();
+      const restored = document.getElementById('teacherStudentSearch') as HTMLInputElement | null;
+      if (restored) {
+        restored.focus();
+        const len = restored.value.length;
+        restored.setSelectionRange(len, len);
+      }
+    };
+  }
+
+  const stuFilter = document.getElementById('teacherStudentFilter') as HTMLSelectElement | null;
+  if (stuFilter) {
+    stuFilter.onchange = () => {
+      teacherRosterUiState.statusFilter = (stuFilter.value || 'ALL') as any;
+      rerender();
     };
   }
 

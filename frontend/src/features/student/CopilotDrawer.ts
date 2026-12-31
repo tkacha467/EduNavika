@@ -45,6 +45,7 @@ const copilotState: {
   loading: boolean;
   error: string | null;
   prompt: string;
+  copied: boolean;
   response: CopilotResponse | null;
   context: CopilotContext | null;
   abortController: AbortController | null;
@@ -53,10 +54,35 @@ const copilotState: {
   loading: false,
   error: null,
   prompt: '',
+  copied: false,
   response: null,
   context: null,
   abortController: null,
 };
+
+export function resetCopilotCache(): void {
+  if (copilotState.abortController) {
+    copilotState.abortController.abort();
+    copilotState.abortController = null;
+  }
+  copilotState.open = false;
+  copilotState.loading = false;
+  copilotState.error = null;
+  copilotState.prompt = '';
+  copilotState.copied = false;
+  copilotState.response = null;
+  copilotState.context = null;
+}
+
+export function formatSafeTutorMarkdown(rawText: string): string {
+  const escaped = escapeHtml(String(rawText || '').trim());
+  if (!escaped) return '';
+  return escaped
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr) => `<code class="ai-math-block">${expr.trim()}</code>`)
+    .replace(/\$([^$\n]{1,160}?)\$/g, (_m, expr) => `<code class="ai-math-inline">${expr.trim()}</code>`)
+    .replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br />');
+}
 
 export function openCopilotWithContext(ctx: CopilotContext, rerender: () => void): void {
   copilotState.context = ctx;
@@ -103,11 +129,12 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
         )}</div>
         <h4 class="h4" style="margin:2px 0">${escapeHtml(ctx.title)}</h4>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span class="status-pill ${resp?.abstention ? 'pending' : 'ready'}">${escapeHtml(
-          resp?.provider_status || 'DETERMINISTIC_GROUNDED'
-        )}</span>
-        <span class="status-pill unavailable">${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}</span>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" data-provider-status="${escapeHtml(
+        resp?.provider_status || 'DETERMINISTIC_GROUNDED'
+      )}" data-model-status="${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}">
+        <span class="status-pill ${resp?.abstention ? 'pending' : 'ready'}">${
+          resp?.abstention ? 'Limited Evidence' : 'Textbook-Grounded'
+        }</span>
         <button type="button" class="btn btn-xs btn-outline" id="btnCloseCopilot" aria-expanded="true" aria-label="Close Copilot">Close (Esc)</button>
       </div>
     </div>
@@ -129,13 +156,13 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
         .join('')}
     </div>
 
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-      <input id="copilotPromptInput" class="inp" style="flex:1" placeholder="Ask a concept or mistake question..."
-        value="${escapeHtml(copilotState.prompt)}" aria-label="Learning Copilot prompt" />
+    <div class="ai-composer-row" style="margin-bottom:10px">
+      <textarea id="copilotPromptInput" class="inp ai-composer-input" rows="2" maxlength="500"
+        placeholder="Ask a question about this topic..." aria-label="Learning Copilot prompt">${escapeHtml(copilotState.prompt)}</textarea>
       ${
         copilotState.loading
           ? `<button type="button" class="btn btn-sm btn-outline" id="btnCancelCopilot">Cancel</button>`
-          : `<button type="button" class="btn btn-sm btn-primary" id="btnSendCopilot">Ask</button>`
+          : `<button type="button" class="btn btn-sm btn-primary" id="btnSendCopilot" style="min-height:44px">Ask</button>`
       }
     </div>`
     }
@@ -148,33 +175,34 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
 
     ${
       resp
-        ? `<div class="card pad" style="background:var(--surface-2,#f8fafc)">
-            <div class="tiny" style="color:var(--text-3);margin-bottom:6px">
-              Provider: <strong>${escapeHtml(resp.provider_status)}</strong> · Model Runtime: <strong>${escapeHtml(
+        ? `<div class="ai-response-card">
+            <details class="tiny mb-2" style="color:var(--text-3)">
+              <summary style="cursor:pointer">Source mode details</summary>
+              <div style="margin-top:4px">Provider: <strong>${escapeHtml(resp.provider_status)}</strong> · Model Runtime: <strong>${escapeHtml(
                 resp.model_status
-              )}</strong>
-            </div>
+              )}</strong></div>
+            </details>
             ${
               isInsufficientEvidence
-                ? `<div class="tiny" style="padding:8px 10px;border-radius:6px;background:var(--amber-50);color:#9A5B00;margin-bottom:8px">
-                     <strong>Insufficient Approved Evidence:</strong> No fabricated explanation is shown. Only verified curriculum sources are cited.
+                ? `<div class="ai-abstention-notice">
+                     I couldn't find enough verified learning material for this question. Try asking about another topic or opening an available lesson.
                    </div>`
                 : ''
             }
-            <div style="font-size:13.5px;line-height:1.55;white-space:pre-line;margin-bottom:10px">${escapeHtml(
+            <div style="font-size:13.5px;line-height:1.6;margin-bottom:10px">${formatSafeTutorMarkdown(
               resp.explanation
             )}</div>
             ${
               resp.sources.length > 0
                 ? `<div class="tiny" style="margin-bottom:8px">
-                    <strong>Approved Sources:</strong>
+                    <strong>Textbook References:</strong>
                     ${resp.sources
                       .map(
                         (src) =>
-                          `<div style="margin-top:4px;padding:6px 8px;border:1px solid var(--border-2);border-radius:6px;background:#fff">
+                          `<div class="ai-source-item">
                             <strong>${escapeHtml(src.title)}</strong> (${escapeHtml(src.source_document)}${
                               src.source_page ? `, p.${src.source_page}` : ''
-                            })
+                            })${src.excerpt ? `<div class="tiny muted" style="margin-top:2px">${escapeHtml(src.excerpt)}</div>` : ''}
                           </div>`
                       )
                       .join('')}
@@ -182,6 +210,9 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
                 : ''
             }
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+              <button type="button" class="btn btn-xs btn-outline" id="btnCopyCopilot">${
+                copilotState.copied ? 'Copied' : 'Copy Explanation'
+              }</button>
               ${resp.recommended_next_actions
                 .map(
                   (act) =>
@@ -216,13 +247,13 @@ export function bindCopilotWidgetEvents(defaultContext: CopilotContext, rerender
     };
   }
 
-  const inp = document.getElementById('copilotPromptInput') as HTMLInputElement | null;
+  const inp = document.getElementById('copilotPromptInput') as HTMLTextAreaElement | null;
   if (inp) {
     inp.oninput = () => {
       copilotState.prompt = inp.value;
     };
     inp.onkeydown = (ev) => {
-      if (ev.key === 'Enter') {
+      if (ev.key === 'Enter' && !ev.shiftKey) {
         ev.preventDefault();
         document.getElementById('btnSendCopilot')?.click();
       } else if (ev.key === 'Escape') {
@@ -234,10 +265,25 @@ export function bindCopilotWidgetEvents(defaultContext: CopilotContext, rerender
   document.querySelectorAll<HTMLButtonElement>('button[data-copilot-suggest]').forEach((btn) => {
     btn.onclick = () => {
       copilotState.prompt = btn.getAttribute('data-copilot-suggest') || '';
-      const inputEl = document.getElementById('copilotPromptInput') as HTMLInputElement | null;
+      const inputEl = document.getElementById('copilotPromptInput') as HTMLTextAreaElement | null;
       if (inputEl) inputEl.value = copilotState.prompt;
     };
   });
+
+  const btnCopy = document.getElementById('btnCopyCopilot');
+  if (btnCopy && copilotState.response) {
+    btnCopy.onclick = async () => {
+      try {
+        if (navigator?.clipboard?.writeText) {
+          await navigator.clipboard.writeText(copilotState.response?.explanation || '');
+        }
+        copilotState.copied = true;
+        rerender();
+      } catch {
+        // clipboard unavailable in non-secure context
+      }
+    };
+  }
 
   const btnCancel = document.getElementById('btnCancelCopilot');
   if (btnCancel) {
@@ -271,6 +317,7 @@ export function bindCopilotWidgetEvents(defaultContext: CopilotContext, rerender
       rerender();
 
       try {
+        copilotState.copied = false;
         const res = await request<CopilotResponse>('/exams/copilot/ask', {
           method: 'POST',
           signal: controller.signal,

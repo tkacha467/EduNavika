@@ -28,6 +28,7 @@ ENV/
 .venv
 .venv-research/
 data/research/experiments/
+artifacts/
 
 # Testing & Coverage
 .pytest_cache/

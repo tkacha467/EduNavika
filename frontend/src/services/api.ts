@@ -1,4 +1,5 @@
 // Base HTTP API Client for EduNavika Backend
+import { markBackendReachable, markBackendUnreachable } from './connectivityService';
 
 const API_BASE = '/api/v1';
 
@@ -118,6 +119,7 @@ export async function request<T>(
     }
 
     if (!response.ok) {
+      markBackendReachable();
       let errorData: any;
       try {
         errorData = await response.json();
@@ -131,12 +133,15 @@ export async function request<T>(
         `Request failed with status ${response.status}`;
       throw new ApiError(message, response.status, errorData);
     }
+    markBackendReachable();
     return (await response.json()) as T;
   } catch (err: any) {
     if (err.name === 'AbortError') {
+      markBackendUnreachable();
       throw new ApiError(`Request timeout after ${timeoutMs}ms connecting to EduNavika backend`, 408);
     }
     if (err instanceof ApiError) throw err;
+    markBackendUnreachable();
     throw new ApiError(err.message || 'Network error connecting to EduNavika backend', 0);
   } finally {
     if (timeoutId) clearTimeout(timeoutId);

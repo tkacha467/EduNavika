@@ -1,7 +1,19 @@
 // Global Search & Command Palette Feature — EduNavika
 import { curriculumService, CurriculumHierarchyResponse, APPROVED_SUBJECTS } from '../../services/curriculumService';
 import { authService } from '../../services/authService';
-import { resolveActiveGrade } from '../../utils/productScope';
+import { resolveActiveGrade, EXAM_SUBJECT_ELIGIBILITY } from '../../utils/productScope';
+import { getSelectedExam } from '../../services/examService';
+
+function isSubjectEligibleForExam(subjectName: string): boolean {
+  try {
+    const allowed = EXAM_SUBJECT_ELIGIBILITY[getSelectedExam()];
+    if (!allowed || allowed.length === 0) return true;
+    const norm = String(subjectName || '').trim().toLowerCase();
+    return allowed.some(a => norm.includes(a.toLowerCase()) || a.toLowerCase().includes(norm));
+  } catch {
+    return true;
+  }
+}
 import { navigate } from '../../routes/router';
 import { icon } from '../../utils/icons';
 
@@ -49,8 +61,8 @@ const APP_SECTIONS = [
   {
     title: 'All Subjects',
     route: 'student/subjects',
-    subtitle: 'Mathematics, Science, English, Social Science, and more',
-    keywords: ['subjects', 'courses', 'classes', 'stream', 'maths', 'science'],
+    subtitle: 'Class 11–12 Physics, Chemistry, Mathematics, and Biology',
+    keywords: ['subjects', 'courses', 'classes', 'stream', 'maths', 'physics', 'chemistry', 'biology'],
     icon: 'grid',
     bg: '#FDF2F8',
     color: '#DB2777',
@@ -160,17 +172,22 @@ const APP_SECTIONS = [
 
 // Subject alias dictionary for fuzzy search
 const SUBJECT_ALIASES: Record<string, string[]> = {
-  math: ['math', 'maths', 'mathematics', 'mth', 'algebra', 'geometry', 'calculus', 'arithmetic', 'गणित', 'ગણિત'],
-  phy: ['physics', 'phy', 'science', 'mechanics', 'electricity', 'भौतिकी', 'ભૌતિકવિજ્ઞાન'],
-  chem: ['chemistry', 'chem', 'chm', 'science', 'reactions', 'रसायन विज्ञान', 'રસાયણવિજ્ઞાન'],
-  bio: ['biology', 'bio', 'science', 'life processes', 'जीव विज्ञान', 'જીવવિજ્ઞાન'],
-  eng: ['english', 'eng', 'language', 'literature', 'grammar', 'mandela', 'letter to god', 'અંગ્રેજી', 'अंग्रेजी'],
-  sst: ['social', 'social science', 'social studies', 'sst', 'history', 'geography', 'civics', 'economics', 'સામાજિક વિજ્ઞાન', 'सामाजिक विज्ञान'],
+  math: ['math', 'maths', 'mathematics', 'mth', 'algebra', 'geometry', 'calculus', 'trigonometry', 'matrices', 'गणित', 'ગણિત'],
+  phy: ['physics', 'phy', 'science', 'mechanics', 'kinematics', 'thermodynamics', 'optics', 'electricity', 'भौतिकी', 'ભૌતિકવિજ્ઞાન'],
+  chem: ['chemistry', 'chem', 'chm', 'science', 'mole', 'stoichiometry', 'organic', 'reactions', 'रसायन विज्ञान', 'રસાયણવિજ્ઞાન'],
+  bio: ['biology', 'bio', 'science', 'cell', 'genetics', 'physiology', 'botany', 'zoology', 'जीव विज्ञान', 'જીવવિજ્ઞાન'],
 };
 
 // Cached hierarchy from API
 let cachedHierarchy: CurriculumHierarchyResponse | null = null;
 let hierarchyLoadAttempted = false;
+
+export function resetGlobalSearchCache(): void {
+  cachedHierarchy = null;
+  hierarchyLoadAttempted = false;
+  activeIndex = -1;
+  currentResults = [];
+}
 
 async function loadHierarchyOnce(): Promise<void> {
   if (hierarchyLoadAttempted) return;
@@ -185,6 +202,7 @@ async function loadHierarchyOnce(): Promise<void> {
 // Active search state
 let activeIndex = -1;
 let currentResults: SearchResultItem[] = [];
+let clickOutsideBound = false;
 
 export function initGlobalSearch(): void {
   if (typeof document === 'undefined') return;
@@ -262,12 +280,17 @@ export function initGlobalSearch(): void {
     }
   };
 
-  // Click outside to close
-  document.addEventListener('click', (e: MouseEvent) => {
-    if (searchWrap && !searchWrap.contains(e.target as Node)) {
-      closeDropdown();
-    }
-  });
+  let searchWrapRef = searchWrap;
+  void searchWrapRef;
+  if (!clickOutsideBound) {
+    clickOutsideBound = true;
+    document.addEventListener('click', (e: MouseEvent) => {
+      const wrap = document.getElementById('tbSearchWrap');
+      if (wrap && !wrap.contains(e.target as Node)) {
+        closeDropdown();
+      }
+    });
+  }
 }
 
 function closeDropdown(): void {
@@ -375,6 +398,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   // 1. Search Subjects
   const allSubjects = APPROVED_SUBJECTS;
   for (const subj of allSubjects) {
+    if (!isSubjectEligibleForExam(subj.name)) continue;
     const aliases = SUBJECT_ALIASES[subj.id] || [];
     const nameMatch = subj.name.toLowerCase().includes(q) || subj.code.toLowerCase().includes(q);
     const aliasMatch = aliases.some(a => a.includes(q) || q.includes(a));
@@ -404,6 +428,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   // Also match backend hierarchy subjects if loaded
   if (cachedHierarchy && cachedHierarchy.subjects) {
     for (const hSubj of cachedHierarchy.subjects) {
+      if (!isSubjectEligibleForExam(hSubj.name)) continue;
       const alreadyInList = results.some(r => r.type === 'subject' && r.title.toLowerCase() === hSubj.name.toLowerCase());
       if (!alreadyInList && (hSubj.name.toLowerCase().includes(q) || hSubj.code.toLowerCase().includes(q))) {
         results.push({
@@ -429,6 +454,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   // From APPROVED_SUBJECTS
   for (const subj of APPROVED_SUBJECTS) {
     if (matchedTopicsCount >= maxTopicResults) break;
+    if (!isSubjectEligibleForExam(subj.name)) continue;
     const subjAliases = SUBJECT_ALIASES[subj.id] || [];
     const isSubjMatch = (subj.name.toLowerCase().includes(q) || subjAliases.some(a => a.includes(q) || q.includes(a))) && q.length >= 3;
 
@@ -475,6 +501,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   if (cachedHierarchy && cachedHierarchy.subjects && matchedTopicsCount < maxTopicResults) {
     for (const hSubj of cachedHierarchy.subjects) {
       if (matchedTopicsCount >= maxTopicResults) break;
+      if (!isSubjectEligibleForExam(hSubj.name)) continue;
       for (const hChap of hSubj.chapters || []) {
         if (matchedTopicsCount >= maxTopicResults) break;
         for (const hTop of hChap.topics || []) {
@@ -533,11 +560,11 @@ export function getSearchResults(query: string): SearchResultItem[] {
     id: 'ai-tutor-query',
     type: 'ai',
     title: `Ask EduNavika AI: "${query}"`,
-    subtitle: 'Get an instant on-device explanation grounded in your Class 11–12 textbook',
+    subtitle: 'Get a textbook-grounded Class 11–12 Science explanation',
     iconName: 'sparkles',
     iconBg: '#E0F2FE',
     iconColor: '#0284C7',
-    badge: 'On-Device AI',
+    badge: 'AI Tutor',
     actionText: 'Ask AI',
     onSelect: () => {
       if (typeof window.openAIPanel === 'function') {

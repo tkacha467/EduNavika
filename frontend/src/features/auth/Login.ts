@@ -3,7 +3,7 @@
 import { Role } from '../../types';
 import { authService, getCurrentUser } from '../../services/authService';
 import { setSelectedExam, ExamSelection } from '../../services/examService';
-import { navigate } from '../../routes/router';
+import { navigateTo as navigate, prefetchAuthenticatedShell } from '../../utils/nav';
 import { escapeHtml } from '../../utils/sanitize';
 
 let selectedRole: Role = 'student';
@@ -24,6 +24,15 @@ function bindPasswordToggle(btnId: string, inputId: string): void {
   });
 }
 
+function friendlyAuthError(err: any, fallback: string): string {
+  const msg = String(err?.message || '').trim();
+  if (!msg) return fallback;
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg)) {
+    return 'Unable to connect to EduNavika right now. Please check your internet connection and try again.';
+  }
+  return msg;
+}
+
 export function renderLogin(currentRole: Role = 'student'): string {
   selectedRole = currentRole;
   const isStudent = selectedRole === 'student';
@@ -36,20 +45,20 @@ export function renderLogin(currentRole: Role = 'student'): string {
       <div><b>EduNavika</b><span>ADAPTIVE LEARNING &amp; EXAM PLATFORM</span></div>
     </div>
     <div class="login-hero">
-      <h1>Learn Smarter.<br>Remember <em>Longer.</em></h1>
-      <p>Curriculum-grounded adaptive practice, timed JEE/NEET/GSEB CBT assessments, and rule-based spaced revision.</p>
+      <h1>Learn smarter.<br>Remember <em>longer.</em></h1>
+      <p>Learn your Class 11–12 Science subjects, practise questions, revise regularly, and prepare for GSEB, JEE, and NEET in one place.</p>
       <div class="login-feats">
         <div class="login-feat">
           <div class="fic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
-          <div><b>Topic Mastery Tracking</b><span>Empirical rule-based mastery tiers derived from your practice and test events.</span></div>
+          <div><b>Clear Subject Study</b><span>Understand Physics, Chemistry, Mathematics, and Biology step by step.</span></div>
         </div>
         <div class="login-feat">
           <div class="fic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
-          <div><b>Knowledge Decay Signals</b><span>Flags post-delay accuracy drops (&ge; 7 days) and schedules spaced revision.</span></div>
+          <div><b>Regular Revision Plans</b><span>Stay on top of important topics with a simple daily study plan.</span></div>
         </div>
         <div class="login-feat">
           <div class="fic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></div>
-          <div><b>Curriculum-Grounded Explanations</b><span>Textbook-anchored explanations scoped strictly to Class 11–12 Science (JEE &amp; NEET).</span></div>
+          <div><b>Exam Practice</b><span>Practise GSEB, JEE Main, JEE Advanced, and NEET questions in one place.</span></div>
         </div>
       </div>
     </div>
@@ -62,13 +71,12 @@ export function renderLogin(currentRole: Role = 'student'): string {
     <form class="login-form" id="loginForm" onsubmit="return false;" novalidate>
       <div class="flex justify-between items-center mb-3 wrap gap-2">
         <a href="#/landing" class="tiny" style="color:var(--indigo);font-weight:700">&larr; Back to Home</a>
-        <a href="#/review1" class="tiny" style="color:var(--teal-600);font-weight:700">Review 1 Showcase</a>
       </div>
 
       <h2>Sign in to EduNavika</h2>
       <p>Enter your registered credentials to access your learning or reviewer workspace.</p>
 
-      <div id="loginAlertBox" role="alert" style="display:none;margin-bottom:16px;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.4;"></div>
+      <div id="loginAlertBox" role="alert" aria-live="polite" style="display:none;margin-bottom:16px;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.4;"></div>
 
       <div class="role-toggle" role="group" aria-label="Account role">
         <button type="button" class="role-btn ${isStudent ? 'on' : ''}" id="roleStudentBtn">
@@ -121,8 +129,8 @@ export function renderRegister(): string {
       <div><b>EduNavika</b><span>STUDENT ONBOARDING</span></div>
     </div>
     <div class="login-hero">
-      <h1>Start Your<br><em>Structured</em> Prep.</h1>
-      <p>Create your student account in three steps: Registration &rarr; Standard Selection &rarr; Eligible Exam Scope.</p>
+      <h1>Start your<br><em>study</em> plan.</h1>
+      <p>Set up your account in three quick steps: create your login, choose Standard 11 or 12, and pick your exam goal.</p>
     </div>
     <div class="login-foot">&copy; 2026 EduNavika · GSEB &amp; Competitive Exam Platform</div>
   </div>
@@ -136,7 +144,7 @@ export function renderRegister(): string {
       <h2>Create Student Account</h2>
       <p>Passwords must be at least 12 characters long to meet platform security policy.</p>
 
-      <div id="registerAlertBox" role="alert" style="display:none;margin-bottom:16px;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.4;"></div>
+      <div id="registerAlertBox" role="alert" aria-live="polite" style="display:none;margin-bottom:16px;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.4;"></div>
 
       <div class="field">
         <label for="regName">Full Name</label>
@@ -149,9 +157,10 @@ export function renderRegister(): string {
       <div class="field">
         <label for="regPassword">Password (min 12 characters)</label>
         <div class="pw-wrap">
-          <input class="input" type="password" id="regPassword" placeholder="At least 12 characters" required autocomplete="new-password">
+          <input class="input" type="password" id="regPassword" placeholder="At least 12 characters" required autocomplete="new-password" aria-describedby="regPwHelp">
           <button type="button" class="pw-toggle" id="btnToggleRegPw" aria-label="Show password" aria-pressed="false">${eyeIcon()}</button>
         </div>
+        <div id="regPwHelp" class="tiny mt-1" style="color:var(--text-3)">Use at least 12 characters—for example, a memorable phrase with numbers or symbols.</div>
       </div>
       <div class="field">
         <label for="regConfirmPassword">Confirm Password</label>
@@ -169,48 +178,63 @@ export function renderRegister(): string {
 
 export function renderOnboarding(): string {
   const user = getCurrentUser();
-  const isLegacyOutOfScope = user.grade_number !== 11 && user.grade_number !== 12;
+  const isLegacyOutOfScope =
+    user.grade_number !== null &&
+    user.grade_number !== undefined &&
+    user.grade_number !== 11 &&
+    user.grade_number !== 12;
   const currentGrade = user.grade_number === 12 ? 12 : user.grade_number === 11 ? 11 : null;
 
   return `
 <div class="onboard-wrap" id="onboardingPage">
   <div class="onboard-card">
-    <div class="flex justify-between items-center mb-3">
-      <span class="badge indigo">Student Onboarding</span>
-      <span class="tiny" style="color:var(--text-3)">Signed in as <b>${escapeHtml(user.full_name || user.name)}</b></span>
+    <div class="flex justify-between items-center mb-3 wrap gap-2">
+      <span class="badge indigo">Student Setup</span>
+      <div class="flex items-center gap-2 wrap">
+        <span class="tiny" style="color:var(--text-3)">Signed in as <b>${escapeHtml(user.full_name || user.name)}</b></span>
+        <button type="button" class="btn btn-sm" id="btnOnboardLogout">Sign Out</button>
+      </div>
     </div>
-    <h1 class="h1 mb-2">Choose Your Standard &amp; Eligible Examination</h1>
+    <div class="onboard-steps" aria-label="Setup progress">
+      <span class="onboard-step-pill done">1. Account Created</span>
+      <span class="onboard-step-pill ${currentGrade ? 'done' : 'active'}" id="stepPillClass">2. Choose Class</span>
+      <span class="onboard-step-pill ${currentGrade ? 'active' : ''}" id="stepPillGoal">3. Exam Goal</span>
+      <span class="onboard-step-pill" id="stepPillReview">4. Review &amp; Start</span>
+    </div>
+    <h1 class="h1 mb-2">Choose Your Class &amp; Study Goal</h1>
     ${
       isLegacyOutOfScope
         ? `<div class="card pad mb-4" role="alert" style="border-left:4px solid #d97706;background:#fffbeb;color:#92400e;font-size:13px">
-            <b>Profile Correction Required:</b> EduNavika now exclusively serves <b>Standard 11–12 Science</b> students preparing for JEE Main, JEE Advanced, and NEET UG.
-            Any historical academic records remain safely preserved and are never silently reassigned.
+            <b>Class Update Needed:</b> EduNavika serves <b>Standard 11–12 Science</b> students preparing for GSEB, JEE Main, JEE Advanced, and NEET.
+            Your earlier records remain safely saved.
           </div>`
         : ''
     }
     <p class="body mb-4">
-      Select your active Science standard (11 or 12) and target examination track.
+      Pick your Science class (Standard 11 or 12) and what you are preparing for.
     </p>
 
-    <div id="onboardAlertBox" role="alert" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:13px"></div>
+    <div id="onboardAlertBox" role="alert" aria-live="polite" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:13px"></div>
 
-    <h3 class="mb-1">Step 1: Academic Standard (Required)</h3>
+    <h3 class="mb-1">Step 1: Your Class (Required)</h3>
     <div class="onboard-opts" id="onboardStandardGroup">
       <button type="button" class="onboard-opt ${currentGrade === 11 ? 'selected' : ''}" data-std="11">
         <b>Standard 11 (Science)</b>
-        <div class="tiny mt-1" style="color:var(--text-2)">Physics, Chemistry, Mathematics &amp; Biology foundations for JEE &amp; NEET.</div>
+        <div class="tiny mt-1" style="color:var(--text-2)">Physics, Chemistry, Mathematics &amp; Biology for Class 11 Science, JEE &amp; NEET.</div>
       </button>
       <button type="button" class="onboard-opt ${currentGrade === 12 ? 'selected' : ''}" data-std="12">
         <b>Standard 12 (Science)</b>
-        <div class="tiny mt-1" style="color:var(--text-2)">Class 12 Science board syllabus &amp; full JEE Main, JEE Advanced, and NEET UG preparation.</div>
+        <div class="tiny mt-1" style="color:var(--text-2)">Class 12 Science board syllabus &amp; full JEE Main, JEE Advanced, and NEET preparation.</div>
       </button>
     </div>
 
-    <h3 class="mb-1">Step 2: Target Examination Track</h3>
+    <h3 class="mb-1">Step 2: Your Exam Goal</h3>
     <div id="onboardExamContainer" class="onboard-opts"></div>
 
+    <div id="onboardSummaryBox" class="onboard-summary" aria-live="polite"></div>
+
     <div class="flex justify-end gap-2 mt-4">
-      <button type="button" class="btn btn-primary" id="btnFinishOnboarding">Save &amp; Continue to Dashboard &rarr;</button>
+      <button type="button" class="btn btn-primary" id="btnFinishOnboarding">Save &amp; Start Learning &rarr;</button>
     </div>
   </div>
 </div>`;
@@ -272,6 +296,24 @@ export function bindLoginEvents(): void {
 
   bindPasswordToggle('btnToggleLoginPw', 'loginPassword');
 
+  // Controlled login-intent prefetch (respects Save-Data and slow-2g/2g)
+  if (loginEmail) {
+    loginEmail.addEventListener('focus', () => {
+      prefetchAuthenticatedShell();
+    }, { once: true });
+  }
+  if (loginPassword) {
+    loginPassword.addEventListener('focus', () => {
+      prefetchAuthenticatedShell();
+    }, { once: true });
+  }
+  if (typeof window !== 'undefined') {
+    const schedule = (window as any).requestIdleCallback || ((fn: () => void) => setTimeout(fn, 150));
+    schedule(() => {
+      prefetchAuthenticatedShell();
+    });
+  }
+
   if (roleStudentBtn && roleTeacherBtn) {
     roleStudentBtn.onclick = () => {
       selectedRole = 'student';
@@ -325,7 +367,7 @@ export function bindLoginEvents(): void {
           }
         }, 250);
       } catch (err: any) {
-        showError(err.message || 'Unable to sign in. Please verify your email and password.');
+        showError(friendlyAuthError(err, 'Unable to sign in. Please verify your email and password.'));
         if (btnSubmitLogin) {
           btnSubmitLogin.disabled = false;
           btnSubmitLogin.textContent = 'Sign in to EduNavika';
@@ -397,7 +439,7 @@ export function bindRegisterEvents(): void {
         showAlert('Account created! Proceeding to Standard & Exam selection…', true);
         setTimeout(() => navigate('onboarding'), 250);
       } catch (err: any) {
-        showAlert(err.message || 'Registration failed. Please check your details.');
+        showAlert(friendlyAuthError(err, 'Registration failed. Please check your details.'));
         if (btn) {
           btn.disabled = false;
           btn.textContent = 'Create Account & Continue';
@@ -415,14 +457,54 @@ export function bindOnboardingEvents(): void {
   const stdButtons = document.querySelectorAll('#onboardStandardGroup [data-std]');
   const examContainer = document.getElementById('onboardExamContainer');
   const alertBox = document.getElementById('onboardAlertBox');
+  const summaryBox = document.getElementById('onboardSummaryBox');
+  const stepClass = document.getElementById('stepPillClass');
+  const stepGoal = document.getElementById('stepPillGoal');
+  const stepReview = document.getElementById('stepPillReview');
+  const finishBtn = document.getElementById('btnFinishOnboarding') as HTMLButtonElement | null;
+
+  document.getElementById('btnOnboardLogout')?.addEventListener('click', () => {
+    authService.logout();
+    navigate('login');
+  });
+
+  const examLabels: Record<ExamSelection, { label: string; subjects: string }> = {
+    GENERAL: { label: 'General School Study (GSEB / NCERT)', subjects: 'Physics, Chemistry, Mathematics & Biology' },
+    JEE_MAIN: { label: 'JEE Main (NTA)', subjects: 'Physics, Chemistry & Mathematics' },
+    JEE_ADVANCED: { label: 'JEE Advanced (IIT)', subjects: 'Physics, Chemistry & Mathematics' },
+    NEET_UG: { label: 'NEET UG (NMC)', subjects: 'Physics, Chemistry & Biology' },
+  };
+
+  const renderSummary = () => {
+    if (stepClass) {
+      stepClass.className = `onboard-step-pill ${chosenGrade ? 'done' : 'active'}`;
+    }
+    if (stepGoal) {
+      stepGoal.className = `onboard-step-pill ${chosenGrade ? 'done' : ''}`;
+    }
+    if (stepReview) {
+      stepReview.className = `onboard-step-pill ${chosenGrade ? 'active' : ''}`;
+    }
+    if (!summaryBox) return;
+    const examInfo = examLabels[chosenExam];
+    if (!chosenGrade) {
+      summaryBox.innerHTML = `<b>Your Selection:</b> Choose Standard 11 or Standard 12 above to review your study plan.`;
+      return;
+    }
+    summaryBox.innerHTML = `
+      <div style="font-weight:700;margin-bottom:4px">Review Your Setup</div>
+      <div><b>Class:</b> Standard ${chosenGrade} Science &nbsp;·&nbsp; <b>Goal:</b> ${examInfo.label}</div>
+      <div class="tiny mt-1" style="color:var(--text-2)"><b>Subjects:</b> ${examInfo.subjects}</div>
+    `;
+  };
 
   const renderExamChoices = () => {
     if (!examContainer) return;
     const choices: Array<{ code: ExamSelection; title: string; desc: string }> = [
-      { code: 'GENERAL', title: 'General School Study (PCM / PCB)', desc: 'Complete Class 11–12 Science syllabus.' },
-      { code: 'JEE_MAIN', title: 'JEE Main (NTA)', desc: 'Physics, Chemistry & Mathematics (+4/-1 CBT).' },
-      { code: 'JEE_ADVANCED', title: 'JEE Advanced (IIT)', desc: 'Advanced PCM with partial-credit marking.' },
-      { code: 'NEET_UG', title: 'NEET UG (NMC)', desc: 'Physics, Chemistry & Biology medical entrance.' },
+      { code: 'GENERAL', title: 'General School Study (PCM / PCB)', desc: 'Complete Class 11–12 Science syllabus (GSEB / NCERT).' },
+      { code: 'JEE_MAIN', title: 'JEE Main (NTA)', desc: 'Physics, Chemistry & Mathematics exam practice.' },
+      { code: 'JEE_ADVANCED', title: 'JEE Advanced (IIT)', desc: 'Advanced Physics, Chemistry & Mathematics practice.' },
+      { code: 'NEET_UG', title: 'NEET UG (NMC)', desc: 'Physics, Chemistry & Biology medical entrance prep.' },
     ];
     examContainer.innerHTML = choices
       .map(
@@ -437,6 +519,7 @@ export function bindOnboardingEvents(): void {
       btn.addEventListener('click', () => {
         chosenExam = btn.getAttribute('data-exam') as ExamSelection;
         renderExamChoices();
+        renderSummary();
       });
     });
   };
@@ -450,12 +533,14 @@ export function bindOnboardingEvents(): void {
         if (alertBox) alertBox.style.display = 'none';
       }
       renderExamChoices();
+      renderSummary();
     });
   });
 
   renderExamChoices();
+  renderSummary();
 
-  document.getElementById('btnFinishOnboarding')?.addEventListener('click', async () => {
+  finishBtn?.addEventListener('click', async () => {
     if (chosenGrade !== 11 && chosenGrade !== 12) {
       if (alertBox) {
         alertBox.textContent = 'Please select Standard 11 or Standard 12 Science to continue.';
@@ -463,6 +548,8 @@ export function bindOnboardingEvents(): void {
       }
       return;
     }
+    finishBtn.disabled = true;
+    finishBtn.textContent = 'Saving your setup…';
     try {
       const { request } = await import('../../services/api');
       const res = await request<any>('/auth/profile/standard', {
@@ -482,9 +569,11 @@ export function bindOnboardingEvents(): void {
       navigate('student/dashboard');
     } catch (err: any) {
       if (alertBox) {
-        alertBox.textContent = err?.message || 'Unable to save standard selection.';
+        alertBox.textContent = friendlyAuthError(err, 'Unable to save your class selection. Please try again.');
         alertBox.style.display = 'block';
       }
+      finishBtn.disabled = false;
+      finishBtn.textContent = 'Save & Start Learning →';
     }
   });
 }

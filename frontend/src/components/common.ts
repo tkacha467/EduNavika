@@ -106,14 +106,32 @@ export function openModal(html: string, { width = '', dismissable = true } = {})
   return o;
 }
 
+let lastOverlayTrigger: HTMLElement | null = null;
+let overlayEscBound = false;
+
+function ensureOverlayEscHandler(): void {
+  if (overlayEscBound || typeof document === 'undefined') return;
+  overlayEscBound = true;
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      const overlayRoot = document.getElementById('overlayRoot');
+      if (overlayRoot && overlayRoot.children.length > 0) {
+        closeOverlay();
+      }
+    }
+  });
+}
+
 export function openDrawer(html: string): HTMLElement {
+  lastOverlayTrigger = (document.activeElement as HTMLElement | null) || null;
+  ensureOverlayEscHandler();
   const overlayRoot = document.getElementById('overlayRoot')!;
   const o = document.createElement('div');
   o.className = 'overlay';
   o.style.padding = '0';
   o.style.justifyContent = 'flex-end';
   o.style.alignItems = 'stretch';
-  o.innerHTML = `<div class="drawer">${html}</div>`;
+  o.innerHTML = `<div class="drawer" role="dialog" aria-modal="true">${html}</div>`;
   o.addEventListener('click', e => {
     if (e.target === o) closeOverlay();
   });
@@ -124,6 +142,10 @@ export function openDrawer(html: string): HTMLElement {
 export function closeOverlay() {
   const overlayRoot = document.getElementById('overlayRoot');
   if (overlayRoot) overlayRoot.innerHTML = '';
+  if (lastOverlayTrigger && typeof lastOverlayTrigger.focus === 'function' && document.contains(lastOverlayTrigger)) {
+    lastOverlayTrigger.focus();
+  }
+  lastOverlayTrigger = null;
 }
 
 export function openChangePasswordModal(): void {

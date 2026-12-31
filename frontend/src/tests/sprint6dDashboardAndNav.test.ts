@@ -35,13 +35,17 @@ describe('Sprint 6D — Unified Student Dashboard, Navigation & Copilot', () => 
     };
   });
 
-  it('renders new student empty state with insufficient evidence and no fabricated predictions', () => {
+  it('renders new student empty state without technical jargon or fabricated predictions', () => {
     const html = studentDashboard();
-    expect(html).toContain('Insufficient evidence');
-    expect(html).toContain('NOT_READY');
-    expect(html).toContain('MODEL_UNAVAILABLE');
+    expect(html).toContain('Start your first lesson');
+    expect(html).toContain('No practice activity yet');
+    expect(html).toContain('Ask AI Tutor');
+    expect(html).not.toContain('NOT_READY');
     expect(html).not.toContain('Active Knowledge Health');
     expect(html).not.toContain('Your Forgetting Timeline');
+
+    const knowledgeHtml = studentKnowledge();
+    expect(knowledgeHtml).toContain('Insufficient evidence');
   });
 
   it('renders available Learning Navigator action, completion criteria, evidence, and alternative', () => {
@@ -128,10 +132,10 @@ describe('Sprint 6D — Unified Student Dashboard, Navigation & Copilot', () => 
     expect(groups).toEqual([
       'Home',
       'Learn',
-      'Practice and Exams',
-      'My Intelligence',
-      'Revision',
-      'Account',
+      'Practice',
+      'Revise',
+      'Exams',
+      'Progress & Profile',
     ]);
     const shellHtml = renderAppShell(TEST_USER, 'student/concept-lab', '<div>Concept Lab</div>');
     expect(shellHtml).toContain('mobile-bottom-nav');

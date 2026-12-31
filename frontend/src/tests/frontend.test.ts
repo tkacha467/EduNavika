@@ -91,17 +91,17 @@ describe('Role-Aware Router & Application Shell', () => {
 
   it('should render student dashboard view markup cleanly', () => {
     const html = ROUTES['student/dashboard']();
-    expect(html).toContain('Learning Navigator');
-    expect(html).toContain('Knowledge DNA');
-    expect(html).toContain('Revision Planner');
-    expect(html).toContain('Mistake Notebook');
+    expect(html).toContain('home-shell');
+    expect(html).toContain('Today’s Revision');
+    expect(html).toContain('Your Progress');
+    expect(html).toContain('AI Tutor');
   });
 
   it('should render teacher dashboard view markup cleanly', () => {
     authService.setRole('teacher');
     const html = ROUTES['teacher/dashboard']();
-    expect(html).toContain('Live Classroom &amp; Cohort Intelligence');
-    expect(html).toContain('Student intelligence directory');
+    expect(html).toContain('Class Overview');
+    expect(html).toContain('Student directory');
   });
 });
 
@@ -123,19 +123,27 @@ describe('Authentication & Session Management', () => {
 });
 
 describe('Adaptive Practice Responsiveness & Error Recovery', () => {
-  it('should render loading state cleanly without throwing or freezing', () => {
-    const html = ROUTES['student/practice']();
-    expect(html).toContain('Loading Adaptive Practice');
-    expect(html).toContain('Analyzing your empirical mastery');
+  it('should render practice entry and loading state cleanly without throwing or freezing', async () => {
+    const entryHtml = ROUTES['student/practice']();
+    expect(entryHtml).toContain('Practice for You');
+    expect(entryHtml).toContain('Practise a Topic');
+    const { practiceState } = await import('../features/student/StudentViews');
+    practiceState.mode = 'session';
+    practiceState.loading = true;
+    const loadingHtml = ROUTES['student/practice']();
+    expect(loadingHtml).toContain('Loading Adaptive Practice');
+    expect(loadingHtml).toContain('Analyzing your empirical mastery');
+    practiceState.loading = false;
+    practiceState.mode = 'entry';
   });
 
   it('should allow clean navigation between dashboard and practice', () => {
     const dashHtml = ROUTES['student/dashboard']();
-    expect(dashHtml).toContain('Learning Navigator');
+    expect(dashHtml).toContain('home-shell');
     const practiceHtml = ROUTES['student/practice']();
     expect(practiceHtml).toBeDefined();
     const backToDashHtml = ROUTES['student/dashboard']();
-    expect(backToDashHtml).toContain('Learning Navigator');
+    expect(backToDashHtml).toContain('home-shell');
   });
 
   it('should preserve specific topicId in loadAdaptivePractice and navigate to student/practice', () => {
@@ -211,11 +219,13 @@ describe('Review 1 Transformation — Landing, Auth, Showcase & Security', () =>
   it('should render landing page with required hero headline and no fabricated stats', async () => {
     const { renderLanding } = await import('../features/auth/LandingView');
     const html = renderLanding();
-    expect(html).toContain('Learn Smarter. Remember Longer. Perform Better.');
-    expect(html).toContain('Class 11–12 Science');
+    expect(html).toContain('Learn smarter. Remember longer.');
+    expect(html).toContain('Standard 11');
+    expect(html).toContain('Standard 12');
+    expect(html).toContain('GSEB');
     expect(html).toContain('JEE Main');
     expect(html).toContain('JEE Advanced');
-    expect(html).toContain('NEET UG');
+    expect(html).toContain('NEET');
     expect(html).toContain('Review 1 Showcase');
   });
 
