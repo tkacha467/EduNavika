@@ -202,6 +202,7 @@ async function loadHierarchyOnce(): Promise<void> {
 // Active search state
 let activeIndex = -1;
 let currentResults: SearchResultItem[] = [];
+let clickOutsideBound = false;
 
 export function initGlobalSearch(): void {
   if (typeof document === 'undefined') return;
@@ -279,12 +280,17 @@ export function initGlobalSearch(): void {
     }
   };
 
-  // Click outside to close
-  document.addEventListener('click', (e: MouseEvent) => {
-    if (searchWrap && !searchWrap.contains(e.target as Node)) {
-      closeDropdown();
-    }
-  });
+  let searchWrapRef = searchWrap;
+  void searchWrapRef;
+  if (!clickOutsideBound) {
+    clickOutsideBound = true;
+    document.addEventListener('click', (e: MouseEvent) => {
+      const wrap = document.getElementById('tbSearchWrap');
+      if (wrap && !wrap.contains(e.target as Node)) {
+        closeDropdown();
+      }
+    });
+  }
 }
 
 function closeDropdown(): void {

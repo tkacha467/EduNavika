@@ -11,7 +11,7 @@ import {
   bindResetPasswordEvents,
 } from '../features/auth/Login';
 import { renderLanding, bindLandingEvents } from '../features/auth/LandingView';
-import { renderReview1Showcase, bindReview1ShowcaseEvents } from '../features/showcase/Review1Showcase';
+import { registerNavigator } from '../utils/nav';
 import { renderAppShell, setSidebarCollapsed, setNavGroupCollapsed } from '../layouts/AppShell';
 import { getCurrentUser, isAuthenticated, getRole, authService } from '../services/authService';
 import {
@@ -75,10 +75,8 @@ import {
   teacherProfile,
   bindTeacherDashboardEvents,
 } from '../features/teacher/TeacherViews';
-import { teacherReviewerView } from '../features/teacher/ReviewerView';
-import { researchAdaptiveView } from '../features/research/ResearchAdaptiveDashboard';
 import { startQuiz } from '../features/interactive/QuizRunner';
-import { openBuilder } from '../features/interactive/AssessmentBuilder';
+let unsubscribeConnectivity: (() => void) | null = null;
 import { setLanguage, getLanguage } from '../utils/i18n';
 import { initGlobalSearch, resetGlobalSearchCache } from '../features/search/GlobalSearch';
 import {
@@ -135,8 +133,8 @@ export const ROUTES: Record<string, ViewRenderer> = {
   'teacher/revision': teacherRevision,
   'teacher/notifications': teacherNotifications,
   'teacher/profile': teacherProfile,
-  'teacher/review': teacherReviewerView,
-  'teacher/research-adaptive': researchAdaptiveView,
+  'teacher/review': () => `<div class="page"><div class="card pad">Loading Question Review workspace...</div></div>`,
+  'teacher/research-adaptive': () => `<div class="page"><div class="card pad">Loading Research & Diagnostics workspace...</div></div>`,
 };
 
 let currentRoute = 'student/dashboard';
@@ -264,15 +262,22 @@ export function renderCurrentRoute(): void {
   }
 
   if (currentRoute === 'review1') {
-    const html = renderReview1Showcase();
-    if (isAuthenticated()) {
-      const user = getCurrentUser();
-      root.innerHTML = renderAppShell(user, 'review1', html);
-      bindShellInteractions();
-    } else {
-      root.innerHTML = html;
-    }
-    bindReview1ShowcaseEvents();
+    root.innerHTML = `<div class="page"><div class="card pad">Loading showcase...</div></div>`;
+    void Promise.all([
+      // @ts-expect-error Vite CSS dynamic import
+      import('../styles/review1.css'),
+      import('../features/showcase/Review1Showcase'),
+    ]).then(([, mod]) => {
+      const html = mod.renderReview1Showcase();
+      if (isAuthenticated()) {
+        const user = getCurrentUser();
+        root.innerHTML = renderAppShell(user, 'review1', html);
+        bindShellInteractions();
+      } else {
+        root.innerHTML = html;
+      }
+      mod.bindReview1ShowcaseEvents();
+    });
     return;
   }
 
@@ -326,6 +331,31 @@ export function renderCurrentRoute(): void {
         bindStudentInterventionEvents(() => renderCurrentRoute());
       }
     }).catch(() => {});
+  }
+
+  if (cleanRoute === 'teacher/review' && user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    const loadingHtml = ROUTES['teacher/review']();
+    root.innerHTML = renderAppShell(user, cleanRoute, loadingHtml);
+    bindShellInteractions();
+    void import('../features/teacher/ReviewerView').then((mod) => {
+      if (currentRoute.split('?')[0] !== 'teacher/review') return;
+      root.innerHTML = renderAppShell(user, cleanRoute, mod.teacherReviewerView());
+      bindShellInteractions();
+      bindAcademicContentReviewEvents(() => renderCurrentRoute());
+    });
+    return;
+  }
+
+  if (cleanRoute === 'teacher/research-adaptive' && user && ['admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    const loadingHtml = ROUTES['teacher/research-adaptive']();
+    root.innerHTML = renderAppShell(user, cleanRoute, loadingHtml);
+    bindShellInteractions();
+    void import('../features/research/ResearchAdaptiveDashboard').then((mod) => {
+      if (currentRoute.split('?')[0] !== 'teacher/research-adaptive') return;
+      root.innerHTML = renderAppShell(user, cleanRoute, mod.researchAdaptiveView());
+      bindShellInteractions();
+    });
+    return;
   }
 
   const renderer = ROUTES[cleanRoute] || (user.role === 'teacher' ? teacherDashboard : studentDashboard);
@@ -447,7 +477,8 @@ function bindShellInteractions(): void {
     const btn = document.getElementById('btnRetryConnectivity');
     if (btn) btn.onclick = () => void checkBackendHealth();
   };
-  onConnectivityChange(updateBannerDom);
+  unsubscribeConnectivity?.();
+  unsubscribeConnectivity = onConnectivityChange(updateBannerDom);
   const retryBtn = document.getElementById('btnRetryConnectivity');
   if (retryBtn) {
     retryBtn.onclick = () => {
@@ -521,9 +552,12 @@ if (typeof window !== 'undefined') {
 
 // Expose navigation globals for HTML templates
 if (typeof window !== 'undefined') {
+  registerNavigator(navigate);
   window.navigate = navigate;
   window.startQuiz = startQuiz;
-  window.openBuilder = openBuilder;
+  window.openBuilder = () => {
+    void import('../features/interactive/AssessmentBuilder').then((mod) => mod.openBuilder());
+  };
   window.openAIPanel = openAIPanel;
   window.setLanguage = setLanguage;
   window.getLanguage = getLanguage;

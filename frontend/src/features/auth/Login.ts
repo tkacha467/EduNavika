@@ -3,7 +3,7 @@
 import { Role } from '../../types';
 import { authService, getCurrentUser } from '../../services/authService';
 import { setSelectedExam, ExamSelection } from '../../services/examService';
-import { navigate } from '../../routes/router';
+import { navigateTo as navigate } from '../../utils/nav';
 import { escapeHtml } from '../../utils/sanitize';
 
 let selectedRole: Role = 'student';
