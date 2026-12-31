@@ -399,10 +399,13 @@ export function studentConceptLab(): string {
   return `
   <div class="page" id="conceptLabContainer">
     <div class="page-head mb-5">
-      <div class="tiny" style="color:var(--text-3);font-weight:700">Interactive Concept Exploration &amp; Practice</div>
+      <div class="flex-b items-center wrap gap-2 mb-1">
+        <span class="tiny" style="color:var(--text-3);font-weight:700">Interactive Science Models</span>
+        <button type="button" class="btn btn-sm btn-ghost" data-go="student/learning">&larr; Back to My Learning</button>
+      </div>
       <h1 class="h2" style="margin:2px 0">Concept Lab</h1>
       <p style="font-size:13.5px;color:var(--text-2);margin:0">
-        Explore verified explanations, deterministic scientific simulations, related PYQs, and your observed concept performance.
+        Explore interactive simulations, concept explanations, and related practice.
       </p>
     </div>
 

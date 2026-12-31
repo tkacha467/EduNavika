@@ -120,6 +120,7 @@ export function clearStudentViewsExamCache(): void {
   ei3CatalogState.selectedGrade = '';
   ei3CatalogState.selectedSubjectId = '';
   ei3CatalogState.selectedChapterId = '';
+  ei3CatalogState.expandedChapterId = '';
   resetLearningProfileCache();
   ei3CatalogState.selectedTopicId = '';
   ei3CatalogState.searchQuery = '';
@@ -986,7 +987,7 @@ export function bindInteractiveLearningEvents(rerender: () => void): void {
   });
 }
 
-function renderInteractiveLearningPanel(): string {
+export function renderInteractiveLearningPanel(): string {
   const lessons = learningWorkspaceState.lessons;
   const active = lessons[learningWorkspaceState.conceptIdx] || lessons[0] || null;
   const availabilityBadge =
@@ -1057,7 +1058,7 @@ function renderInteractiveLearningPanel(): string {
   </section>`;
 }
 
-const ei3CatalogState: {
+export const ei3CatalogState: {
   standards: any[];
   loaded: boolean;
   loading: boolean;
@@ -1065,6 +1066,7 @@ const ei3CatalogState: {
   selectedGrade: string;
   selectedSubjectId: string;
   selectedChapterId: string;
+  expandedChapterId: string;
   selectedTopicId: string;
   searchQuery: string;
   workspace?: any;
@@ -1077,6 +1079,7 @@ const ei3CatalogState: {
   selectedGrade: '',
   selectedSubjectId: '',
   selectedChapterId: '',
+  expandedChapterId: '',
   selectedTopicId: '',
   searchQuery: '',
   workspaceLoading: false,
@@ -1108,7 +1111,11 @@ async function loadEi3Catalog(force = false): Promise<void> {
     if (epoch !== studentViewsEpoch || seq !== ei3CatalogSeq) return;
     ei3CatalogState.standards = Array.isArray(res?.standards) ? res.standards : [];
     ei3CatalogState.loaded = true;
-    const firstStd = ei3CatalogState.standards[0];
+    const user = getCurrentUser();
+    const preferredGrade = user.grade_number === 11 || user.grade_number === 12 ? String(user.grade_number) : '';
+    const firstStd =
+      (preferredGrade && ei3CatalogState.standards.find((s) => String(s.grade_number) === preferredGrade)) ||
+      ei3CatalogState.standards[0];
     if (firstStd && !ei3CatalogState.selectedGrade) {
       ei3CatalogState.selectedGrade = String(firstStd.grade_number);
     }
@@ -1116,7 +1123,13 @@ async function loadEi3Catalog(force = false): Promise<void> {
       (s) => String(s.grade_number) === ei3CatalogState.selectedGrade
     ) || firstStd;
     if (activeStd?.subjects?.length && !ei3CatalogState.selectedSubjectId) {
-      ei3CatalogState.selectedSubjectId = activeStd.subjects[0].subject_id;
+      const examCode = getSelectedExam();
+      const allowedNames = examCode !== 'GENERAL' ? EXAM_SUBJECT_ELIGIBILITY[examCode] : null;
+      const eligibleSubjects = allowedNames
+        ? activeStd.subjects.filter((su: any) => allowedNames.includes(su.name))
+        : activeStd.subjects;
+      const withChapters = eligibleSubjects.find((su: any) => Number(su.chapter_count || 0) > 0);
+      ei3CatalogState.selectedSubjectId = (withChapters || eligibleSubjects[0] || activeStd.subjects[0]).subject_id;
     }
   } catch (err: any) {
     if (epoch !== studentViewsEpoch || seq !== ei3CatalogSeq) return;
@@ -1169,6 +1182,17 @@ function bindEi3WindowHelpers(): void {
   w.ei3SelectSubject = (subjectId: string) => {
     ei3CatalogState.selectedSubjectId = subjectId;
     ei3CatalogState.selectedChapterId = '';
+    ei3CatalogState.expandedChapterId = '';
+    ei3CatalogState.selectedTopicId = '';
+    ei3CatalogState.workspace = undefined;
+    _ei3Rerender();
+  };
+  w.ei3ToggleChapter = (chapterId: string) => {
+    ei3CatalogState.expandedChapterId = ei3CatalogState.expandedChapterId === chapterId ? '' : chapterId;
+    _ei3Rerender();
+  };
+  w.ei3CloseLesson = () => {
+    ei3CatalogState.selectedChapterId = '';
     ei3CatalogState.selectedTopicId = '';
     ei3CatalogState.workspace = undefined;
     _ei3Rerender();
@@ -1178,27 +1202,35 @@ function bindEi3WindowHelpers(): void {
     _ei3Rerender();
   };
   w.ei3OpenChapter = (chapterId: string, topicId = '') => {
+    ei3CatalogState.expandedChapterId = chapterId;
     void loadEi3ChapterWorkspace(chapterId, topicId);
   };
 }
 bindEi3WindowHelpers();
 
-function _ei3CapBadge(label: string, available: boolean): string {
-  return `<span class="badge ${available ? 'green' : 'grey'}" style="font-size:10px;padding:3px 8px" aria-label="${escapeHtml(label)}: ${available ? 'Available' : 'Unavailable'}">${escapeHtml(label)}: ${available ? 'Available' : 'Pending'}</span>`;
-}
-
 export function studentLearning(): string {
   if (UI.subjectId) return subjectDetailPage();
-  const meta = getExamMetadata();
+  const user = getCurrentUser();
+  const examCode = getSelectedExam();
+  const meta = getExamMetadata(examCode);
 
   if (!ei3CatalogState.loaded && !ei3CatalogState.loading && typeof window !== 'undefined') {
     setTimeout(() => { void loadEi3Catalog(); }, 0);
   }
 
   const standards = ei3CatalogState.standards;
-  const activeStd = standards.find((s) => String(s.grade_number) === ei3CatalogState.selectedGrade) || standards[0];
-  const subjects: any[] = activeStd?.subjects || [];
-  const activeSubj = subjects.find((s) => s.subject_id === ei3CatalogState.selectedSubjectId) || subjects[0];
+  const preferredGrade = user.grade_number === 11 || user.grade_number === 12 ? String(user.grade_number) : '';
+  const activeStd =
+    standards.find((s) => String(s.grade_number) === (ei3CatalogState.selectedGrade || preferredGrade)) || standards[0];
+  const allSubjects: any[] = activeStd?.subjects || [];
+  const allowedSubjectNames = examCode !== 'GENERAL' ? EXAM_SUBJECT_ELIGIBILITY[examCode] : null;
+  const subjects: any[] = allowedSubjectNames
+    ? allSubjects.filter((su) => allowedSubjectNames.includes(su.name))
+    : allSubjects;
+  const activeSubj =
+    subjects.find((s) => s.subject_id === ei3CatalogState.selectedSubjectId) ||
+    subjects.find((s) => Number(s.chapter_count || 0) > 0) ||
+    subjects[0];
   const qLower = ei3CatalogState.searchQuery.trim().toLowerCase();
   const allChapters: any[] = activeSubj?.chapters || [];
   const filteredChapters = !qLower
@@ -1211,162 +1243,212 @@ export function studentLearning(): string {
 
   const ws = ei3CatalogState.workspace;
   const rag = ws?.rag_context;
+  const hubPrimary = (intelligenceHubState.data as any)?.primary_action;
+  const canContinue =
+    hubPrimary?.topic_id &&
+    hubPrimary?.chapter_id &&
+    hubPrimary?.content_availability?.primary_readiness_state !== 'CONTENT_UNAVAILABLE';
+
+  const activeChapter = allChapters.find((ch) => ch.chapter_id === ei3CatalogState.selectedChapterId);
+  const chapterTopics: any[] = activeChapter?.topics || [];
+  const currentTopicIdx = chapterTopics.findIndex((t) => t.topic_id === ei3CatalogState.selectedTopicId);
+  const prevTopic = currentTopicIdx > 0 ? chapterTopics[currentTopicIdx - 1] : null;
+  const nextTopic = currentTopicIdx >= 0 && currentTopicIdx < chapterTopics.length - 1 ? chapterTopics[currentTopicIdx + 1] : null;
+  const activeTopic = currentTopicIdx >= 0 ? chapterTopics[currentTopicIdx] : null;
+  const practiceAvailable = Boolean(activeChapter?.availability?.topic_mcq_practice);
+
+  const classLabel =
+    activeStd?.grade_number === 11 || activeStd?.grade_number === 12
+      ? `Standard ${activeStd.grade_number} Science`
+      : user.grade_number === 11 || user.grade_number === 12
+        ? `Standard ${user.grade_number} Science`
+        : 'Class 11–12 Science';
 
   return `
-  <div class="page" id="ei3-curriculum-page">
-    ${renderActiveExamBanner()}
-    ${pageHead(
-      'Learn by Chapter',
-      `${meta.label} · Live Curriculum Workspace`,
-      'Official database-backed hierarchy: Standard/Stream → Subject → Chapter → Topic. Content approval and availability are shown explicitly.',
-      `<button class="btn btn-primary" onclick="startCompetitiveTest('FULL_MOCK')">${icon('play')} Full ${meta.shortLabel} Mock</button>`
-    )}
-
-    ${renderInteractiveLearningPanel()}
-
-    <section class="card pad-lg mb-6" aria-label="Curriculum Navigation">
-      <div class="flex-b items-center mb-4" style="flex-wrap:wrap;gap:12px">
-        <div class="flex items-center gap-2" style="flex-wrap:wrap">
-          <label for="ei3GradeSelect" class="tiny muted" style="font-weight:700">Standard / Stream:</label>
-          <select id="ei3GradeSelect" class="input" style="min-width:190px;padding:6px 10px" onchange="window.ei3SelectGrade(this.value)">
-            ${
-              standards.length
-                ? standards
-                    .map(
-                      (s) =>
-                        `<option value="${escapeHtml(String(s.grade_number))}" ${activeStd && s.grade_number === activeStd.grade_number ? 'selected' : ''}>Grade ${escapeHtml(String(s.grade_number))} · ${escapeHtml(String(s.stream || s.name))}</option>`
-                    )
-                    .join('')
-                : '<option value="">Loading standards…</option>'
-            }
-          </select>
-        </div>
-        <input id="ei3ChapterSearch" type="search" class="input" placeholder="Search chapters or topics…" aria-label="Search chapters or topics" value="${escapeHtml(ei3CatalogState.searchQuery)}" oninput="window.ei3SetSearch(this.value)" style="min-width:220px;max-width:300px;padding:6px 10px" />
+  <div class="page learn-shell edu-fade-in" id="ei3-curriculum-page">
+    <div class="learn-head">
+      <div>
+        <h1 class="h2" style="margin:0 0 4px 0">My Learning</h1>
+        <p class="tiny" style="color:var(--text-2);margin:0">${escapeHtml(classLabel)} · ${escapeHtml(meta.label)}</p>
       </div>
+      <div class="flex gap-2 wrap">
+        <button type="button" class="btn btn-sm btn-outline" data-go="student/concept-lab">${icon('sparkles')} Concept Lab</button>
+      </div>
+    </div>
 
-      ${ei3CatalogState.error ? `<div class="badge red mb-3">${escapeHtml(ei3CatalogState.error)}</div>` : ''}
-      ${ei3CatalogState.loading ? `<p class="tiny muted">Loading curriculum hierarchy from server…</p>` : ''}
-
-      ${
-        subjects.length
-          ? `<div role="tablist" aria-label="Subjects" class="flex gap-2 mb-4" style="flex-wrap:wrap">
-              ${subjects
-                .map(
-                  (su) => `
-                  <button role="tab" aria-selected="${activeSubj && su.subject_id === activeSubj.subject_id ? 'true' : 'false'}"
-                    data-ei3-subject-id="${escapeHtml(su.subject_id)}"
-                    class="btn btn-sm ${activeSubj && su.subject_id === activeSubj.subject_id ? 'btn-primary' : 'btn-outline'}"
-                    onclick="window.ei3SelectSubject('${escapeHtml(su.subject_id)}')">
-                    ${escapeHtml(su.name)} (${Number(su.chapter_count || 0)} ch)${su.is_alias_subject ? ' · Alias' : ''}
-                  </button>`
-                )
-                .join('')}
-            </div>`
-          : !ei3CatalogState.loading
-            ? `<div class="empty"><b>No subjects available</b><p class="tiny muted">No authorized subjects found for this standard.</p></div>`
-            : ''
-      }
-
-      ${
-        activeSubj
-          ? `<div class="flex-b items-center mb-3" style="flex-wrap:wrap;gap:8px">
+    ${
+      canContinue && !ei3CatalogState.selectedChapterId
+        ? `<div class="learn-continue card pad mb-4">
+            <div class="flex-b items-center wrap gap-3">
               <div>
-                <h3 style="margin:0;font-size:17px;font-weight:800">${escapeHtml(activeSubj.name)}</h3>
-                <p class="tiny muted" style="margin:2px 0 0 0">${Number(activeSubj.chapter_count || 0)} Chapters · ${Number(activeSubj.topic_count || 0)} Mapped Topics · ${Number(activeSubj.approved_question_count || 0)} Approved Questions${activeSubj.is_alias_subject ? ` · Canonical ID alias resolved non-destructively` : ''}</p>
+                <div class="tiny" style="font-weight:700;color:var(--indigo);text-transform:uppercase">Continue Learning</div>
+                <div style="font-weight:700;font-size:15px">${escapeHtml(hubPrimary.target_title || 'Resume your topic')}</div>
               </div>
-              <span class="badge grey" style="font-size:10px">Mastery Evidence: INSUFFICIENT_EVIDENCE</span>
+              <button type="button" class="btn btn-sm btn-primary" onclick="window.ei3OpenChapter('${escapeHtml(String(hubPrimary.chapter_id))}','${escapeHtml(String(hubPrimary.topic_id))}')">Read Lesson &rarr;</button>
             </div>
-            <div style="display:flex;flex-direction:column;gap:12px">
-              ${
-                filteredChapters.length
-                  ? filteredChapters
-                      .map((ch) => {
-                        const av = ch.availability || {};
-                        const isSelected = ei3CatalogState.selectedChapterId === ch.chapter_id;
-                        return `
-                        <article class="card pad" data-ei3-chapter-id="${escapeHtml(ch.chapter_id)}" style="background:var(--surface-2);border:1px solid ${isSelected ? 'var(--indigo)' : 'var(--border-2)'};border-radius:12px">
-                          <div class="flex-b items-start" style="flex-wrap:wrap;gap:10px">
-                            <div style="flex:1;min-width:240px">
-                              <div class="flex items-center gap-2 mb-1" style="flex-wrap:wrap">
-                                <span class="badge indigo" style="font-size:10px;font-weight:800">Chapter ${Number(ch.chapter_number)}</span>
-                                <span class="badge ${av.textbook_learning ? 'green' : 'amber'}" style="font-size:10px">${escapeHtml(String(ch.primary_readiness_state || 'STRUCTURE_ONLY'))}</span>
-                              </div>
-                              <div style="font-size:14px;font-weight:700;color:var(--text)">${escapeHtml(ch.title)}</div>
-                              <div class="tiny muted mt-1">${Number(ch.topic_count || 0)} Mapped Topics · ${Number(ch.review_pending_content_count || 0)} Pending Review · ${Number(ch.quarantined_content_count || 0)} Quarantined</div>
-                              <div class="flex gap-2 mt-2" style="flex-wrap:wrap">
-                                ${_ei3CapBadge('Textbook', !!av.textbook_learning)}
-                                ${_ei3CapBadge('MCQ Practice', !!av.topic_mcq_practice)}
-                                ${_ei3CapBadge('Assessment', !!av.chapter_assessment)}
-                                ${_ei3CapBadge('PYQs', !!av.previous_year_questions)}
-                                ${_ei3CapBadge('ConceptLab', !!av.concept_lab_simulations)}
-                                ${_ei3CapBadge('Copilot', !!av.ai_learning_copilot)}
-                                ${_ei3CapBadge('Revision/Mastery', !!av.revision_and_mastery)}
-                              </div>
-                            </div>
-                            <div class="flex gap-2 items-center" style="flex-wrap:wrap">
-                              <button class="btn btn-sm btn-primary" data-ei3-open-ch="${escapeHtml(ch.chapter_id)}" onclick="window.ei3OpenChapter('${escapeHtml(ch.chapter_id)}')">
-                                ${icon('book2')} Open Workspace
-                              </button>
-                            </div>
-                          </div>
-                          ${
-                            (ch.topics || []).length
-                              ? `<div class="flex gap-2 mt-3" style="flex-wrap:wrap">
-                                  ${ch.topics
-                                    .map(
-                                      (t: any) => `<button class="btn btn-xs btn-outline" data-ei3-topic-id="${escapeHtml(t.topic_id)}" onclick="window.ei3OpenChapter('${escapeHtml(ch.chapter_id)}','${escapeHtml(t.topic_id)}')">${Number(t.topic_order)}. ${escapeHtml(t.title)}</button>`
-                                    )
-                                    .join('')}
-                                </div>`
-                              : `<div class="tiny muted mt-2">No mapped topics yet.</div>`
-                          }
-                        </article>`;
-                      })
-                      .join('')
-                  : `<div class="empty"><b>No chapters match your search</b></div>`
-              }
-            </div>`
-          : ''
-      }
-    </section>
+          </div>`
+        : ''
+    }
 
     ${
       ei3CatalogState.selectedChapterId
-        ? `<section id="ei3ChapterWorkspace" class="card pad-lg mb-6" aria-label="Chapter Learning Workspace" style="border:1px solid var(--indigo)">
+        ? `<section id="ei3ChapterWorkspace" class="card pad-lg mb-5 learn-lesson-card" aria-label="Lesson Workspace">
+            <div class="flex-b items-center wrap gap-2 mb-3">
+              <button type="button" class="btn btn-sm btn-ghost" id="btnLearnBackChapters" onclick="window.ei3CloseLesson()">&larr; Back to ${escapeHtml(activeSubj?.name || 'Chapters')}</button>
+              <div class="flex gap-2 wrap">
+                ${prevTopic ? `<button type="button" class="btn btn-sm btn-outline" onclick="window.ei3OpenChapter('${escapeHtml(ei3CatalogState.selectedChapterId)}','${escapeHtml(prevTopic.topic_id)}')">&larr; Previous Topic</button>` : ''}
+                ${nextTopic ? `<button type="button" class="btn btn-sm btn-outline" onclick="window.ei3OpenChapter('${escapeHtml(ei3CatalogState.selectedChapterId)}','${escapeHtml(nextTopic.topic_id)}')">Next Topic &rarr;</button>` : ''}
+              </div>
+            </div>
             ${
               ei3CatalogState.workspaceLoading
-                ? `<p class="tiny muted">Loading verified chapter workspace…</p>`
+                ? `<p class="tiny muted">Loading lesson content…</p>`
                 : ei3CatalogState.workspaceError
-                  ? `<div class="badge red">${escapeHtml(ei3CatalogState.workspaceError)}</div>`
+                  ? `<div class="card pad" role="alert" style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca">
+                      <b>Unable to load this lesson right now.</b>
+                      <p class="tiny mt-1" style="margin:0">${escapeHtml(ei3CatalogState.workspaceError)}</p>
+                    </div>`
                   : ws
-                    ? `<div>
-                        <div class="flex-b items-center mb-3" style="flex-wrap:wrap;gap:8px">
-                          <div>
-                            <span class="badge indigo" style="font-size:10px">Chapter ${Number(ws.chapter_number)}</span>
-                            <h3 style="margin:6px 0 2px 0;font-size:17px;font-weight:800">${escapeHtml(ws.chapter_title)}</h3>
-                            <p class="tiny muted" style="margin:0">${escapeHtml(ws.subject_name)} · Grade ${Number(ws.standard_grade || 0)} · Mastery Status: ${escapeHtml(String(ws.mastery_evidence_status || 'INSUFFICIENT_EVIDENCE'))}</p>
-                          </div>
+                    ? `<article class="learn-reading">
+                        <div class="tiny" style="color:var(--text-3);font-weight:700;margin-bottom:4px">
+                          ${escapeHtml(ws.subject_name || '')} · Chapter ${Number(ws.chapter_number || 0)}: ${escapeHtml(ws.chapter_title || '')}
                         </div>
+                        <h2 class="h2" style="margin:0 0 14px 0">${escapeHtml(activeTopic?.title || ws.chapter_title || 'Lesson')}</h2>
                         ${
                           rag?.status === 'EVIDENCE_FOUND' && (rag?.chunks || []).length
-                            ? `<div style="display:flex;flex-direction:column;gap:10px">
+                            ? `<div class="learn-passages">
                                 ${rag.chunks
-                                  .map(
-                                    (c: any) => `<div style="padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border-2)">
-                                      <p style="margin:0 0 6px 0;font-size:13px;line-height:1.5">${escapeHtml(c?.metadata?.text || '')}</p>
-                                      <div class="tiny muted">Source: ${escapeHtml(c?.metadata?.textbook_title || 'Unknown')} · Page ${escapeHtml(String(c?.metadata?.pdf_page_number ?? '—'))} · Status: HUMAN_APPROVED</div>
-                                    </div>`
-                                  )
+                                  .map((c: any) => {
+                                    const eq = c?.metadata?.equation_latex;
+                                    const img = c?.metadata?.diagram_url;
+                                    const alt = c?.metadata?.diagram_alt || 'Textbook diagram';
+                                    const pageNum = c?.metadata?.pdf_page_number;
+                                    const bookTitle = c?.metadata?.textbook_title || 'Textbook Reference';
+                                    return `<div class="learn-passage">
+                                      <p class="learn-passage-text">${escapeHtml(c?.metadata?.text || '')}</p>
+                                      ${eq ? `<div class="learn-math-scroll" aria-label="Mathematical expression">${escapeHtml(String(eq))}</div>` : ''}
+                                      ${img ? `<figure class="learn-figure"><img src="${escapeHtml(String(img))}" alt="${escapeHtml(String(alt))}" loading="lazy" /><figcaption class="tiny muted">${escapeHtml(String(alt))}</figcaption></figure>` : ''}
+                                      <div class="learn-citation">Source: ${escapeHtml(String(bookTitle))}${pageNum != null ? `, Page ${escapeHtml(String(pageNum))}` : ''}</div>
+                                    </div>`;
+                                  })
                                   .join('')}
                               </div>`
-                            : `<div class="empty" style="padding:18px"><b>INSUFFICIENT_EVIDENCE — Approved textbook content unavailable</b><p class="tiny muted">Only HUMAN_APPROVED content with student_learning=True is shown to students. No unapproved passages or fabricated answers are displayed.</p></div>`
+                            : `<div class="learn-unavailable">
+                                <b>This lesson isn’t available yet.</b>
+                                <p class="tiny mt-1" style="color:var(--text-2);margin:4px 0 12px">Approved textbook content for this topic is still being prepared. You can explore another topic or open Concept Lab.</p>
+                                <div class="flex gap-2 wrap">
+                                  <button type="button" class="btn btn-sm btn-outline" onclick="window.ei3CloseLesson()">Explore Another Topic</button>
+                                  <button type="button" class="btn btn-sm btn-primary" data-go="student/concept-lab">Open Concept Lab</button>
+                                </div>
+                              </div>`
                         }
-                      </div>`
+                        <div class="learn-lesson-actions">
+                          ${
+                            practiceAvailable
+                              ? `<button type="button" class="btn btn-sm btn-primary" onclick="loadAdaptivePractice('${escapeHtml(ei3CatalogState.selectedTopicId || activeTopic?.topic_id || '')}')">Practise This Topic</button>`
+                              : `<span class="tiny muted">Practice questions for this topic are not available yet.</span>`
+                          }
+                          <button type="button" class="btn btn-sm btn-outline" onclick="window.openAIPanel && window.openAIPanel()">Ask AI Tutor</button>
+                        </div>
+                      </article>`
                     : ''
             }
           </section>`
         : ''
     }
+
+    <section class="card pad-lg mb-5" aria-label="Browse Subjects and Chapters">
+      <div class="learn-toolbar">
+        <div>
+          <h2 class="h4" style="margin:0">Choose a Subject</h2>
+        </div>
+        <input id="learnSearchInput" type="search" class="input learn-search" placeholder="Search chapters or topics…" aria-label="Search chapters or topics" value="${escapeHtml(ei3CatalogState.searchQuery)}" oninput="window.ei3SetSearch(this.value)" />
+      </div>
+
+      ${ei3CatalogState.error ? `<div class="card pad mb-3" role="alert" style="background:#fef2f2;color:#991b1b">${escapeHtml(ei3CatalogState.error)}</div>` : ''}
+      ${ei3CatalogState.loading ? `<p class="tiny muted">Loading your subjects and chapters…</p>` : ''}
+
+      ${
+        subjects.length
+          ? `<div role="tablist" aria-label="Subjects" class="learn-subjects">
+              ${subjects
+                .map(
+                  (su) => `
+                  <button type="button" role="tab" aria-selected="${activeSubj && su.subject_id === activeSubj.subject_id ? 'true' : 'false'}"
+                    data-learn-subject="${escapeHtml(su.subject_id)}"
+                    class="learn-subject-pill ${activeSubj && su.subject_id === activeSubj.subject_id ? 'active' : ''}"
+                    onclick="window.ei3SelectSubject('${escapeHtml(su.subject_id)}')">
+                    <b>${escapeHtml(su.name)}</b>
+                    <span>${Number(su.chapter_count || 0)} ch</span>
+                  </button>`
+                )
+                .join('')}
+            </div>`
+          : !ei3CatalogState.loading
+            ? `<div class="empty"><b>No subjects available</b><p class="tiny muted">No subjects are available for your current class selection.</p></div>`
+            : ''
+      }
+
+      ${
+        activeSubj
+          ? `<div class="learn-subject-meta">
+              <h3 class="h4" style="margin:0">${escapeHtml(activeSubj.name)} — Choose a Chapter</h3>
+              <span class="tiny muted">${Number(activeSubj.chapter_count || 0)} chapters · ${Number(activeSubj.topic_count || 0)} topics</span>
+            </div>
+            <div class="learn-chapters">
+              ${
+                filteredChapters.length
+                  ? filteredChapters
+                      .map((ch) => {
+                        const av = ch.availability || {};
+                        const isExpanded = ei3CatalogState.expandedChapterId === ch.chapter_id || Boolean(qLower);
+                        const topics: any[] = ch.topics || [];
+                        const lessonReady = Boolean(av.textbook_learning);
+                        return `
+                        <article class="learn-chapter-card ${isExpanded ? 'expanded' : ''}" data-ei3-chapter-id="${escapeHtml(ch.chapter_id)}">
+                          <button type="button" class="learn-chapter-toggle" data-learn-chapter="${escapeHtml(ch.chapter_id)}" aria-expanded="${isExpanded ? 'true' : 'false'}" onclick="window.ei3ToggleChapter('${escapeHtml(ch.chapter_id)}')">
+                            <div class="learn-chapter-info">
+                              <span class="badge indigo" style="font-size:10.5px">Chapter ${Number(ch.chapter_number)}</span>
+                              <b>${escapeHtml(ch.title)}</b>
+                              <span class="tiny muted">${topics.length} topic${topics.length === 1 ? '' : 's'}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                              <span class="status-pill ${lessonReady ? 'ready' : 'unavailable'}">${lessonReady ? 'Lesson Ready' : 'Coming Soon'}</span>
+                              <span class="tiny" aria-hidden="true">${isExpanded ? '▾' : '▸'}</span>
+                            </div>
+                          </button>
+                          ${
+                            isExpanded
+                              ? `<div class="learn-topic-list">
+                                  ${
+                                    topics.length
+                                      ? topics
+                                          .filter((t: any) => !qLower || String(t.title || '').toLowerCase().includes(qLower) || String(ch.title || '').toLowerCase().includes(qLower))
+                                          .map(
+                                            (t: any) => `
+                                            <button type="button" class="learn-topic-row ${ei3CatalogState.selectedTopicId === t.topic_id ? 'active' : ''}" data-learn-topic="${escapeHtml(t.topic_id)}" onclick="window.ei3OpenChapter('${escapeHtml(ch.chapter_id)}','${escapeHtml(t.topic_id)}')">
+                                              <span>${Number(t.topic_order)}. ${escapeHtml(t.title)}</span>
+                                              <span class="tiny" style="color:var(--indigo);font-weight:700">Read Lesson &rarr;</span>
+                                            </button>`
+                                          )
+                                          .join('')
+                                      : `<div class="tiny muted" style="padding:8px 4px">Topics for this chapter are being added.</div>`
+                                  }
+                                </div>`
+                              : ''
+                          }
+                        </article>`;
+                      })
+                      .join('')
+                  : `<div class="empty">
+                      <b>No chapters or topics match${qLower ? ` “${escapeHtml(ei3CatalogState.searchQuery.trim())}”` : ''}</b>
+                      ${qLower ? `<button type="button" class="btn btn-sm btn-outline mt-2" onclick="window.ei3SetSearch('')">Clear Search</button>` : ''}
+                    </div>`
+              }
+            </div>`
+          : ''
+      }
+    </section>
   </div>`;
 }
 
