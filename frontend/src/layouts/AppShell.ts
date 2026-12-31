@@ -133,6 +133,26 @@ export const CRUMBS: Record<string, string[]> = {
   'teacher/review': ['Teaching', 'Question Review'],
 };
 
+export const SIDEBAR_COLLAPSED_STORAGE_KEY = 'edunavika_sidebar_collapsed';
+
+export function getSidebarCollapsed(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setSidebarCollapsed(collapsed: boolean): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, collapsed ? '1' : '0');
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 export function renderAppShell(user: User, currentRoute: string, pageHtml: string): string {
   const rawRole = String(user.role || 'student').toLowerCase();
   const role: 'student' | 'teacher' = rawRole === 'student' ? 'student' : 'teacher';
@@ -167,6 +187,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
   const examMeta = getExamMetadata(currentExam);
   const needsProfileCorrection = role === 'student' && user.grade_number !== 11 && user.grade_number !== 12;
   const activeGroups = groups;
+  const isSidebarCollapsed = getSidebarCollapsed();
 
   const navHtml = activeGroups
     .map(g => {
@@ -185,6 +206,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
         <div class="nav-item ${active ? 'on' : ''}" data-go="${it.id}" role="button" tabindex="0" ${active ? 'aria-current="page"' : ''} title="${escapeHtml(itemLabel)}">
           ${icon(it.icon)}<span class="lbl">${escapeHtml(itemLabel)}</span>
           ${badge ? `<span class="bdg">${badge}</span>` : ''}
+          <span class="tip" aria-hidden="true">${escapeHtml(itemLabel)}</span>
         </div>`;
         })
         .join('')}
@@ -195,15 +217,18 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
   return `
 <div id="app" class="app">
   <a href="#main" class="skip-link">${escapeHtml(t('shell.skipToMain', 'Skip to main content'))}</a>
-  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+  <aside class="sidebar${isSidebarCollapsed ? ' collapsed' : ''}" id="sidebar" aria-label="Primary navigation">
     <div class="side-head">
       <div class="side-mark">E</div>
       <div class="side-brand">
         <b>EduNavika</b>
         <span style="font-size:10px;color:var(--text-3);font-weight:600;letter-spacing:.02em">${escapeHtml(t('shell.platformSubtitle', 'Adaptive Learning Platform'))}</span>
       </div>
-      <button class="side-toggle" id="btnToggleSidebar" title="Collapse sidebar" aria-label="Collapse sidebar">
+      <button class="side-toggle" id="btnToggleSidebar" title="${isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-label="${isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}" aria-expanded="${!isSidebarCollapsed}">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button class="side-close-mobile" id="btnCloseSidebar" type="button" title="Close navigation menu" aria-label="Close navigation menu">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
       </button>
     </div>
     <nav class="side-nav" id="sideNav">${navHtml}</nav>
@@ -212,6 +237,7 @@ export function renderAppShell(user: User, currentRoute: string, pageHtml: strin
       <div class="info"><b id="sideName">${escapeHtml(user.full_name)}</b><span id="sideMeta">${escapeHtml(role === 'student' ? (needsProfileCorrection ? t('shell.setupRequired', 'Setup Required') : user.grade || t('shell.class1112', 'Class 11–12')) : t('shell.faculty', 'Faculty'))} &middot; ${role === 'student' ? examMeta.shortLabel : escapeHtml(user.section || t('shell.science', 'Science'))}</span></div>
     </div>
   </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
   <div class="content">
     <header class="topbar">

@@ -12,7 +12,7 @@ import {
 } from '../features/auth/Login';
 import { renderLanding, bindLandingEvents } from '../features/auth/LandingView';
 import { renderReview1Showcase, bindReview1ShowcaseEvents } from '../features/showcase/Review1Showcase';
-import { renderAppShell } from '../layouts/AppShell';
+import { renderAppShell, setSidebarCollapsed } from '../layouts/AppShell';
 import { getCurrentUser, isAuthenticated, getRole, authService } from '../services/authService';
 import {
   studentDashboard,
@@ -348,22 +348,45 @@ export function renderCurrentRoute(): void {
 }
 
 function bindShellInteractions(): void {
-  // Sidebar collapse toggle
+  // Sidebar collapse toggle (persisted across route navigation)
   const btnToggle = document.getElementById('btnToggleSidebar');
   const sidebar = document.getElementById('sidebar');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  const closeDrawer = () => {
+    sidebar?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  };
+
   if (btnToggle && sidebar) {
     btnToggle.onclick = () => {
-      sidebar.classList.toggle('collapsed');
+      const collapsed = sidebar.classList.toggle('collapsed');
+      setSidebarCollapsed(collapsed);
+      btnToggle.setAttribute('aria-expanded', String(!collapsed));
+      btnToggle.setAttribute('title', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      btnToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
     };
   }
 
-  // Mobile burger toggle
+  // Mobile burger & drawer close
   const btnBurger = document.getElementById('btnBurger');
   if (btnBurger && sidebar) {
     btnBurger.onclick = () => {
-      sidebar.classList.toggle('open');
+      const isOpen = sidebar.classList.toggle('open');
+      backdrop?.classList.toggle('open', isOpen);
     };
   }
+  const btnCloseSidebar = document.getElementById('btnCloseSidebar');
+  if (btnCloseSidebar) {
+    btnCloseSidebar.onclick = closeDrawer;
+  }
+  if (backdrop) {
+    backdrop.onclick = closeDrawer;
+  }
+  sidebar?.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      if (window.innerWidth <= 960) closeDrawer();
+    });
+  });
 
   // Sign out button
   const btnLogout = document.getElementById('btnAppLogout');
