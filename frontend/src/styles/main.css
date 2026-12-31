@@ -1433,6 +1433,45 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
+/* UI-10 Mobile-First Teacher Intelligence & Academic Workspace */
+.teacher-filter-row{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.teacher-student-cards{
+  display:none;
+}
+.teacher-student-card{
+  padding:12px 14px;
+  border-bottom:1px solid var(--border-2);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.teacher-student-card:last-child{
+  border-bottom:none;
+}
+@media (max-width: 768px){
+  .teacher-student-table-wrap{
+    display:none;
+  }
+  .teacher-student-cards{
+    display:block;
+  }
+  .teacher-filter-row .inp{
+    max-width:100% !important;
+    width:100%;
+  }
+}
+@media (max-width: 900px){
+  .sb:not(.open){
+    transform:translateX(-100%);
+    visibility:hidden;
+  }
+}
+
 /* Accessible animations & reduced motion preference */
 @media (prefers-reduced-motion: reduce){
   *, ::before, ::after{

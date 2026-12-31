@@ -56,35 +56,24 @@ export const NAV: Record<'student' | 'teacher', NavGroup[]> = {
 
   teacher: [
     {
-      group: 'Main',
+      group: 'Workspace',
       items: [
-        { id: 'teacher/dashboard', label: 'Dashboard', icon: 'home' },
-        { id: 'teacher/classes', label: 'My Classes', icon: 'graduation' },
+        { id: 'teacher/dashboard', label: 'Home', icon: 'home' },
+        { id: 'teacher/classes', label: 'Classes', icon: 'graduation' },
         { id: 'teacher/students', label: 'Students', icon: 'users' },
-        { id: 'teacher/subjects', label: 'Subjects', icon: 'book' },
       ],
     },
     {
-      group: 'Teaching',
+      group: 'Academic',
       items: [
         { id: 'teacher/assessments', label: 'Assessments', icon: 'clipboard' },
         { id: 'teacher/review', label: 'Question Review', icon: 'check' },
-        { id: 'teacher/assignments', label: 'Assignments', icon: 'edit' },
-        { id: 'teacher/attendance', label: 'Attendance', icon: 'check' },
-        { id: 'teacher/content', label: 'Content', icon: 'folder' },
+        { id: 'teacher/analytics', label: 'Progress', icon: 'chart' },
       ],
     },
     {
-      group: 'Insights',
+      group: 'Account',
       items: [
-        { id: 'teacher/analytics', label: 'Analytics', icon: 'chart' },
-        { id: 'teacher/revision', label: 'Revision Insights', icon: 'refresh' },
-      ],
-    },
-    {
-      group: 'Support',
-      items: [
-        { id: 'teacher/notifications', label: 'Notifications', icon: 'bell' },
         { id: 'teacher/profile', label: 'Profile', icon: 'users' },
       ],
     },

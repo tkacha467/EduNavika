@@ -100,8 +100,8 @@ describe('Role-Aware Router & Application Shell', () => {
   it('should render teacher dashboard view markup cleanly', () => {
     authService.setRole('teacher');
     const html = ROUTES['teacher/dashboard']();
-    expect(html).toContain('Live Classroom &amp; Cohort Intelligence');
-    expect(html).toContain('Student intelligence directory');
+    expect(html).toContain('Class Overview');
+    expect(html).toContain('Student directory');
   });
 });
 
