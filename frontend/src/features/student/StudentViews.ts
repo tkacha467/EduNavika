@@ -41,6 +41,7 @@ import { UI } from '../../services/uiState';
 import { request } from '../../services/api';
 import { escapeHtml } from '../../utils/sanitize';
 import { StudentProgressResponse, RevisionPlanResponse, RevisionPlanItem, GamificationResponse } from '../../types';
+import { chapterExamService, ExamSessionSummary } from '../../services/chapterExamService';
 import { t, getLanguage } from '../../utils/i18n';
 import { getExamMetadata, onExamChange, getSelectedExam } from '../../services/examService';
 import { competitiveService, ExamPaperItem, AssessmentSession, AssessmentSubmission } from '../../services/competitiveService';
@@ -107,6 +108,10 @@ export function clearStudentViewsExamCache(): void {
   progressState.data = undefined;
   progressState.loading = false;
   progressState.error = null;
+  examHistoryState.sessions = [];
+  examHistoryState.loadedOnce = false;
+  examHistoryState.loading = false;
+  examHistoryState.error = null;
   practiceState.questions = [];
   practiceState.currentIndex = 0;
   practiceState.submitted = false;
@@ -2122,61 +2127,79 @@ export function studentKnowledge(): string {
   const revDue = revisionPlanState.data?.due_today_count ?? 0;
   const unresolvedMistakes = mistakeNotebookState.summary.unresolved_count;
   const topics = p?.topics ?? [];
+  const practicedTopics = topics.filter((t) => t.total_attempts > 0);
+  const plainMasteryLabel = (lvl: string): string => {
+    switch (String(lvl || '').toUpperCase()) {
+      case 'MASTERED':
+        return 'Strong';
+      case 'PROFICIENT':
+        return 'Doing Well';
+      case 'DEVELOPING':
+        return 'Developing';
+      case 'NOVICE':
+        return 'Needs Practice';
+      default:
+        return 'Not Practised Yet';
+    }
+  };
 
   return `
-  <div class="page edu-fade-in">
+  <div class="page edu-fade-in" id="studentKnowledgeContainer">
     ${renderActiveExamBanner()}
-    ${pageHead('Knowledge DNA & Topic Readiness', 'Observed performance & evidence sufficiency', 'Distinguishes observed accuracy, operational mastery estimates, unresolved mistakes, and scientific model readiness.')}
+    ${pageHead('Knowledge DNA & Topic Readiness', 'Your topic-by-topic progress', 'See which topics are going well, which ones need practice, and what to review next.')}
     ${renderConceptPerformanceMapCard()}
 
-    <div class="grid g-4 mb-6">
+    <div class="prog-overview-grid mb-6">
       ${statBlock('Observed Accuracy', isZero ? 'Insufficient evidence' : `${accuracy.toFixed(1)}%`, isZero ? '0 submitted attempts' : `${p?.overall.correct_attempts ?? 0}/${totalAttempts} correct`, 'chart', isZero ? 'down' : 'up')}
-      ${statBlock('Evidence Sufficiency', isZero ? 'UNASSESSED' : 'OBSERVED', `${p?.overall.topics_studied ?? 0} of ${p?.overall.total_topics_available ?? 0} topics`, 'book', isZero ? 'down' : 'up')}
-      ${statBlock('Unresolved Mistakes', String(unresolvedMistakes), `${mistakeNotebookState.summary.repeated_count} repeated`, 'edit', unresolvedMistakes === 0 ? 'up' : 'down')}
-      ${statBlock('Revision Status', `${revDue} due`, `${revisionPlanState.data?.upcoming_count ?? 0} upcoming`, 'refresh', revDue === 0 ? 'up' : 'down')}
-    </div>
-
-    <div class="card pad mb-6" role="status" aria-label="Scientific Retention Model Status">
-      <div class="flex-b wrap gap-3">
-        <div>
-          <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase">Scientific Retention Predictions</div>
-          <h3 class="h4" style="margin:2px 0">Model Status: NOT_READY (MODEL_UNAVAILABLE)</h3>
-          <p class="tiny" style="color:var(--text-2);margin:0">
-            0 authorized longitudinal observations collected. Predicted forgetting probabilities, forgetting dates, and learning rates are withheld until scientific validation completes.
-          </p>
-        </div>
-        <span class="status-pill unavailable">NOT_READY</span>
-      </div>
+      ${statBlock('Topics Practised', isZero ? 'UNASSESSED' : `${p?.overall.topics_studied ?? 0} / ${p?.overall.total_topics_available ?? 0}`, `${p?.overall.topics_studied ?? 0} of ${p?.overall.total_topics_available ?? 0} topics`, 'book', isZero ? 'down' : 'up')}
+      ${statBlock('Mistakes to Review', String(unresolvedMistakes), `${mistakeNotebookState.summary.repeated_count} repeated`, 'edit', unresolvedMistakes === 0 ? 'up' : 'down')}
+      ${statBlock('Revision Due', `${revDue} due`, `${revisionPlanState.data?.upcoming_count ?? 0} upcoming`, 'refresh', revDue === 0 ? 'up' : 'down')}
     </div>
 
     ${
       isZero
-        ? `<div class="card pad-lg" style="text-align:center;color:var(--text-3)">
+        ? `<div class="card pad-lg mb-5" style="text-align:center;color:var(--text-3)">
              <h3 class="h3 mb-2">Insufficient Observed Evidence</h3>
              <p style="font-size:13px;max-width:480px;margin:0 auto 14px auto">
-               No assessment attempts have been recorded yet. Complete an approved chapter practice or assessment to populate your operational mastery breakdown.
+               Start practising to see your topic-by-topic progress. Complete a chapter check or timed test to unlock topic summaries.
              </p>
              <button type="button" class="btn btn-primary btn-sm" data-go="student/learning">Explore Approved Chapters</button>
            </div>`
-        : `<div class="card pad">
-             <h3 class="h4 mb-3">Observed Topic Mastery Estimates</h3>
-             <div style="display:flex;flex-direction:column;gap:10px">
-               ${topics
-                 .filter((t) => t.total_attempts > 0)
+        : `<div class="card pad mb-5">
+             <div class="flex-b wrap gap-2 mb-3">
+               <h3 class="h4" style="margin:0">Practised Topics (${practicedTopics.length})</h3>
+               <button type="button" class="btn btn-xs btn-outline" data-go="student/mistakes">Review Mistakes</button>
+             </div>
+             <div>
+               ${practicedTopics
                  .map(
                    (t) => `
-                 <div class="flex-b" style="padding:8px 0;border-bottom:1px solid var(--border-2)">
-                   <div>
-                     <strong>${t.topic_title}</strong>
-                     <div class="tiny" style="color:var(--text-3)">${t.total_attempts} attempt(s) · Operational level: ${t.mastery_level}</div>
+                 <div class="prog-topic-row">
+                   <div style="min-width:0;flex:1">
+                     <strong>${escapeHtml(t.topic_title)}</strong>
+                     <div class="tiny" style="color:var(--text-3)">${escapeHtml(t.subject_name)} · ${t.correct_attempts}/${t.total_attempts} correct · ${plainMasteryLabel(t.mastery_level)}</div>
                    </div>
-                   <span class="badge ${t.accuracy >= 75 ? 'green' : t.accuracy >= 50 ? 'amber' : 'coral'}">${t.accuracy.toFixed(1)}%</span>
+                   <div class="flex gap-2 items-center">
+                     <span class="badge ${t.accuracy >= 75 ? 'green' : t.accuracy >= 50 ? 'amber' : 'coral'}">${t.accuracy.toFixed(0)}%</span>
+                     <button type="button" class="btn btn-xs btn-outline" onclick="loadAdaptivePractice('${escapeHtml(t.topic_id)}')">Practise</button>
+                   </div>
                  </div>`
                  )
                  .join('')}
              </div>
            </div>`
     }
+
+    <details class="card pad prog-details" role="status" aria-label="Scientific Retention Model Status">
+      <summary>
+        <span>About Your Progress Estimates</span>
+        <span class="status-pill unavailable">NOT_READY</span>
+      </summary>
+      <div class="tiny mt-3" style="color:var(--text-2);line-height:1.5">
+        <strong>Model Status: NOT_READY (MODEL_UNAVAILABLE)</strong> — Progress labels use your recorded answers and rule-based study intervals.
+        Forgetting probabilities and predicted forgetting dates are not shown.
+      </div>
+    </details>
   </div>`;
 }
 
@@ -2244,6 +2267,44 @@ export let progressState: {
   error: null,
 };
 
+export let examHistoryState: {
+  sessions: ExamSessionSummary[];
+  loading: boolean;
+  loadedOnce: boolean;
+  error: string | null;
+  studentId?: string;
+} = {
+  sessions: [],
+  loading: false,
+  loadedOnce: false,
+  error: null,
+};
+
+export async function loadStudentExamHistory(force: boolean = false): Promise<void> {
+  const user = getCurrentUser();
+  const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
+  if (examHistoryState.loading) return;
+  if (examHistoryState.loadedOnce && examHistoryState.studentId === studentId && !force) return;
+  const epoch = studentViewsEpoch;
+  examHistoryState.loading = true;
+  examHistoryState.error = null;
+  examHistoryState.studentId = studentId;
+  try {
+    const sessions = await chapterExamService.listSessions();
+    if (epoch !== studentViewsEpoch) return;
+    examHistoryState.sessions = Array.isArray(sessions) ? sessions : [];
+    examHistoryState.loadedOnce = true;
+  } catch (err: any) {
+    if (epoch === studentViewsEpoch) {
+      examHistoryState.error = err?.message || 'Unable to load examination history.';
+    }
+  } finally {
+    if (epoch === studentViewsEpoch) {
+      examHistoryState.loading = false;
+    }
+  }
+}
+
 export async function loadStudentProgress(force: boolean = false): Promise<void> {
   const user = getCurrentUser();
   const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
@@ -2274,354 +2335,326 @@ export async function loadStudentProgress(force: boolean = false): Promise<void>
   }
 }
 
+export interface SubjectPerformanceSummary {
+  subjectName: string;
+  attempted: number;
+  correct: number;
+  accuracy: number | null;
+  topicsPracticed: number;
+  totalTopics: number;
+}
+
+export function aggregateSubjectPerformance(
+  topics: Array<{
+    subject_name: string;
+    total_attempts: number;
+    correct_attempts: number;
+  }>
+): SubjectPerformanceSummary[] {
+  const bySubj = new Map<string, SubjectPerformanceSummary>();
+  for (const t of topics) {
+    const name = String(t.subject_name || 'General').trim() || 'General';
+    let row = bySubj.get(name);
+    if (!row) {
+      row = {
+        subjectName: name,
+        attempted: 0,
+        correct: 0,
+        accuracy: null,
+        topicsPracticed: 0,
+        totalTopics: 0,
+      };
+      bySubj.set(name, row);
+    }
+    row.totalTopics += 1;
+    const att = Number(t.total_attempts || 0);
+    const cor = Number(t.correct_attempts || 0);
+    row.attempted += att;
+    row.correct += cor;
+    if (att > 0) row.topicsPracticed += 1;
+  }
+  for (const row of bySubj.values()) {
+    row.accuracy = row.attempted > 0 ? Math.round((row.correct / row.attempted) * 1000) / 10 : null;
+  }
+  return Array.from(bySubj.values());
+}
+
 /* ---------- Learning Analytics & Progress Tracking ---------- */
 export function studentAnalytics(): string {
-  if (!progressState.data && !progressState.loading) {
-    loadStudentProgress().then(() => {
-      if (typeof window !== 'undefined' && window.location.hash.includes('student/analytics')) {
-        const root = document.getElementById('main');
-        if (root) {
-          root.innerHTML = studentAnalytics();
-        }
-      }
-    });
+  const refreshAnalytics = () => {
+    if (typeof window !== 'undefined' && window.location.hash.includes('student/analytics')) {
+      const root = document.getElementById('main');
+      if (root) root.innerHTML = studentAnalytics();
+    }
+  };
+  if (!progressState.data && !progressState.loading && !progressState.error) {
+    loadStudentProgress().then(refreshAnalytics);
+  }
+  if (!examHistoryState.loadedOnce && !examHistoryState.loading && !examHistoryState.error) {
+    loadStudentExamHistory().then(refreshAnalytics);
+  }
+
+  if (progressState.loading && !progressState.data) {
+    return `
+    <div class="page" id="studentProgressContainer">
+      ${pageHead('My Progress', 'Loading your progress', 'Fetching your practice and examination summary.')}
+      <div class="card pad-lg" role="status">Loading your learning progress...</div>
+    </div>`;
+  }
+
+  if (progressState.error && !progressState.data) {
+    return `
+    <div class="page" id="studentProgressContainer">
+      ${pageHead('My Progress', 'Progress unavailable', 'Showing recorded practice and examination results.')}
+      <div class="card pad-lg" role="alert" style="border-left:4px solid #dc2626">
+        <h3 class="h4 mb-2">We couldn't load your progress. Please try again.</h3>
+        <p class="tiny mb-3" style="color:var(--text-2)">Your past activity has not been lost. Retry to fetch your latest summary.</p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="loadStudentProgress(true).then(() => { const r = document.getElementById('main'); if(r) r.innerHTML = studentAnalytics(); })">Try Again</button>
+      </div>
+    </div>`;
   }
 
   const p = progressState.data;
-  const isZero = !p || p.overall.total_attempts === 0;
-
   const totalAttempts = p?.overall.total_attempts ?? 0;
   const correctAttempts = p?.overall.correct_attempts ?? 0;
+  const isZero = !p || totalAttempts === 0;
   const accuracy = p?.overall.overall_accuracy ?? 0;
   const topicsStudied = p?.overall.topics_studied ?? 0;
-  const totalTopics = p?.overall.total_topics_available ?? 1;
+  const totalTopics = p?.overall.total_topics_available ?? 0;
   const overallTrend = p?.overall.overall_trend ?? 'INSUFFICIENT_DATA';
-  const masteryDist = p?.overall.mastery_distribution ?? { unassessed: 1, novice: 0, developing: 0, proficient: 0, mastered: 0 };
-  const sw = p?.strengths_weaknesses ?? { strengths: [], weaknesses: [], developing: [], unassessed_count: 1 };
+  const sw = p?.strengths_weaknesses ?? { strengths: [], weaknesses: [], developing: [], unassessed_count: 0 };
   const journey = p?.learning_journey ?? [];
   const topics = p?.topics ?? [];
+  const subjectRows = aggregateSubjectPerformance(topics);
+  const attentionTopics = [...sw.weaknesses, ...sw.developing].slice(0, 6);
+  const sessions = examHistoryState.sessions || [];
+  const scoredJourney = journey.filter((e) => e.correctness !== null && e.correctness !== undefined).slice(0, 12).reverse();
 
-  const trendBadge = overallTrend === 'IMPROVING'
-    ? '<span class="badge green">↑ Improving</span>'
-    : overallTrend === 'DECLINING'
-    ? '<span class="badge coral">↓ Declining</span>'
-    : overallTrend === 'STABLE'
-    ? '<span class="badge teal">→ Stable</span>'
-    : '<span class="badge grey">Baseline</span>';
-
-  // Calculate percentage segments for mastery bar
-  const totalForBar = Math.max(totalTopics, 1);
-  const pMastered = Math.round((masteryDist.mastered / totalForBar) * 100);
-  const pProficient = Math.round((masteryDist.proficient / totalForBar) * 100);
-  const pDeveloping = Math.round((masteryDist.developing / totalForBar) * 100);
-  const pNovice = Math.round((masteryDist.novice / totalForBar) * 100);
-  const pUnassessed = Math.max(0, 100 - (pMastered + pProficient + pDeveloping + pNovice));
+  const trendBadge =
+    overallTrend === 'IMPROVING'
+      ? '<span class="badge green">Improving</span>'
+      : overallTrend === 'DECLINING'
+      ? '<span class="badge coral">Needs Review</span>'
+      : overallTrend === 'STABLE'
+      ? '<span class="badge teal">Steady</span>'
+      : '<span class="badge grey">Not enough history</span>';
 
   return `
-  <div class="page">
+  <div class="page edu-fade-in" id="studentProgressContainer">
     ${renderActiveExamBanner()}
     ${pageHead(
-      'Learning Progress & Journey',
-      'Continuous on-device progress tracking',
-      `Empirical telemetry, syllabus mastery distribution, and real-time learning history for Class 11–12 Science (${p?.overall.subject_name || 'Science'}).`,
-      '<button class="btn btn-sm btn-outline" onclick="loadStudentProgress(true).then(() => { const r = document.getElementById(\'main\'); if(r) r.innerHTML = studentAnalytics(); toast(\'Progress Refreshed\',\'Empirical telemetry updated\',\'good\'); })">' + icon('refresh') + ' Refresh</button>'
+      'My Progress',
+      'How you are doing across subjects and tests',
+      'Showing recorded practice and examination results for Class 11–12 Science.',
+      '<button type="button" class="btn btn-sm btn-outline" onclick="Promise.all([loadStudentProgress(true), loadStudentExamHistory(true)]).then(() => { const r = document.getElementById(\'main\'); if(r) r.innerHTML = studentAnalytics(); toast(\'Progress Refreshed\',\'Updated with latest activity\',\'good\'); })">' + icon('refresh') + ' Refresh</button>'
     )}
 
-    <!-- OVERALL METRICS -->
-    <div class="grid g-4 mb-6">
-      ${statBlock('Questions Solved', `${totalAttempts}`, isZero ? 'No attempts yet' : `${correctAttempts} correct`, 'target', totalAttempts > 0 ? 'up' : 'down')}
-      ${statBlock('Overall Accuracy', isZero ? '--' : `${accuracy.toFixed(1)}%`, isZero ? 'Unassessed' : `${correctAttempts} of ${totalAttempts} answered correctly`, 'chart', accuracy >= 70 ? 'up' : 'down')}
-      ${statBlock('Syllabus Coverage', `${topicsStudied} / ${totalTopics}`, isZero ? `0 of ${totalTopics} topics studied` : `${topicsStudied} of ${totalTopics} supported topics studied (${Math.round((topicsStudied / totalTopics) * 100)}%)`, 'book', 'up')}
+    <!-- A. LEARNING OVERVIEW -->
+    <div class="prog-overview-grid mb-6">
+      ${statBlock('Questions Attempted', String(totalAttempts), isZero ? 'Start practising to see your progress' : `${correctAttempts} answered correctly`, 'target', totalAttempts > 0 ? 'up' : 'down')}
+      ${statBlock('Observed Practice Accuracy', isZero ? 'Not yet assessed' : `${accuracy.toFixed(1)}%`, isZero ? '0 attempts recorded' : `${correctAttempts} of ${totalAttempts} correct`, 'chart', accuracy >= 70 ? 'up' : 'down')}
+      ${statBlock('Topics Practised', `${topicsStudied} / ${totalTopics}`, `${topicsStudied} of ${totalTopics} topics attempted`, 'book', topicsStudied > 0 ? 'up' : 'down')}
       <div class="stat-card">
-        <div class="stat-l">Learning Trend</div>
-        <div class="stat-v" style="display:flex;align-items:center;gap:8px;font-size:18px;margin-top:6px">
+        <div class="stat-l">Recent Trend</div>
+        <div class="stat-v" style="display:flex;align-items:center;gap:8px;font-size:17px;margin-top:6px">
           ${trendBadge}
         </div>
         <div class="stat-s tiny muted" style="margin-top:4px">
-          ${p?.overall.recent_activity_at ? `Last active: ${new Date(p.overall.recent_activity_at).toLocaleDateString()}` : (p?.overall.subject_name || 'Class 11–12 Science')}
+          ${p?.overall.recent_activity_at ? `Last active: ${new Date(p.overall.recent_activity_at).toLocaleDateString()}` : 'Based on your recent practice'}
         </div>
       </div>
     </div>
 
-    <!-- MASTERY DISTRIBUTION -->
+    ${
+      isZero && sessions.length === 0
+        ? `<div class="card pad-lg mb-6" style="text-align:center">
+             <h3 class="h3 mb-2">Start practising to see your progress</h3>
+             <p class="tiny mb-4" style="color:var(--text-2);max-width:440px;margin-left:auto;margin-right:auto">
+               Once you solve practice questions or complete a timed test, your subject progress, topics to review, and test results will appear here.
+             </p>
+             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+               <button type="button" class="btn btn-primary btn-sm" onclick="navigate('student/practice')">Practise Questions</button>
+               <button type="button" class="btn btn-outline btn-sm" onclick="navigate('student/exams')">Take a Timed Test</button>
+             </div>
+           </div>`
+        : ''
+    }
+
+    <!-- B. SUBJECT PERFORMANCE -->
     <div class="card pad mb-6">
-      <div class="flex-b mb-2" style="align-items:center">
+      <div class="flex-b wrap gap-2 mb-3">
         <div>
-          <h3 style="font-size:15px;font-weight:700;margin:0">Syllabus Mastery Distribution</h3>
-          <p class="tiny muted" style="margin-top:2px">4-tier empirical mastery model for ${p?.overall.subject_name || 'Science'} (Class 11–12 Science)</p>
+          <h3 class="h4" style="margin:0">Subject Performance</h3>
+          <p class="tiny muted" style="margin:2px 0 0 0">Observed practice accuracy grouped by subject (all time)</p>
         </div>
-        <span class="badge grey">${p?.overall.subject_name ? `${p.overall.subject_name}: ` : ''}${totalTopics} Supported Topics</span>
       </div>
-
-      <!-- Segmented Bar -->
-      <div role="img" aria-label="Mastery distribution: ${masteryDist.mastered} mastered, ${masteryDist.proficient} proficient, ${masteryDist.developing} developing, ${masteryDist.novice} novice, ${masteryDist.unassessed} unassessed topics" style="height:16px;border-radius:8px;overflow:hidden;background:#E2E8F0;display:flex;margin:14px 0 10px 0;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)">
-        ${pMastered > 0 ? `<div style="width:${pMastered}%;background:#2E9B68;title:'Mastered: ${masteryDist.mastered}'"></div>` : ''}
-        ${pProficient > 0 ? `<div style="width:${pProficient}%;background:#18A6A6;title:'Proficient: ${masteryDist.proficient}'"></div>` : ''}
-        ${pDeveloping > 0 ? `<div style="width:${pDeveloping}%;background:#4F46E5;title:'Developing: ${masteryDist.developing}'"></div>` : ''}
-        ${pNovice > 0 ? `<div style="width:${pNovice}%;background:#D97706;title:'Novice: ${masteryDist.novice}'"></div>` : ''}
-        ${pUnassessed > 0 ? `<div style="width:${pUnassessed}%;background:#94A3B8;title:'Unassessed: ${masteryDist.unassessed}'"></div>` : ''}
-      </div>
-
-      <!-- Legend -->
-      <div class="flex gap-4 wrap" style="font-size:12px;margin-top:8px">
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#2E9B68"></span>Mastered: <b>${masteryDist.mastered}</b></span>
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#18A6A6"></span>Proficient: <b>${masteryDist.proficient}</b></span>
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#4F46E5"></span>Developing: <b>${masteryDist.developing}</b></span>
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#D97706"></span>Novice: <b>${masteryDist.novice}</b></span>
-        <span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#94A3B8"></span>Unassessed: <b>${masteryDist.unassessed}</b></span>
-      </div>
+      ${
+        subjectRows.length === 0
+          ? `<div class="tiny muted">No subject practice recorded yet.</div>`
+          : `<div class="prog-subject-grid">
+              ${subjectRows
+                .map(
+                  (s) => `
+                <div class="card pad" style="background:var(--surface-2,#f8fafc)">
+                  <div class="flex-b items-center mb-1">
+                    <strong>${escapeHtml(s.subjectName)}</strong>
+                    <span class="badge ${s.accuracy === null ? 'grey' : s.accuracy >= 70 ? 'green' : s.accuracy >= 50 ? 'amber' : 'coral'}">${
+                    s.accuracy === null ? 'No attempts yet' : `${s.accuracy.toFixed(0)}%`
+                  }</span>
+                  </div>
+                  <div class="tiny" style="color:var(--text-2)">
+                    ${s.attempted === 0 ? '0 questions attempted' : `${s.correct} / ${s.attempted} correct`} · ${s.topicsPracticed}/${s.totalTopics} topics practised
+                  </div>
+                </div>`
+                )
+                .join('')}
+            </div>`
+      }
     </div>
 
-    <!-- STRENGTHS & WEAKNESSES -->
-    <div class="grid g-3 mb-6">
-      <!-- Strengths -->
+    <!-- C. TOPICS REQUIRING ATTENTION & D. EXAMINATION HISTORY -->
+    <div class="prog-two-col mb-6">
       <div class="card pad">
-        <div class="card-h mb-3" style="padding:0;border:none">
-          <h3 style="font-size:14px;color:var(--green);display:flex;align-items:center;gap:6px">
-            ${icon('check', 'ic-sm')} Strengths (${sw.strengths.length})
-          </h3>
+        <div class="flex-b wrap gap-2 mb-3">
+          <h3 class="h4" style="margin:0">Topics Needing Attention</h3>
+          <button type="button" class="btn btn-xs btn-outline" onclick="navigate('student/revision')">Revision Plan</button>
         </div>
-        ${sw.strengths.length === 0 ? `
-          <div class="tiny muted" style="padding:14px 0">
-            ${isZero ? 'No topics assessed yet. Complete practice sessions to discover your strengths.' : 'Achieve ≥ 70% accuracy on active topics to promote them into Strengths.'}
-          </div>
-        ` : `
-          <ul style="list-style:none;padding:0;margin:0">
-            ${sw.strengths.map(t => `
-              <li class="flex-b items-center" style="padding:8px 0;border-bottom:1px solid var(--border-2);font-size:12.5px">
-                <div>
-                  <b>${t.topic_title}</b>
-                  <div class="tiny muted">${t.subject_name} · ${t.correct_attempts}/${t.total_attempts} correct</div>
-                </div>
-                <span class="badge green">${t.accuracy.toFixed(0)}%</span>
-              </li>
-            `).join('')}
-          </ul>
-        `}
-      </div>
-
-      <!-- Developing -->
-      <div class="card pad">
-        <div class="card-h mb-3" style="padding:0;border:none">
-          <h3 style="font-size:14px;color:var(--indigo, #4F46E5);display:flex;align-items:center;gap:6px">
-            ${icon('clock', 'ic-sm')} Developing (${sw.developing.length})
-          </h3>
-        </div>
-        ${sw.developing.length === 0 ? `
-          <div class="tiny muted" style="padding:14px 0">
-            ${isZero ? 'Baseline stage. Practicing topics will move them into the developing tier.' : 'No topics currently in developing tier.'}
-          </div>
-        ` : `
-          <ul style="list-style:none;padding:0;margin:0">
-            ${sw.developing.map(t => `
-              <li class="flex-b items-center" style="padding:8px 0;border-bottom:1px solid var(--border-2);font-size:12.5px">
-                <div>
-                  <b>${t.topic_title}</b>
-                  <div class="tiny muted">${t.subject_name} · ${t.accuracy.toFixed(0)}% acc</div>
-                </div>
-                <button class="btn btn-xs btn-outline" onclick="loadAdaptivePractice('${t.topic_id}')">Practice</button>
-              </li>
-            `).join('')}
-          </ul>
-        `}
-      </div>
-
-      <!-- Weaknesses -->
-      <div class="card pad">
-        <div class="card-h mb-3" style="padding:0;border:none">
-          <h3 style="font-size:14px;color:var(--coral);display:flex;align-items:center;gap:6px">
-            ${icon('alert', 'ic-sm')} Weak Areas (${sw.weaknesses.length})
-          </h3>
-        </div>
-        ${sw.weaknesses.length === 0 ? `
-          <div class="tiny muted" style="padding:14px 0">
-            ${isZero ? 'Clean slate. Topics with accuracy < 50% or high forgetting risk will appear here.' : '✨ No weak areas detected! Keep up the consistent work.'}
-          </div>
-        ` : `
-          <ul style="list-style:none;padding:0;margin:0">
-            ${sw.weaknesses.map(t => `
-              <li class="flex-b items-center" style="padding:8px 0;border-bottom:1px solid var(--border-2);font-size:12.5px">
-                <div>
-                  <b style="color:var(--coral)">${t.topic_title}</b>
-                  <div class="tiny muted">${t.accuracy.toFixed(0)}% acc · ${t.retention_risk} risk</div>
-                </div>
-                <button class="btn btn-xs btn-primary" onclick="loadAdaptivePractice('${t.topic_id}')">Remediate</button>
-              </li>
-            `).join('')}
-          </ul>
-        `}
-      </div>
-    </div>
-
-    <!-- TOPIC-WISE BREAKDOWN TABLE -->
-    <div class="card mb-6">
-      <div class="card-h flex-b items-center">
-        <div>
-          <h3>Curriculum Topic Performance</h3>
-          <p class="tiny muted">Class 11–12 Science curriculum breakdown with adaptive recommendations</p>
-        </div>
-        <span class="badge grey">${topics.length} Curriculum Units</span>
-      </div>
-      <div style="overflow-x:auto">
-        <table class="tbl" style="width:100%">
-          <thead>
-            <tr>
-              <th>Topic</th>
-              <th>Attempts</th>
-              <th style="min-width:140px">Accuracy</th>
-              <th>Mastery</th>
-              <th>Trend</th>
-              <th>Risk</th>
-              <th>Recommended Next</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${topics.length === 0 ? `
-              <tr><td colspan="8" class="text-center muted py-4">No curriculum topics registered.</td></tr>
-            ` : topics.map(t => {
-              const accColor = t.total_attempts === 0 ? 'grey' : t.accuracy >= 70 ? 'green' : t.accuracy >= 50 ? 'indigo' : 'coral';
-              const masteryBadge = t.mastery_level === 'MASTERED'
-                ? '<span class="badge green">Mastered</span>'
-                : t.mastery_level === 'PROFICIENT'
-                ? '<span class="badge teal">Proficient</span>'
-                : t.mastery_level === 'DEVELOPING'
-                ? '<span class="badge indigo">Developing</span>'
-                : t.mastery_level === 'NOVICE'
-                ? '<span class="badge amber">Novice</span>'
-                : '<span class="badge grey">Unassessed</span>';
-
-              const riskBadge = t.retention_risk === 'HIGH'
-                ? '<span class="badge coral">High</span>'
-                : t.retention_risk === 'MODERATE'
-                ? '<span class="badge amber">Moderate</span>'
-                : t.retention_risk === 'LOW'
-                ? '<span class="badge green">Low</span>'
-                : '<span class="badge grey">--</span>';
-
-              const trendIcon = t.trend === 'IMPROVING'
-                ? '<span style="color:var(--green)">↑ Improving</span>'
-                : t.trend === 'DECLINING'
-                ? '<span style="color:var(--coral)">↓ Declining</span>'
-                : t.trend === 'STABLE'
-                ? '<span style="color:var(--teal)">→ Stable</span>'
-                : '<span class="muted">--</span>';
-
-              return `
-                <tr>
-                  <td>
-                    <div style="font-weight:600;font-size:13px">${t.topic_title}</div>
-                    <div class="tiny muted">${t.subject_name}</div>
-                  </td>
-                  <td style="font-size:12.5px">${t.total_attempts > 0 ? `${t.correct_attempts} / ${t.total_attempts}` : '<span class="muted">0</span>'}</td>
-                  <td>
-                    <div class="flex gap-2 items-center" style="width:130px">
-                      ${progressBar(t.total_attempts > 0 ? t.accuracy : 0, accColor)}
-                      <b style="font-size:11.5px">${t.total_attempts > 0 ? `${t.accuracy.toFixed(0)}%` : '--'}</b>
+        ${
+          attentionTopics.length === 0
+            ? `<div class="tiny muted" style="padding:10px 0">
+                ${isZero ? 'Complete a few practice questions to see which topics need more review.' : 'No topics flagged for extra review right now.'}
+               </div>`
+            : `<div>
+                ${attentionTopics
+                  .map(
+                    (t) => `
+                  <div class="prog-topic-row">
+                    <div style="min-width:0;flex:1">
+                      <div style="font-weight:700;font-size:13.5px">${escapeHtml(t.topic_title)}</div>
+                      <div class="tiny muted">${escapeHtml(t.subject_name)} · ${t.correct_attempts}/${t.total_attempts} correct (${t.accuracy.toFixed(0)}%)</div>
                     </div>
-                  </td>
-                  <td>${masteryBadge}</td>
-                  <td style="font-size:12px">${trendIcon}</td>
-                  <td>${riskBadge}</td>
-                  <td>
-                    <div style="font-size:11.5px;font-weight:600">${t.recommended_difficulty}</div>
-                    <div class="tiny muted">${t.recommended_action.replace(/_/g, ' ')}</div>
-                  </td>
-                  <td>
-                    <button class="btn btn-xs btn-primary" onclick="loadAdaptivePractice('${t.topic_id}')">Practice</button>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn btn-xs btn-primary" onclick="loadAdaptivePractice('${escapeHtml(t.topic_id)}')">Practise Topic</button>
+                    </div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+        }
+      </div>
+
+      <div class="card pad" id="progExamHistoryCard">
+        <div class="flex-b wrap gap-2 mb-3">
+          <h3 class="h4" style="margin:0">Examination History</h3>
+          <button type="button" class="btn btn-xs btn-outline" onclick="navigate('student/exams')">Open Exams</button>
+        </div>
+        ${
+          examHistoryState.error
+            ? `<div class="tiny" style="color:#991b1b">${escapeHtml(examHistoryState.error)}</div>`
+            : sessions.length === 0
+            ? `<div class="tiny muted" style="padding:10px 0">You haven't completed a test yet.</div>`
+            : `<div>
+                ${sessions
+                  .slice(0, 6)
+                  .map((s) => {
+                    const stLabel = s.status === 'IN_PROGRESS' ? 'In Progress' : s.status === 'EXPIRED' ? 'Expired' : 'Submitted';
+                    const stClass = s.status === 'IN_PROGRESS' ? 'amber' : s.status === 'EXPIRED' ? 'grey' : 'green';
+                    const scoreText =
+                      s.status !== 'IN_PROGRESS' && s.total_score !== null && s.max_possible_score !== null
+                        ? `${s.total_score} / ${s.max_possible_score}`
+                        : 'Pending submission';
+                    return `
+                  <div class="prog-topic-row">
+                    <div style="min-width:0;flex:1">
+                      <div style="font-weight:700;font-size:13.5px">${escapeHtml(s.exam_code.replace(/_/g, ' '))} · ${s.total_questions} Qs</div>
+                      <div class="tiny muted">${scoreText}</div>
+                    </div>
+                    <div class="flex gap-2 items-center">
+                      <span class="badge ${stClass}">${stLabel}</span>
+                      <button type="button" class="btn btn-xs btn-outline" onclick="navigate('student/exams')">${
+                        s.status === 'IN_PROGRESS' ? 'Resume' : 'View Results'
+                      }</button>
+                    </div>
+                  </div>`;
+                  })
+                  .join('')}
+              </div>`
+        }
       </div>
     </div>
 
-    <!-- LEARNING JOURNEY (CHRONOLOGICAL EVENT STREAM) -->
-    <div class="card pad">
-      <div class="card-h mb-3 flex-b items-center" style="padding:0;border:none">
-        <div>
-          <h3>Chronological Learning Journey</h3>
-          <p class="tiny muted">Real-time learning event log recorded on-device</p>
-        </div>
-        <span class="badge teal">${journey.length} Recent Events</span>
-      </div>
-
-      ${journey.length === 0 ? `
-        <div style="padding:32px 16px;text-align:center;color:var(--text-3)">
-          <div style="font-size:28px;margin-bottom:6px">🧭</div>
-          <div style="font-weight:600;font-size:14px;color:var(--text-2);margin-bottom:4px">No Learning Events Recorded Yet</div>
-          <p class="tiny muted" style="max-width:380px;margin:0 auto 12px auto">
-            As you practice and submit curriculum questions, your learning events and response times will stream here chronologically.
-          </p>
-          <button class="btn btn-sm btn-primary" onclick="loadAdaptivePractice()">Start Practice Check</button>
-        </div>
-      ` : `
-        <div class="timeline" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
-          ${journey.map(e => {
-            const isCorrect = e.correctness === true;
-            const isWrong = e.correctness === false;
-            const iconBg = isCorrect ? '#E6F4EA' : isWrong ? '#FCE8E6' : '#EFF6FF';
-            const iconColor = isCorrect ? '#137333' : isWrong ? '#C5221F' : '#1D4ED8';
-            const iconSymbol = isCorrect ? '✓' : isWrong ? '✗' : 'ℹ';
-            const timeStr = new Date(e.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + new Date(e.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' });
-
-            return `
-              <div class="flex gap-3 items-center" style="padding:10px 14px;border-radius:10px;background:var(--bg-2, #F8FAFC);border:1px solid var(--border-2)">
-                <div style="width:32px;height:32px;border-radius:50%;background:${iconBg};color:${iconColor};display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0">
-                  ${iconSymbol}
+    <!-- E. EXPANDABLE TOPIC BREAKDOWN & ACTIVITY TREND -->
+    <details class="card pad mb-4 prog-details">
+      <summary>
+        <span>Topic Breakdown (${topics.length} topics)</span>
+        <span class="tiny muted">Tap to expand</span>
+      </summary>
+      <div class="mt-3">
+        ${
+          topics.length === 0
+            ? `<div class="tiny muted">No topics registered in this scope.</div>`
+            : topics
+                .map(
+                  (t) => `
+              <div class="prog-topic-row">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:600;font-size:13.5px">${escapeHtml(t.topic_title)}</div>
+                  <div class="tiny muted">${escapeHtml(t.subject_name)} · ${
+                    t.total_attempts > 0 ? `${t.correct_attempts}/${t.total_attempts} correct (${t.accuracy.toFixed(0)}%)` : 'Not practised yet'
+                  }</div>
                 </div>
-                <div style="flex:1;min-width:0">
-                  <div class="flex-b items-center">
-                    <div style="font-weight:700;font-size:13px">${e.topic_title}</div>
-                    <span class="tiny muted">${timeStr}</span>
-                  </div>
-                  <div class="flex gap-2 items-center wrap tiny muted" style="margin-top:2px">
-                    <span class="badge ${isCorrect ? 'green' : isWrong ? 'coral' : 'grey'}" style="font-size:10px;padding:1px 6px">
-                      ${isCorrect ? 'Correct' : isWrong ? 'Incorrect' : 'Interacted'}
-                    </span>
-                    <span>${e.event_type}</span>
-                    ${e.difficulty ? `<span>· Tier: <b>${e.difficulty}</b></span>` : ''}
-                    ${e.response_time_ms ? `<span>· Time: <b>${(e.response_time_ms / 1000).toFixed(1)}s</b></span>` : ''}
-                  </div>
+                <button type="button" class="btn btn-xs btn-outline" onclick="loadAdaptivePractice('${escapeHtml(t.topic_id)}')">Practise</button>
+              </div>`
+                )
+                .join('')
+        }
+      </div>
+    </details>
+
+    <details class="card pad prog-details">
+      <summary>
+        <span>Recent Practice Activity (${journey.length} events)</span>
+        <span class="tiny muted">Tap to expand</span>
+      </summary>
+      <div class="mt-3">
+        ${
+          scoredJourney.length < 2
+            ? `<div class="tiny muted mb-3">Not enough history for a trend chart yet (need at least 2 answered questions).</div>`
+            : `<div class="mb-3">
+                 <div class="tiny muted mb-1">Recent answered questions (green = correct, coral = incorrect)</div>
+                 <div class="prog-trend-strip" role="img" aria-label="Recent question outcomes across ${scoredJourney.length} attempts">
+                   ${scoredJourney
+                     .map(
+                       (ev, idx) =>
+                         `<div class="prog-trend-bar" style="height:${ev.correctness ? '56px' : '28px'};background:${
+                           ev.correctness ? '#16a34a' : '#dc2626'
+                         }" title="Attempt ${idx + 1}: ${escapeHtml(ev.topic_title)}">${ev.correctness ? '✓' : '✗'}</div>`
+                     )
+                     .join('')}
+                 </div>
+               </div>`
+        }
+        ${
+          journey.length === 0
+            ? `<div class="tiny muted">No learning events recorded yet.</div>`
+            : journey
+                .slice(0, 10)
+                .map(
+                  (e) => `
+              <div class="prog-topic-row">
+                <div style="min-width:0;flex:1">
+                  <div style="font-weight:600;font-size:13px">${escapeHtml(e.topic_title)}</div>
+                  <div class="tiny muted">${escapeHtml(e.subject_name)} · ${new Date(e.timestamp).toLocaleDateString()}</div>
                 </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `}
-    </div>
-
-    <!-- PLANNED RESEARCH ENHANCEMENTS -->
-    <div class="card pad mt-6" style="border-left:4px solid var(--teal);background:var(--surface-2)">
-      <div class="flex-b items-center mb-2 wrap gap-2">
-        <h3 style="font-size:15px;margin:0;color:var(--indigo)">Rule-Based Engine &amp; Planned Research Enhancements</h3>
-        <span class="badge teal">Research Transparency</span>
+                <span class="badge ${e.correctness === true ? 'green' : e.correctness === false ? 'coral' : 'grey'}">${
+                    e.correctness === true ? 'Correct' : e.correctness === false ? 'Incorrect' : 'Viewed'
+                  }</span>
+              </div>`
+                )
+                .join('')
+        }
       </div>
-      <p class="tiny" style="color:var(--text-2);line-height:1.6;margin-bottom:10px">
-        Current topic mastery tiers, post-delay decay detection (&ge; 7 days, baseline &ge; 70%, post-delay &le; 60%),
-        7-factor evidence strength scoring, and [1, 3, 7, 14, 30]-day spaced revision intervals are <b>deterministic rule-based heuristics</b>.
-      </p>
-      <div class="grid g-3">
-        <div class="landing-card" style="padding:12px">
-          <span class="badge grey mb-1">Planned</span>
-          <div style="font-weight:700;font-size:13px">Calibrated Forgetting Probability</div>
-          <div class="tiny" style="color:var(--text-3)">Supervised ML prediction using point-in-time features once longitudinal cohort labels are collected.</div>
-        </div>
-        <div class="landing-card" style="padding:12px">
-          <span class="badge grey mb-1">Planned</span>
-          <div style="font-weight:700;font-size:13px">Learning-Rate Estimation</div>
-          <div class="tiny" style="color:var(--text-3)">Duration-calibrated learning pace estimation (currently intentionally null in KnowledgeModelService).</div>
-        </div>
-        <div class="landing-card" style="padding:12px">
-          <span class="badge grey mb-1">Planned</span>
-          <div style="font-weight:700;font-size:13px">Five-Round Longitudinal Controller</div>
-          <div class="tiny" style="color:var(--text-3)">Structured 5-stage retention protocol (Diagnostic &rarr; Practice &rarr; Immediate &rarr; Delayed &rarr; Consolidation).</div>
-        </div>
-      </div>
-    </div>
-
+    </details>
   </div>`;
 }
 
@@ -5993,6 +6026,7 @@ if (typeof window !== 'undefined') {
   window.retryPracticeQuestion = retryPracticeQuestion;
   window.restartAdaptivePractice = restartAdaptivePractice;
   window.loadStudentProgress = loadStudentProgress;
+  window.loadStudentExamHistory = loadStudentExamHistory;
   window.loadStudentGamification = loadStudentGamification;
   window.studentAchievements = studentAchievements;
   window.studentMaterials = studentMaterials;

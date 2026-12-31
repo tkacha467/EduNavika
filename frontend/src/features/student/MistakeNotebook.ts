@@ -229,7 +229,7 @@ export function studentMistakeNotebook(): string {
       </p>
     </div>
 
-    <div class="grid g-4 mb-5" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+    <div class="mn-summary-grid mb-5">
       <div class="card pad"><div class="tiny">Total Recorded</div><div class="h2">${mistakeNotebookState.summary.total_entries}</div></div>
       <div class="card pad"><div class="tiny">Unresolved</div><div class="h2">${mistakeNotebookState.summary.unresolved_count}</div></div>
       <div class="card pad"><div class="tiny">Repeated Incorrect</div><div class="h2">${mistakeNotebookState.summary.repeated_count}</div></div>
@@ -248,8 +248,8 @@ export function studentMistakeNotebook(): string {
         : ''
     }
 
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
-      <select id="mnSubjectFilter" class="inp" style="max-width:200px">
+    <div class="mn-filter-row mb-4">
+      <select id="mnSubjectFilter" class="inp" style="max-width:200px" aria-label="Filter mistakes by subject">
         <option value="">All Subjects</option>
         ${subjects
           .map(
@@ -260,7 +260,7 @@ export function studentMistakeNotebook(): string {
           )
           .join('')}
       </select>
-      <select id="mnStatusFilter" class="inp" style="max-width:220px">
+      <select id="mnStatusFilter" class="inp" style="max-width:220px" aria-label="Filter mistakes by status">
         <option value="ALL" ${mistakeNotebookState.statusFilter === 'ALL' ? 'selected' : ''}>All Items</option>
         <option value="UNRESOLVED" ${mistakeNotebookState.statusFilter === 'UNRESOLVED' ? 'selected' : ''}>Unresolved Only</option>
         <option value="REPEATED" ${mistakeNotebookState.statusFilter === 'REPEATED' ? 'selected' : ''}>Repeated Incorrect</option>
@@ -269,35 +269,38 @@ export function studentMistakeNotebook(): string {
     </div>
 
     ${
-      filtered.length === 0
+      mistakeNotebookState.entries.length === 0
+        ? `<div class="card pad-lg" style="text-align:center">
+             <h3 class="h4 mb-1">No mistakes recorded yet</h3>
+             <p class="tiny muted" style="margin:0">Incorrect answers from your submitted tests will appear here for easy review.</p>
+           </div>`
+        : filtered.length === 0
         ? `<div class="card pad-lg">No mistake entries match the current filter.</div>`
         : filtered
             .map(
-              (e) => `
+              (e) => {
+                const statusBadgeLabel = e.resolved ? 'Practised Correctly' : 'Needs Review';
+                return `
           <div class="card pad mb-3">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
               <strong>${escapeHtml(e.subject_name)} · ${escapeHtml(e.chapter_title)} · ${escapeHtml(e.topic_title)}</strong>
-              <div style="display:flex;gap:6px">
-                <span class="badge ${e.classification === 'REPEATED_INCORRECT' ? 'coral' : 'amber'}">${escapeHtml(e.classification)}</span>
-                <span class="badge ${e.resolved ? 'green' : 'grey'}">${e.resolved ? 'Resolved' : 'Unresolved'}</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="badge ${e.classification === 'REPEATED_INCORRECT' ? 'coral' : 'amber'}" data-classification="${escapeHtml(e.classification)}">${escapeHtml(e.classification)}</span>
+                <span class="badge ${e.resolved ? 'green' : 'grey'}">${statusBadgeLabel}</span>
               </div>
             </div>
             <div style="font-size:14px;margin-bottom:6px">${escapeHtml(e.question_text)}</div>
             <div class="tiny" style="color:var(--text-2);margin-bottom:6px">
               Your Response: <strong>${escapeHtml(e.submitted_response)}</strong> ·
               Correct Answer: <strong>${escapeHtml(e.correct_answer || 'N/A')}</strong> ·
-              Incorrect Count: <strong>${e.incorrect_count}</strong>${
-                (e as any).resolution_type
-                  ? ` · Status: <strong>${escapeHtml(String((e as any).resolution_type))}</strong>`
-                  : ''
-              }
+              Incorrect Count: <strong>${e.incorrect_count}</strong>
             </div>
             ${
               e.solution
-                ? `<div class="tiny" style="background:var(--surface-2,#f8fafc);padding:8px 10px;border-radius:8px;margin-bottom:8px"><strong>Verified Explanation:</strong> ${escapeHtml(
+                ? `<div class="tiny" style="background:var(--surface-2,#f8fafc);padding:8px 10px;border-radius:8px;margin-bottom:8px"><strong>Explanation:</strong> ${escapeHtml(
                     e.solution
                   )}</div>`
-                : ''
+                : `<div class="tiny muted" style="margin-bottom:8px">No explanation available for this question.</div>`
             }
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               ${
@@ -310,7 +313,8 @@ export function studentMistakeNotebook(): string {
               <button type="button" class="btn btn-xs btn-outline" data-go="student/exams">Practice Chapter Exam</button>
               <button type="button" class="btn btn-xs btn-outline" data-go="student/pyqs">Related PYQs</button>
             </div>
-          </div>`
+          </div>`;
+              }
             )
             .join('')
     }

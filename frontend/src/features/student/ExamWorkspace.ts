@@ -516,6 +516,10 @@ function renderResultsView(): string {
   const res = examWorkspaceState.results;
   if (!res) return '';
   const pct = res.accuracy !== null ? `${Math.round(res.accuracy * 100)}%` : 'N/A';
+  const maxScore = Number(res.max_possible_score ?? 0);
+  const totalScore = Number(res.total_score ?? 0);
+  const scorePctText = maxScore > 0 ? `${Math.round((totalScore / maxScore) * 100)}%` : 'N/A';
+  const submissionStatusLabel = res.status === 'EXPIRED' ? 'Auto-Submitted (Time Expired)' : 'Confirmed Submission';
   const filteredReview = (res.question_review || []).filter((item) => {
     const attempted = (item.selected_options && item.selected_options.length > 0) || item.numerical_value !== null;
     if (examWorkspaceState.reviewFilter === 'incorrect') return attempted && !item.is_correct;
@@ -527,19 +531,19 @@ function renderResultsView(): string {
   <div class="page" id="examResultsContainer">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">
       <div>
-        <div class="tiny" style="color:var(--text-3);font-weight:700">${escapeHtml(res.exam_code)} · ${escapeHtml(
-    res.mode
-  )}</div>
-        <h1 class="h2" style="margin:2px 0">Examination Results</h1>
+        <div class="tiny" style="color:var(--text-3);font-weight:700">${escapeHtml(res.exam_code.replace(/_/g, ' '))} · ${escapeHtml(
+    res.mode.replace(/_/g, ' ')
+  )} · <span class="badge ${res.status === 'EXPIRED' ? 'amber' : 'green'}">${submissionStatusLabel}</span></div>
+        <h1 class="h2" style="margin:4px 0 0 0">Examination Results</h1>
       </div>
       <button class="btn btn-primary" id="btnBackToExamDashboard">Back to Exam Builder</button>
     </div>
 
-    <div class="grid g-4 mb-5" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
-      <div class="card pad"><div class="tiny">Score</div><div class="h2">${res.total_score} / ${
-    res.max_possible_score
-  }</div></div>
-      <div class="card pad"><div class="tiny">Accuracy (Attempted)</div><div class="h2">${pct}</div></div>
+    <div class="prog-overview-grid mb-5">
+      <div class="card pad"><div class="tiny">Authoritative Score</div><div class="h2" style="${
+        totalScore < 0 ? 'color:var(--coral,#dc2626)' : ''
+      }">${totalScore} / ${maxScore}</div><div class="tiny muted">Percentage of Max Marks: ${scorePctText}</div></div>
+      <div class="card pad"><div class="tiny">Accuracy (Attempted)</div><div class="h2">${pct}</div><div class="tiny muted">Excludes skipped questions</div></div>
       <div class="card pad"><div class="tiny">Correct / Incorrect / Skipped</div><div class="h3">${res.correct_count} / ${
     res.incorrect_count
   } / ${res.unattempted_count}</div></div>
