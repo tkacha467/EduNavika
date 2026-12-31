@@ -30,4 +30,5 @@
    - Authoritative CBT client-clock tamper, concurrent submission, and network-drop recovery stress tests.
 3. **Live Local LLM Inference Validation:** UI-09 verified deterministic grounded retrieval & citations; live Ollama/GGUF generative inference under load remains to be benchmarked in `INT-01`.
 4. **Scientific Research Readiness (`HEURISTIC_ONLY`):** `ENABLE_RESEARCH_ADAPTIVE_API=False`; `SCIENTIFIC_ML_PREDICTIONS: NOT_READY` (0 consented longitudinal EduNavika learner observations).
-5. **Security Dependency Blocker:** `pillow==13.0.0` (`CVE-2026-137940`) remains unsuppressed pending upstream patch/resolution.
+5. **Security Dependency & OCR Isolation (`SEC-01`–`SEC-02`):** `requirements-runtime.txt`, `requirements-dev.txt`, `Dockerfile.backend`, and `npm audit --omit=dev` carry **0 known CVEs**; offline OCR ingestion (`requirements-ocr.txt`) remains **not security-cleared** (`pillow==13.0.0` / `CVE-2026-137940`, unsuppressed non-blocking CI warning).
+6. **FREEZE-01 Engineering Checkpoint:** Consolidated `KI-01`–`09`, `UI-01`–`12`, `UI-POLISH-01`–`02`, `FUNC-01`, `OFFLINE-01`, `PERF-01`–`02`, and `SEC-01`–`02` (`144/144` Vitest, CI Run `52957331813` 4/4 jobs `success`); see `docs/FREEZE01_FINAL_ENGINEERING_CHECKPOINT.md`.
