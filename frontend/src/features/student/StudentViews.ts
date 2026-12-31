@@ -1,9 +1,14 @@
 // Student View Renderers for EduNavika
 
 import { icon } from '../../utils/icons';
-import { renderStudentExamWorkspace } from './ExamWorkspace';
+import { renderStudentExamWorkspace, examWorkspaceState } from './ExamWorkspace';
 import { renderStudentPyqWorkspace } from './PyqWorkspace';
 import { renderConceptPerformanceMapCard, resetConceptMapCache } from './ConceptPerformanceMap';
+import {
+  formatSafeTutorMarkdown,
+  resetCopilotCache,
+  CopilotResponse,
+} from './CopilotDrawer';
 import {
   loadIntelligenceHub,
   loadMistakeNotebook,
@@ -35,7 +40,6 @@ import {
 import { STUDENT, getCurrentUser } from '../../services/authService';
 import { resolveActiveGrade, EXAM_SUBJECT_ELIGIBILITY } from '../../utils/productScope';
 import { adaptiveService } from '../../services/adaptiveService';
-import { explanationService } from '../../services/explanationService';
 import { teacherService } from '../../services/teacherService';
 import { UI } from '../../services/uiState';
 import { request } from '../../services/api';
@@ -112,6 +116,7 @@ export function clearStudentViewsExamCache(): void {
   examHistoryState.loadedOnce = false;
   examHistoryState.loading = false;
   examHistoryState.error = null;
+  resetCopilotCache();
   practiceState.questions = [];
   practiceState.currentIndex = 0;
   practiceState.submitted = false;
@@ -2288,6 +2293,7 @@ export async function loadStudentExamHistory(force: boolean = false): Promise<vo
   const epoch = studentViewsEpoch;
   examHistoryState.loading = true;
   examHistoryState.error = null;
+  resetCopilotCache();
   examHistoryState.studentId = studentId;
   try {
     const sessions = await chapterExamService.listSessions();
@@ -3781,264 +3787,210 @@ export function studentHelp(): string {
 }
 
 /* ---------- AI Assistant Drawer ---------- */
-export function openAIPanel(): void {
-  openDrawer(`
-    <div class="modal-h" style="border-radius:0;border-bottom:1px solid var(--border)">
-      <div class="ai-mark" style="width:34px;height:34px;border-radius:10px;background:var(--indigo-50);color:var(--indigo);display:grid;place-items:center">${icon('sparkles')}</div>
-      <div style="flex:1">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h3 style="font-size:15px;margin:0">EduNavika AI</h3>
-          <span class="badge" style="background:var(--green-50,#E6F4EA);color:var(--green-700,#137333);font-size:10.5px;font-weight:700">● On-Device Ready</span>
-        </div>
-        <div class="sub" style="font-size:11.5px;color:var(--text-3);margin-top:2px">Private On-Device Assistant · Grounded in Class 11–12 Science Syllabus</div>
-      </div>
-      <button class="btn btn-sm btn-icon" onclick="closeOverlay()">${icon('x')}</button>
-    </div>
-    <div style="flex:1;padding:20px 22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto" id="aiChat">
-      <div class="msg" style="display:flex;gap:10px">
-        <div class="ai-mark" style="width:28px;height:28px;border-radius:8px;background:var(--teal-50);color:var(--teal-600);display:grid;place-items:center;flex:0 0 auto">${icon('sparkles', 'ic-sm')}</div>
-        <div class="bubble" style="background:var(--teal-50);border:1px solid rgba(24,166,166,.2);padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.55">
-          Hello ${getCurrentUser().full_name?.split(' ')[0] || 'Student'} 👋 I am your <b>on-device learning assistant</b>. I run locally on this machine to explain concepts step-by-step using your approved <b>Class 11–12 Science textbooks</b>. What concept would you like to explore?
-        </div>
-      </div>
-      <div style="font-size:11.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-top:4px">Demo Prompts</div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${[
-          'I don\'t understand how to balance chemical equations',
-          'Explain why mass must be conserved in reactions',
-          'What are the 4 indicators that a chemical reaction took place?',
-          'What should I practice next based on my knowledge model?'
-        ].map(q => `
-          <button class="qa-tile" onclick="sendAI('${q.replace(/'/g, "\\'")}')">
-            <div class="qi" style="width:28px;height:28px;background:var(--teal-50);color:var(--teal-600);display:grid;place-items:center">${icon('sparkles', 'ic-sm')}</div>
-            <div><b style="font-size:12.5px">${q}</b></div>
-          </button>`).join('')}
-      </div>
-    </div>
-    <div style="padding:12px 22px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
-      <div id="voiceStatus" style="font-size:11px;color:var(--teal-700,#007B83);font-weight:600;min-height:14px"></div>
-      <div style="display:flex;gap:10px;align-items:center">
-        <input class="input" id="aiInput" placeholder="Ask EduNavika AI anything from your syllabus…" onkeydown="if(event.key==='Enter')sendAI()" style="flex:1">
-        <button class="btn btn-icon btn-outline" id="btnVoiceInput" onclick="toggleVoiceInput('aiInput', 'btnVoiceInput')" title="Voice Input (Speech-to-Text)" aria-label="Voice input">
-          ${icon('mic', 'ic-sm')}
-        </button>
-        <button class="btn btn-primary btn-icon" onclick="sendAI()" aria-label="Send message">${icon('send')}</button>
-      </div>
-    </div>`);
+let aiTutorPending = false;
+let aiTutorLastPrompt = '';
+
+export function isAiTutorExamBlocked(): boolean {
+  return examWorkspaceState.phase === 'ACTIVE_CBT' && Boolean(examWorkspaceState.activeSession);
 }
 
-export function toggleVoiceInput(inputId: string = 'aiInput', btnId: string = 'btnVoiceInput'): void {
-  const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-  const btn = document.getElementById(btnId);
-  const input = document.getElementById(inputId) as HTMLInputElement | null;
-  const statusEl = document.getElementById('voiceStatus');
+export function renderAiTutorPanelHtml(): string {
+  const firstName = escapeHtml(getCurrentUser().full_name?.split(' ')[0] || getCurrentUser().name?.split(' ')[0] || 'Student');
+  const blocked = isAiTutorExamBlocked();
+  const suggestions = [
+    'Explain this topic in simple words',
+    'Give me an example',
+    'Explain this formula step by step',
+    'Help me understand my mistake',
+  ];
 
-  if (!SpeechRec) {
-    toast('Voice Input Notice', 'Web Speech API is not supported in this browser. Keyboard fallback is active.', 'warn');
-    if (statusEl) statusEl.textContent = 'Voice recognition unavailable on this device/browser. Keyboard mode active.';
-    return;
-  }
+  return `
+  <div class="ai-tutor-shell" id="aiTutorShell">
+    <div class="ai-tutor-header">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <div class="ai-mark" style="width:34px;height:34px;border-radius:10px;background:var(--indigo-50);color:var(--indigo);display:grid;place-items:center;flex:0 0 auto">${icon('sparkles')}</div>
+        <div style="min-width:0">
+          <h3 style="font-size:15.5px;margin:0">AI Tutor</h3>
+          <div class="tiny" style="color:var(--text-3);margin-top:2px">Class 11–12 Science · Textbook-grounded help</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" id="btnCloseAiTutor" onclick="closeOverlay()" aria-label="Close AI Tutor" style="min-height:38px">Close</button>
+    </div>
 
-  if ((window as any)._activeRecognition) {
-    try {
-      (window as any)._activeRecognition.stop();
-    } catch {}
-    (window as any)._activeRecognition = null;
-    if (btn) {
-      btn.style.background = '';
-      btn.style.color = '';
+    <div class="ai-tutor-messages" id="aiChat" aria-live="polite">
+      ${
+        blocked
+          ? `<div class="ai-abstention-notice" id="aiExamBlockedNotice" role="alert">
+               <strong>Timed Test in Progress:</strong> AI Tutor is paused while you are taking a scored examination to protect exam integrity.
+             </div>`
+          : `<div class="ai-response-card">
+               <strong>Hi ${firstName}</strong> — What would you like to understand today? Ask any question from your Class 11–12 Science syllabus.
+             </div>
+             <div class="tiny" style="font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em">Try asking</div>
+             <div style="display:flex;flex-direction:column;gap:8px">
+               ${suggestions
+                 .map(
+                   (q) => `
+                 <button type="button" class="qa-tile" onclick="sendAI('${escapeHtml(q)}')">
+                   <div class="qi" style="width:28px;height:28px;background:var(--teal-50);color:var(--teal-600);display:grid;place-items:center">${icon('sparkles', 'ic-sm')}</div>
+                   <div><b style="font-size:13px">${escapeHtml(q)}</b></div>
+                 </button>`
+                 )
+                 .join('')}
+             </div>`
+      }
+    </div>
+
+    ${
+      blocked
+        ? ''
+        : `<div class="ai-tutor-composer">
+             <label for="aiInput" class="tiny" style="font-weight:600;color:var(--text-2)">Ask a question (up to 500 characters)</label>
+             <div class="ai-composer-row">
+               <textarea class="input ai-composer-input" id="aiInput" rows="2" maxlength="500"
+                 placeholder="Type your syllabus question here..."
+                 onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAI();}"
+                 aria-label="Ask AI Tutor a question"></textarea>
+               <button type="button" class="btn btn-primary" id="btnSendAiTutor" onclick="sendAI()" aria-label="Send message" style="min-height:44px;min-width:68px">Send</button>
+             </div>
+             <div id="aiComposerStatus" class="tiny" style="color:var(--text-3);min-height:14px"></div>
+           </div>`
     }
-    if (statusEl) statusEl.textContent = '';
-    return;
-  }
+  </div>`;
+}
 
-  try {
-    const recognition = new SpeechRec();
-    const currentLang = getLanguage();
-    recognition.lang = currentLang === 'gu' ? 'gu-IN' : currentLang === 'hi' ? 'hi-IN' : 'en-IN';
-    recognition.continuous = false;
-    recognition.interimResults = true;
-
-    recognition.onstart = () => {
-      (window as any)._activeRecognition = recognition;
-      if (btn) {
-        btn.style.background = 'var(--coral, #E56B6F)';
-        btn.style.color = '#fff';
-      }
-      if (statusEl) statusEl.textContent = '🎙️ Listening... Speak your syllabus question.';
-    };
-
-    recognition.onresult = (event: any) => {
-      let transcript = '';
-      for (let i = event.resultIndex; i < event.results.length; ++i) {
-        transcript += event.results[i][0].transcript;
-      }
-      if (input && transcript) {
-        input.value = transcript;
-      }
-      if (statusEl && transcript) {
-        statusEl.textContent = `🎙️ Heard: "${transcript}"`;
-      }
-    };
-
-    recognition.onerror = (event: any) => {
-      if (btn) {
-        btn.style.background = '';
-        btn.style.color = '';
-      }
-      (window as any)._activeRecognition = null;
-      if (statusEl) {
-        statusEl.textContent = event.error === 'network'
-          ? 'Voice recognition offline. Keyboard mode active.'
-          : `Microphone status: ${event.error}. You can type using the keyboard.`;
-      }
-    };
-
-    recognition.onend = () => {
-      if (btn) {
-        btn.style.background = '';
-        btn.style.color = '';
-      }
-      (window as any)._activeRecognition = null;
-      if (statusEl) {
-        setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 3500);
-      }
-    };
-
-    recognition.start();
-  } catch (err) {
-    toast('Voice Input', 'Microphone initialization failed. Please use keyboard.', 'warn');
-  }
+export function openAIPanel(): void {
+  aiTutorPending = false;
+  openDrawer(renderAiTutorPanelHtml());
 }
 
 export async function sendAI(q?: string): Promise<void> {
-  const input = document.getElementById('aiInput') as HTMLInputElement | null;
-  const msg = q || (input ? input.value.trim() : '');
-  if (!msg) return;
-  if (input) input.value = '';
+  if (isAiTutorExamBlocked()) return;
+  if (aiTutorPending) return;
+
+  const input = document.getElementById('aiInput') as HTMLTextAreaElement | null;
+  const sendBtn = document.getElementById('btnSendAiTutor') as HTMLButtonElement | null;
+  const statusEl = document.getElementById('aiComposerStatus');
+  const msg = (q || (input ? input.value : '')).trim();
+  if (!msg) {
+    if (statusEl) statusEl.textContent = 'Please enter a question first.';
+    return;
+  }
+
+  aiTutorPending = true;
+  aiTutorLastPrompt = msg;
+  if (statusEl) statusEl.textContent = '';
+  if (input && !q) input.value = '';
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending...';
+  }
+
   const chat = document.getElementById('aiChat');
-  if (!chat) return;
-  chat.insertAdjacentHTML('beforeend', `
-    <div style="display:flex;gap:10px;justify-content:flex-end">
-      <div style="background:var(--indigo);color:#fff;padding:11px 14px;border-radius:12px;font-size:13px;max-width:80%;line-height:1.55">${msg}</div>
-    </div>`);
+  if (!chat) {
+    aiTutorPending = false;
+    return;
+  }
+
+  chat.insertAdjacentHTML(
+    'beforeend',
+    `<div style="display:flex;gap:10px;justify-content:flex-end">
+       <div style="background:var(--indigo);color:#fff;padding:10px 14px;border-radius:12px;font-size:13.5px;max-width:85%;line-height:1.55">${escapeHtml(
+         msg
+       )}</div>
+     </div>`
+  );
   chat.scrollTop = chat.scrollHeight;
+
   const typing = document.createElement('div');
-  typing.innerHTML = `<div style="display:flex;gap:10px"><div class="ai-mark" style="width:28px;height:28px;flex:0 0 auto">${icon('sparkles', 'ic-sm')}</div><div style="background:var(--bg);padding:11px 14px;border-radius:12px;font-size:13px">Thinking locally…</div></div>`;
+  typing.innerHTML = `<div class="ai-response-card" role="status">Finding verified textbook material...</div>`;
   chat.appendChild(typing);
   chat.scrollTop = chat.scrollHeight;
 
   try {
-    const user = getCurrentUser();
-    const studentId = user.id || 'e09699dd-0c64-44cc-82ef-ab41a832e072';
-    // Request explanation from local on-device explanation service
-    const expRes = await explanationService.getExplanation({
-      student_id: studentId,
-      topic_id: '5a321a44-bc06-4db4-a50f-5e53f913b612', // Chemical Reactions and Equations
-      query: msg,
-      top_k: 3,
+    const resp = await request<CopilotResponse>('/exams/copilot/ask', {
+      method: 'POST',
+      body: JSON.stringify({
+        prompt: msg,
+        topic_id: UI.topicId || undefined,
+      }),
     });
 
     typing.remove();
+    const isInsufficient =
+      Boolean(resp?.abstention) || resp?.provider_status === 'INSUFFICIENT_APPROVED_EVIDENCE';
 
-    if (expRes) {
-      const isLocalLLM = expRes.generation_mode === 'LOCAL_LLM';
-      const badgeHtml = isLocalLLM
-        ? `<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
-             <span class="badge" style="background:#0F172A;color:#38BDF8;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;border:1px solid #1E293B">⚡ ON-DEVICE AI</span>
-             <span class="badge" style="background:var(--green-50,#E6F4EA);color:var(--green-700,#137333);font-size:11px;font-weight:700">${expRes.model_name || 'Qwen2.5-0.5B-Instruct'}${expRes.inference_time_ms ? ` · ${expRes.inference_time_ms}ms` : ''}</span>
+    const sourcesHtml =
+      resp?.sources && resp.sources.length > 0
+        ? `<div class="mt-3">
+             <div class="tiny" style="font-weight:700;color:var(--text-2);margin-bottom:4px">Textbook References</div>
+             ${resp.sources
+               .map(
+                 (src) => `
+               <div class="ai-source-item">
+                 <strong>${escapeHtml(src.title)}</strong> (${escapeHtml(src.source_document)}${
+                   src.source_page ? `, p.${src.source_page}` : ''
+                 })
+                 ${src.excerpt ? `<div class="tiny muted" style="margin-top:2px">${escapeHtml(src.excerpt)}</div>` : ''}
+               </div>`
+               )
+               .join('')}
            </div>`
-        : `<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
-             <span class="badge" style="background:var(--amber-50,#FEF7E0);color:var(--amber-800,#B06000);font-size:11px;font-weight:700">🔒 OFFLINE FALLBACK</span>
-             <span class="badge" style="background:var(--bg,#F1F5F9);color:var(--text-2);font-size:11px;font-weight:600">Curriculum Grounding Engine</span>
-           </div>`;
+        : '';
 
-      const sourcesList = expRes.sources && expRes.sources.length > 0
-        ? expRes.sources.map(s => `Class 11–12 Science (Page ${s.source_page || 'N/A'})`).join(' · ')
-        : 'Class 11–12 Science';
+    const actionsHtml =
+      resp?.recommended_next_actions && resp.recommended_next_actions.length > 0
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+             ${resp.recommended_next_actions
+               .map(
+                 (act) =>
+                   `<button type="button" class="btn btn-xs btn-outline" onclick="closeOverlay();navigate('${escapeHtml(
+                     act.route
+                   )}')">${escapeHtml(act.label)}</button>`
+               )
+               .join('')}
+           </div>`
+        : '';
 
-      const sourcesHtml = `
-        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(24,166,166,.3);font-size:11.5px;color:var(--text-3);display:flex;align-items:center;gap:6px">
-          <span style="font-weight:700;color:var(--teal-700,#007B83)">📖 Curriculum Grounding:</span>
-          <span>${sourcesList}</span>
-        </div>`;
-
-      const cleanText = (t: string) => (t || '').replace(/^[\s*#:\-•·—_]+/, '').replace(/[\s*#:\-_]+$/, '').replace(/\*\*/g, '').trim();
-
-      const struct = expRes.structured_explanation;
-      let bodyHtml = `<div style="font-size:13px;line-height:1.6">${expRes.explanation}</div>`;
-
-      if (struct) {
-        const cleanedSteps: string[] = [];
-        const seenStepNorms = new Set<string>();
-        if (Array.isArray(struct.step_by_step)) {
-          for (const step of struct.step_by_step) {
-            const cleaned = cleanText(step);
-            const norm = cleaned.toLowerCase().replace(/[^a-z0-9]/g, '');
-            if (cleaned.length >= 5 && norm.length >= 4) {
-              const isDup = seenStepNorms.has(norm) || Array.from(seenStepNorms).some(k => (k.length >= 12 && (norm.startsWith(k.slice(0, 12)) || k.startsWith(norm.slice(0, 12)))));
-              if (!isDup) {
-                seenStepNorms.add(norm);
-                cleanedSteps.push(cleaned);
-                if (cleanedSteps.length >= 4) break;
-              }
-            }
-          }
-        }
-
-        const cleanCore = cleanText(struct.core_concept);
-        const cleanMistake = cleanText(struct.common_mistake);
-        const cleanQuickQ = struct.quick_check ? cleanText(struct.quick_check.question) : '';
-
-        bodyHtml = `
-          <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:6px">${cleanText(struct.title)}</div>
-          <div style="font-size:12px;color:var(--indigo-700,#3B5998);margin-bottom:8px;font-weight:600"><b>Why this explanation?</b> ${cleanText(struct.why_this_matters) || 'Targeted to your current knowledge profile'}</div>
-          ${cleanCore ? `<div style="font-size:13px;line-height:1.55;margin-bottom:8px"><b>Core Concept:</b> ${cleanCore}</div>` : ''}
-          ${cleanedSteps.length ? `<div style="font-size:12.5px;font-weight:600;margin-bottom:2px">Step-by-Step Understanding:</div><ul style="margin:2px 0 8px 18px;padding:0;font-size:12.5px;line-height:1.5">${cleanedSteps.map(s => `<li>${s}</li>`).join('')}</ul>` : ''}
-          ${cleanMistake ? `<div style="font-size:12px;color:var(--coral-700,#C5221F);margin-bottom:6px;background:rgba(235,94,85,.08);padding:6px 10px;border-radius:6px"><b>Misconception to avoid:</b> ${cleanMistake}</div>` : ''}
-          ${cleanQuickQ ? `<div style="font-size:12px;color:var(--teal-700,#007B83);background:rgba(24,166,166,.08);padding:6px 10px;border-radius:6px"><b>Quick Concept Check:</b> ${cleanQuickQ}</div>` : ''}
-        `;
-      }
-
-      chat.insertAdjacentHTML('beforeend', `
-        <div style="display:flex;gap:10px">
-          <div class="ai-mark" style="width:28px;height:28px;border-radius:8px;background:var(--teal-50);color:var(--teal-600);display:grid;place-items:center;flex:0 0 auto">${icon('sparkles', 'ic-sm')}</div>
-          <div style="background:var(--teal-50);border:1px solid rgba(24,166,166,.2);padding:14px 16px;border-radius:12px;max-width:90%">
-            ${badgeHtml}
-            ${bodyHtml}
-            ${sourcesHtml}
-          </div>
-        </div>`);
-    } else {
-      chat.insertAdjacentHTML('beforeend', `
-        <div style="display:flex;gap:10px">
-          <div class="ai-mark" style="width:28px;height:28px;flex:0 0 auto">${icon('sparkles', 'ic-sm')}</div>
-          <div style="background:var(--teal-50);border:1px solid rgba(24,166,166,.2);padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.6;max-width:86%">
-            <span class="badge grey mb-2">Offline Fallback</span>
-            ${aiReply(msg)}
-          </div>
-        </div>`);
-    }
-  } catch (err) {
+    chat.insertAdjacentHTML(
+      'beforeend',
+      `<div class="ai-response-card">
+         ${
+           isInsufficient
+             ? `<div class="ai-abstention-notice">I couldn't find enough verified learning material for this question. Try asking about another topic or opening an available lesson.</div>`
+             : ''
+         }
+         <div>${formatSafeTutorMarkdown(resp?.explanation || '')}</div>
+         ${sourcesHtml}
+         ${actionsHtml}
+       </div>`
+    );
+  } catch (err: any) {
     typing.remove();
-    chat.insertAdjacentHTML('beforeend', `
-      <div style="display:flex;gap:10px">
-        <div class="ai-mark" style="width:28px;height:28px;flex:0 0 auto">${icon('sparkles', 'ic-sm')}</div>
-        <div style="background:var(--teal-50);border:1px solid rgba(24,166,166,.2);padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.6;max-width:86%">
-          ${aiReply(msg)}
-        </div>
-      </div>`);
+    if (input && !q) {
+      input.value = aiTutorLastPrompt;
+    }
+    const errMsg =
+      err?.status === 403
+        ? 'AI Tutor is unavailable during an active timed examination.'
+        : "We couldn't reach AI Tutor right now. Your question is kept in the box so you can try again.";
+    chat.insertAdjacentHTML(
+      'beforeend',
+      `<div class="ai-abstention-notice" role="alert">
+         ${escapeHtml(errMsg)}
+         <div class="mt-2"><button type="button" class="btn btn-xs btn-outline" onclick="sendAI('${escapeHtml(
+           aiTutorLastPrompt
+         )}')">Retry</button></div>
+       </div>`
+    );
+  } finally {
+    aiTutorPending = false;
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send';
+    }
+    chat.scrollTop = chat.scrollHeight;
   }
-  chat.scrollTop = chat.scrollHeight;
-}
-
-export function aiReply(q: string): string {
-  const s = q.toLowerCase();
-  if (s.includes('electricity')) return '<b>Electricity</b> is the flow of electric charge through a conductor.<br><br>Key ideas:<br>• Current = charge / time (I = Q/t)<br>• Ohm\'s law: V = IR<br>• Resistance depends on length, area and material<br><br>Your weakest sub-topic is <b>circuit analysis with multiple resistors</b>. I recommend 10 practice questions on series and parallel combinations.';
-  if (s.includes('physics') && (s.includes('declin') || s.includes('why'))) return 'Your <b>Physics knowledge health</b> dropped from 72% to 42% over 5 sessions — but only on <b>Electricity & Circuits</b>.<br><br>What the data shows:<br>• Accuracy dropped 24% on multi-step problems<br>• You haven\'t revised this topic in 9 days<br>• Response time increased by 40%<br><br>Recommended: 20-minute revision session today, focused on circuit diagrams.';
-  if (s.includes('plan') || s.includes('revision')) return 'Here\'s a 3-day Physics revision plan for your upcoming assessment:<br><br><b>Day 1 (today):</b> Electricity — read notes, then 10 practice questions<br><b>Day 2:</b> Circuit diagrams — 15 questions, timed<br><b>Day 3:</b> Full mixed check — 20 MCQ, review mistakes<br><br>I can add this directly to your Revision Plan.';
-  if (s.includes('first') || s.includes('today') || s.includes('study')) return 'Your three priorities for today:<br><br>1. <b>Physics — Electricity</b> (highest forgetting risk, 42% knowledge health)<br>2. <b>Chemistry — Organic Chemistry</b> (35% knowledge health)<br>3. <b>Mathematics — Probability</b> (revision overdue)<br><br>Start with Physics — it has the highest impact on your upcoming assessment.';
-  return 'Here is what I can tell you from your current Class 11–12 Science material: this concept is covered in your syllabus and connects to topics you are already studying. Try the practice set inside <b>My Learning</b>, and if a specific part is confusing, ask me about that part directly and I will break it down step by step.';
 }
 
 export function openSubject(id: string): void {
@@ -6033,7 +5985,7 @@ if (typeof window !== 'undefined') {
   window.selectCurriculumSubject = selectCurriculumSubject;
   window.openTopicContentReader = openTopicContentReader;
   window.loadCurriculumHierarchy = loadCurriculumHierarchy;
-  window.toggleVoiceInput = toggleVoiceInput;
+  // clean up window binding if needed
   window.inspectConstellationNode = inspectConstellationNode;
   window.studentMissions = studentMissions;
   window.studentConstellation = studentConstellation;
