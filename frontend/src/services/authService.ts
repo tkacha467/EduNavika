@@ -1,6 +1,6 @@
 // Authentication and User Session Service
 
-import { api, getCsrfCookie } from './api';
+import { api, getCsrfCookie, notifyAuthLogoutStarted } from './api';
 import { User, Role } from '../types';
 
 const STORAGE_KEY_USER = 'edunavika_user';
@@ -44,6 +44,7 @@ export const DEFAULT_TEACHER: User = {
 export class AuthService {
   private currentUser: User | null = null;
   private currentRole: Role = 'student';
+  private inFlightLogout: Promise<{ serverRevoked: boolean }> | null = null;
 
   constructor() {
     this.loadSession();
@@ -150,7 +151,10 @@ export class AuthService {
 
       if (resp && resp.user) {
         const backendRole = ((resp.user.role || targetRole) as string).toLowerCase();
-        const resolvedRole: Role = backendRole === 'teacher' || backendRole === 'admin' || backendRole === 'reviewer' ? 'teacher' : 'student';
+        const resolvedRole: Role =
+          backendRole === 'admin' || backendRole === 'reviewer' || backendRole === 'teacher'
+            ? (backendRole as Role)
+            : 'student';
         this.currentRole = resolvedRole;
         this.currentUser = {
           ...resp.user,
@@ -191,17 +195,36 @@ export class AuthService {
     });
   }
 
-  public logout() {
-    const csrf = getCsrfCookie();
-    if (csrf && typeof fetch !== 'undefined') {
-      api.post('/auth/logout', {}).catch(() => {});
+  public async logout(): Promise<{ serverRevoked: boolean }> {
+    if (this.inFlightLogout) {
+      return this.inFlightLogout;
     }
-    this.currentUser = null;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(STORAGE_KEY_USER);
-      localStorage.removeItem(STORAGE_KEY_TOKEN);
-      localStorage.removeItem(STORAGE_KEY_ONBOARDED);
-    }
+
+    this.inFlightLogout = (async () => {
+      notifyAuthLogoutStarted();
+      let serverRevoked = false;
+      const csrf = getCsrfCookie();
+      if (csrf && typeof fetch !== 'undefined') {
+        try {
+          await api.post('/auth/logout', {});
+          serverRevoked = true;
+        } catch {
+          // Network or backend error: local state MUST still be cleared below,
+          // and we honestly report serverRevoked=false.
+          serverRevoked = false;
+        }
+      }
+      this.currentUser = null;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(STORAGE_KEY_USER);
+        localStorage.removeItem(STORAGE_KEY_TOKEN);
+        localStorage.removeItem(STORAGE_KEY_ONBOARDED);
+      }
+      this.inFlightLogout = null;
+      return { serverRevoked };
+    })();
+
+    return this.inFlightLogout;
   }
 }
 

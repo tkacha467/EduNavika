@@ -1,3 +1,4 @@
+import ipaddress
 import secrets
 from datetime import datetime, timezone
 from typing import Optional
@@ -27,6 +28,69 @@ CSRF_HEADER = "X-CSRF-Token"
 RESET_TOKENS = {}
 _FAILED_LOGINS = {}
 _FORGOT_REQUESTS = {}
+
+def _normalize_ip(raw_ip: Optional[str]) -> Optional[str]:
+    if not raw_ip:
+        return None
+    candidate = raw_ip.strip().strip("[]")
+    if not candidate:
+        return None
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
+
+
+def _is_trusted_proxy(peer_ip: str) -> bool:
+    if not settings.TRUSTED_PROXIES:
+        return False
+    try:
+        addr = ipaddress.ip_address(peer_ip)
+    except ValueError:
+        return False
+    for entry in settings.TRUSTED_PROXIES:
+        raw = (entry or "").strip()
+        if not raw:
+            continue
+        try:
+            if "/" in raw:
+                if addr in ipaddress.ip_network(raw, strict=False):
+                    return True
+            elif addr == ipaddress.ip_address(raw):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def resolve_client_ip(request: Request) -> str:
+    """
+    Resolve and normalize client IPv4/IPv6 address safely.
+    Only honors `X-Forwarded-For` when the immediate peer IP is explicitly listed
+    in `settings.TRUSTED_PROXIES`; spoofed headers from untrusted peers are ignored.
+    """
+    peer_raw = request.client.host if request.client else None
+    peer_ip = _normalize_ip(peer_raw)
+    if not peer_ip:
+        return "unknown"
+
+    if _is_trusted_proxy(peer_ip):
+        xff = request.headers.get("x-forwarded-for", "")
+        if xff:
+            parts = [p.strip() for p in xff.split(",") if p.strip()]
+            # Walk right-to-left and pick the right-most valid IP that is not a trusted proxy
+            for raw_part in reversed(parts):
+                hop = _normalize_ip(raw_part)
+                if hop and not _is_trusted_proxy(hop):
+                    return hop
+            # Fallback to left-most valid hop if entire chain is trusted
+            for raw_part in parts:
+                hop = _normalize_ip(raw_part)
+                if hop:
+                    return hop
+
+    return peer_ip
+
 
 def _cookie_secure() -> bool:
     return settings.ENV.lower() in {"production", "prod"}
@@ -91,11 +155,19 @@ class ChangePasswordRequest(BaseModel):
 
 
 @router.post("/login", summary="User Login")
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     email = payload.email.strip().lower()
+    client_ip = resolve_client_ip(request)
     lifecycle = AuthenticationService(db)
-    if not lifecycle.allow("login", email):
+    if not lifecycle.allow_auth_attempt(
+        "login",
+        email,
+        client_ip,
+        account_limit=settings.AUTH_RATE_LIMIT_LOGIN_ACCOUNT,
+        ip_limit=settings.AUTH_RATE_LIMIT_LOGIN_IP,
+        window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    ):
         raise HTTPException(status_code=429, detail="Too many authentication attempts. Please try again later.")
 
     user = db.query(User).filter(User.email == email).first()
@@ -196,7 +268,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return response
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
     if len(payload.name.strip()) < 2 or "@" not in email or len(payload.password) < 12:
         raise HTTPException(status_code=400, detail="Invalid registration details.")
@@ -216,7 +288,15 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         selected_std_id = std.id
 
     lifecycle = AuthenticationService(db)
-    if not lifecycle.allow("register", email):
+    client_ip = resolve_client_ip(request)
+    if not lifecycle.allow_auth_attempt(
+        "register",
+        email,
+        client_ip,
+        account_limit=settings.AUTH_RATE_LIMIT_REGISTER_ACCOUNT,
+        ip_limit=settings.AUTH_RATE_LIMIT_REGISTER_IP,
+        window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    ):
         raise HTTPException(status_code=429, detail="Too many authentication attempts. Please try again later.")
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=400, detail="Unable to create account with these details.")
@@ -351,10 +431,18 @@ def revoke_session(session_id: str, current_user: User = Depends(get_current_use
 
 
 @router.post("/forgot-password", summary="Request Password Reset Link")
-def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
     email = payload.email.strip().lower()
+    client_ip = resolve_client_ip(request)
     lifecycle = AuthenticationService(db)
-    if not lifecycle.allow("password_reset", email):
+    if not lifecycle.allow_auth_attempt(
+        "password_reset",
+        email,
+        client_ip,
+        account_limit=settings.AUTH_RATE_LIMIT_RESET_ACCOUNT,
+        ip_limit=settings.AUTH_RATE_LIMIT_RESET_IP,
+        window_seconds=settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    ):
         raise HTTPException(status_code=429, detail="Too many authentication attempts. Please try again later.")
 
     user = db.query(User).filter(User.email == email).first()
@@ -408,16 +496,18 @@ def change_password(
             detail="Current password is incorrect. Please try again."
         )
 
-    if len(payload.new_password) < 8:
+    if len(payload.new_password) < 12:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="New password must be at least 8 characters in length."
+            detail="New password must be at least 12 characters in length."
         )
 
     current_user.hashed_password = get_password_hash(payload.new_password)
+    current_user.token_version = (getattr(current_user, "token_version", 1) or 1) + 1
+    AuthenticationService(db).revoke_all(current_user.id)
     db.commit()
 
     return {
         "success": True,
-        "message": "Password updated successfully!",
+        "message": "Password updated successfully! Existing sessions have been revoked; please sign in again.",
     }

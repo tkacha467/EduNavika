@@ -221,8 +221,8 @@ class AuthenticationService:
             return False, "Missing reset token", None
         if not email_str:
             return False, "Missing email address", None
-        if len(new_password) < 8:
-            return False, "New password must be at least 8 characters in length.", None
+        if len(new_password) < 12:
+            return False, "New password must be at least 12 characters in length.", None
 
         from backend.app.models.core_models import User
         from backend.app.core.security import get_password_hash
@@ -315,11 +315,57 @@ class AuthenticationService:
         return token
 
     def allow(self, scope: str, key: str, limit: int = 5, seconds: int = 300) -> bool:
-        cutoff = now() - timedelta(seconds=seconds)
-        row = self.db.query(AuthRateLimit).filter(AuthRateLimit.scope == scope, AuthRateLimit.key == key, AuthRateLimit.expires_at > now()).with_for_update().first()
+        """
+        Increment and evaluate a fixed-window database-backed rate-limit bucket.
+        Note: `.with_for_update()` enforces row-level locking on PostgreSQL; on SQLite
+        it is a no-op and concurrency relies on SQLite write serialization + the
+        UNIQUE(scope, key, window_started_at) constraint.
+        """
+        current_time = now()
+        row = (
+            self.db.query(AuthRateLimit)
+            .filter(
+                AuthRateLimit.scope == scope,
+                AuthRateLimit.key == key,
+                AuthRateLimit.expires_at > current_time,
+            )
+            .with_for_update()
+            .first()
+        )
         if not row:
-            row = AuthRateLimit(id=str(uuid.uuid4()), scope=scope, key=key, attempts=0, expires_at=now() + timedelta(seconds=seconds))
+            row = AuthRateLimit(
+                id=str(uuid.uuid4()),
+                scope=scope,
+                key=key,
+                attempts=0,
+                window_started_at=current_time,
+                expires_at=current_time + timedelta(seconds=seconds),
+            )
             self.db.add(row)
         row.attempts += 1
         self.db.commit()
         return row.attempts <= limit
+
+    def allow_auth_attempt(
+        self,
+        scope: str,
+        identifier: str,
+        client_ip: str,
+        *,
+        account_limit: int = 5,
+        ip_limit: int = 20,
+        window_seconds: int = 300,
+    ) -> bool:
+        """
+        Combined account + client-IP rate limiter using SHA-256 hashed bucket keys
+        so raw email addresses and IPs are not stored verbatim in `auth_rate_limits`.
+        Returns True only when both the account bucket and IP bucket are within limits.
+        """
+        norm_id = (identifier or "").strip().lower()
+        norm_ip = (client_ip or "unknown").strip().lower() or "unknown"
+        acct_key = digest(f"acct:{norm_id}")
+        ip_key = digest(f"ip:{norm_ip}")
+
+        acct_ok = self.allow(f"{scope}_acct", acct_key, limit=account_limit, seconds=window_seconds)
+        ip_ok = self.allow(f"{scope}_ip", ip_key, limit=ip_limit, seconds=window_seconds)
+        return acct_ok and ip_ok

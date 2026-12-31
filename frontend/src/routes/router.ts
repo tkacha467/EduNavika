@@ -420,7 +420,7 @@ function bindShellInteractions(): void {
   // Sign out button
   const btnLogout = document.getElementById('btnAppLogout');
   if (btnLogout) {
-    btnLogout.onclick = () => {
+    btnLogout.onclick = async () => {
       lastActiveUserId = null;
       clearStudentViewsExamCache();
       resetConceptLabCache();
@@ -430,7 +430,7 @@ function bindShellInteractions(): void {
       if (typeof document !== 'undefined') {
         document.documentElement.setAttribute('data-text-size', 'standard');
       }
-      authService.logout();
+      await authService.logout();
       navigate('login');
     };
   }

@@ -17,7 +17,12 @@ export class ApiError extends Error {
 const STORAGE_KEY_TOKEN = 'edunavika_token';
 const STORAGE_KEY_USER = 'edunavika_user';
 
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<{ token: string | null; authExpired: boolean }> | null = null;
+let authEpoch = 0;
+
+export function notifyAuthLogoutStarted(): void {
+  authEpoch += 1;
+}
 
 export function getCsrfCookie(): string | null {
   if (typeof document === 'undefined') return null;
@@ -29,6 +34,7 @@ export function getCsrfCookie(): string | null {
 }
 
 function clearStoredAuthAndNotify(): void {
+  authEpoch += 1;
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem(STORAGE_KEY_TOKEN);
     localStorage.removeItem(STORAGE_KEY_USER);
@@ -38,15 +44,24 @@ function clearStoredAuthAndNotify(): void {
   }
 }
 
-async function tryRefreshAccessToken(): Promise<string | null> {
+// Explicit backend CSRF/session-binding failure details returned by POST /api/v1/auth/refresh
+const REFRESH_SESSION_INVALID_403_DETAILS = new Set([
+  'Authentication session required for CSRF validation.',
+  'CSRF session binding validation failed.',
+  'CSRF token missing.',
+  'CSRF validation failed.',
+]);
+
+async function tryRefreshAccessToken(): Promise<{ token: string | null; authExpired: boolean }> {
   const csrf = getCsrfCookie();
   if (!csrf || typeof fetch === 'undefined') {
     clearStoredAuthAndNotify();
-    return null;
+    return { token: null, authExpired: true };
   }
 
   if (refreshPromise) return refreshPromise;
 
+  const startEpoch = authEpoch;
   refreshPromise = (async () => {
     try {
       const resp = await fetch(`${API_BASE}/auth/refresh`, {
@@ -57,21 +72,45 @@ async function tryRefreshAccessToken(): Promise<string | null> {
           'X-CSRF-Token': csrf,
         },
       });
+      // If logout or auth reset occurred while refresh was in flight, discard result
+      if (authEpoch !== startEpoch) {
+        return { token: null, authExpired: false };
+      }
       if (!resp.ok) {
         if (resp.status === 401) {
           clearStoredAuthAndNotify();
+          return { token: null, authExpired: true };
         }
-        return null;
+        if (resp.status === 403) {
+          let detail = '';
+          try {
+            const errBody = await resp.json();
+            detail = String(errBody?.detail || '');
+          } catch {
+            detail = '';
+          }
+          // Only clear stored auth for explicit backend refresh/session-binding CSRF failures,
+          // never blindly for arbitrary HTTP 403 responses (e.g., proxy WAF, origin mismatch, RBAC).
+          if (REFRESH_SESSION_INVALID_403_DETAILS.has(detail)) {
+            clearStoredAuthAndNotify();
+            return { token: null, authExpired: true };
+          }
+        }
+        return { token: null, authExpired: false };
       }
       const data = await resp.json();
+      if (authEpoch !== startEpoch) {
+        return { token: null, authExpired: false };
+      }
       if (data && data.access_token && typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_KEY_TOKEN, data.access_token);
-        return data.access_token as string;
+        return { token: data.access_token as string, authExpired: false };
       }
       clearStoredAuthAndNotify();
-      return null;
+      return { token: null, authExpired: true };
     } catch {
-      return null;
+      // Network/transient failure during refresh: do not clear stored auth.
+      return { token: null, authExpired: false };
     } finally {
       refreshPromise = null;
     }
@@ -111,11 +150,13 @@ export async function request<T>(
     const response = await fetch(url, config);
 
     if (response.status === 401 && !options._retried && !path.startsWith('/auth/')) {
-      const newToken = await tryRefreshAccessToken();
+      const { token: newToken, authExpired } = await tryRefreshAccessToken();
       if (newToken) {
         return request<T>(endpoint, { ...options, _retried: true });
       }
-      clearStoredAuthAndNotify();
+      if (authExpired) {
+        clearStoredAuthAndNotify();
+      }
     }
 
     if (!response.ok) {

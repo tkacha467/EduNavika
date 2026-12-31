@@ -83,11 +83,26 @@ popd
 echo [OK] Frontend dependencies installed.
 
 :FRONTEND_READY
-:: 4. Prepare isolated runtime SQLite DB (never touches protected edunavika.db)
+:: 4. Prepare isolated dedicated development SQLite DB (never touches protected DBs)
 if not exist "%~dp0data" mkdir "%~dp0data"
 if not exist "%~dp0data\demo" mkdir "%~dp0data\demo"
 if not exist "%~dp0backups" mkdir "%~dp0backups"
 set "RUNTIME_DB=%~dp0data\demo\edunavika_final_rc.db"
+if /I "%RUNTIME_DB%"=="%~dp0edunavika.db" (
+    echo [ERROR] Refusing to launch against protected database: %RUNTIME_DB%
+    pause
+    exit /b 1
+)
+if /I "%RUNTIME_DB%"=="%~dp0data\edunavika_runtime.db" (
+    echo [ERROR] Refusing to launch against protected database: %RUNTIME_DB%
+    pause
+    exit /b 1
+)
+if /I "%RUNTIME_DB%"=="%~dp0data\ce3b_staging.db" (
+    echo [ERROR] Refusing to launch against protected database: %RUNTIME_DB%
+    pause
+    exit /b 1
+)
 set "DATABASE_URL=sqlite:///%RUNTIME_DB:\=/%"
 if "%ENV%"=="" set "ENV=demo"
 set "ALLOW_DEV_DEMO_FIXTURES=true"
@@ -96,23 +111,35 @@ if /I "%ENV%"=="production" if "%SECRET_KEY%"=="" (
     pause
     exit /b 1
 )
+if /I not "%ENV%"=="production" (
+    echo [*] Ensuring persistent local .env development secret configuration...
+    "%PYTHON_EXE%" -m backend.scripts.ensure_dev_env
+    if errorlevel 1 (
+        echo [ERROR] Failed to initialize local .env configuration.
+        pause
+        exit /b 1
+    )
+)
 if "%SECRET_KEY%"=="" (
-    for /f "delims=" %%k in ('.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"') do set "SECRET_KEY=%%k"
+    for /f "usebackq tokens=1,* delims==" %%a in ("%~dp0.env") do (
+        if /I "%%a"=="SECRET_KEY" set "SECRET_KEY=%%b"
+    )
 )
 if "!SECRET_KEY!"=="" (
-    echo [ERROR] Failed to generate SECRET_KEY for local development.
+    echo [ERROR] SECRET_KEY is missing from environment and .env. Aborting startup.
     pause
     exit /b 1
 )
+echo [OK] Selected development database: %RUNTIME_DB%
 
-echo [*] Checking Alembic revision on runtime database: %RUNTIME_DB%
+echo [*] Checking Alembic revision on development database: %RUNTIME_DB%
 set "CURRENT_REV=NONE"
 set "HEAD_REV=UNKNOWN"
 if exist "%RUNTIME_DB%" (
     for /f "delims=" %%r in ('.venv\Scripts\python.exe -c "import sqlite3; c=sqlite3.connect(r'%RUNTIME_DB%'); rows=c.execute('SELECT version_num FROM alembic_version').fetchall(); print(rows[0][0] if rows else 'NONE'); c.close()" 2^>nul') do set "CURRENT_REV=%%r"
 )
 for /f "tokens=1" %%h in ('.venv\Scripts\alembic.exe -c backend\alembic.ini heads 2^>nul') do set "HEAD_REV=%%h"
-echo [OK] Runtime DB revision: !CURRENT_REV! (head: !HEAD_REV!)
+echo [OK] Development DB revision: !CURRENT_REV! (head: !HEAD_REV!)
 
 if /I "!CURRENT_REV!"=="!HEAD_REV!" goto :DB_READY
 if exist "%RUNTIME_DB%" (
@@ -124,15 +151,22 @@ if exist "%RUNTIME_DB%" (
         exit /b 1
     )
 )
-echo [*] Applying Alembic upgrade head on runtime database...
+echo [*] Applying Alembic upgrade head on development database...
 "%~dp0.venv\Scripts\alembic.exe" -c "%~dp0backend\alembic.ini" upgrade head
 if errorlevel 1 (
-    echo [ERROR] Alembic migration failed on runtime database.
+    echo [ERROR] Alembic migration failed on development database.
     pause
     exit /b 1
 )
 :DB_READY
-echo [OK] Runtime database ready: %RUNTIME_DB%
+echo [*] Ensuring academic standards and development accounts are seeded...
+"%PYTHON_EXE%" -m backend.scripts.init_dev_db --db-path "%RUNTIME_DB%"
+if errorlevel 1 (
+    echo [ERROR] Development database initialization/seeding failed. Aborting startup.
+    pause
+    exit /b 1
+)
+echo [OK] Development database ready: %RUNTIME_DB%
 
 :: 5. Optional read-only check for local Ollama runtime (Copilot fallback stays active if offline)
 set "OLLAMA_STATUS=OFFLINE (using DETERMINISTIC_GROUNDED fallback)"

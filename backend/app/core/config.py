@@ -60,6 +60,19 @@ class Settings(BaseSettings):
     SECRET_KEY: str = Field(default="")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15  # 15 minutes (short-lived access token; refreshed silently via refresh cookie)
     ALGORITHM: str = "HS256"
+
+    # P1 Auth Rate Limiting & Trusted Proxy Configuration
+    TRUSTED_PROXIES: List[str] = Field(
+        default_factory=list,
+        description="Explicit list of trusted reverse-proxy IPs/CIDRs permitted to supply X-Forwarded-For.",
+    )
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, ge=30, le=3600)
+    AUTH_RATE_LIMIT_LOGIN_ACCOUNT: int = Field(default=5, ge=1, le=100)
+    AUTH_RATE_LIMIT_LOGIN_IP: int = Field(default=20, ge=1, le=500)
+    AUTH_RATE_LIMIT_REGISTER_ACCOUNT: int = Field(default=5, ge=1, le=100)
+    AUTH_RATE_LIMIT_REGISTER_IP: int = Field(default=10, ge=1, le=500)
+    AUTH_RATE_LIMIT_RESET_ACCOUNT: int = Field(default=5, ge=1, le=100)
+    AUTH_RATE_LIMIT_RESET_IP: int = Field(default=15, ge=1, le=500)
     
     # CORS
     # Production never inherits localhost/test defaults; missing config fails closed ([]).
