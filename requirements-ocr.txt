@@ -1,0 +1,4 @@
+# Offline OCR Ingestion Dependencies (isolated from online runtime; carries transitive pillow==13.0.0 / CVE-2026-137940)
+pypdfium2
+rapidocr-onnxruntime
+rapid_latex_ocr>=0.0.9

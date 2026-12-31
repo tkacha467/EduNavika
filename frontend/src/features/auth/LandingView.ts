@@ -1,5 +1,5 @@
 // Public Landing Page for EduNavika
-import { navigate } from '../../routes/router';
+import { navigateTo as navigate } from '../../utils/nav';
 
 export function renderLanding(): string {
   return `

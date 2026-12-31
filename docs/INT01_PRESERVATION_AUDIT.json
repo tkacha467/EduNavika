@@ -1,0 +1,43 @@
+{
+  "stage": "INT-01",
+  "timestamp": "2026-12-31",
+  "original_workspace": {
+    "head": "a60d96ec500cb7462e390ac47d1066c3857d21f5",
+    "head_unchanged": true,
+    "source_mismatches": 0
+  },
+  "isha_published_worktree": {
+    "head": "fd85fc2479bc7f80e4d9a42b60d0fd7617904985",
+    "unchanged": true
+  },
+  "tushar_freeze01_worktree": {
+    "head": "7cbf707bcd0823a6fc31396ea49215f688864363",
+    "unchanged": true
+  },
+  "int01_worktree": {
+    "path": "D:\\EduNavika_INT01",
+    "branch": "integration/edunavika-unified-int01",
+    "head_before_merge_commit": "fd85fc2479bc7f80e4d9a42b60d0fd7617904985",
+    "merge_parent_2": "7cbf707bcd0823a6fc31396ea49215f688864363",
+    "unmerged_files": [],
+    "merge_commit_created": false,
+    "stray_root_db_exists": false
+  },
+  "handoff_backup": {
+    "path": "D:\\EduNavika_Sync_Backups\\handoff_ce3b_staging_20261231.db",
+    "size_bytes": 33206272,
+    "sha256": "eacbcbe7e0f425c741419e20bb123c8b3d8b49c8625bd50778d1f85fecf4aec2",
+    "matches_expected": true
+  },
+  "stash_unchanged": true,
+  "backup_287_mismatches": 0,
+  "protected_databases": {
+    "total_tracked": 56,
+    "unchanged_count": 55,
+    "changed_or_missing": [
+      "data/demo/edunavika_final_rc.db-shm"
+    ],
+    "historical_shm_exception_retained": true
+  },
+  "verdict": "PASS_WITH_HISTORICAL_SHM_EXCEPTION"
+}

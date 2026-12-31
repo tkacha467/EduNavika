@@ -3,7 +3,7 @@
 import { Role } from '../../types';
 import { authService, getCurrentUser } from '../../services/authService';
 import { setSelectedExam, ExamSelection } from '../../services/examService';
-import { navigate } from '../../routes/router';
+import { navigateTo as navigate, prefetchAuthenticatedShell } from '../../utils/nav';
 import { escapeHtml } from '../../utils/sanitize';
 
 let selectedRole: Role = 'student';
@@ -295,6 +295,24 @@ export function bindLoginEvents(): void {
   const alertBox = document.getElementById('loginAlertBox');
 
   bindPasswordToggle('btnToggleLoginPw', 'loginPassword');
+
+  // Controlled login-intent prefetch (respects Save-Data and slow-2g/2g)
+  if (loginEmail) {
+    loginEmail.addEventListener('focus', () => {
+      prefetchAuthenticatedShell();
+    }, { once: true });
+  }
+  if (loginPassword) {
+    loginPassword.addEventListener('focus', () => {
+      prefetchAuthenticatedShell();
+    }, { once: true });
+  }
+  if (typeof window !== 'undefined') {
+    const schedule = (window as any).requestIdleCallback || ((fn: () => void) => setTimeout(fn, 150));
+    schedule(() => {
+      prefetchAuthenticatedShell();
+    });
+  }
 
   if (roleStudentBtn && roleTeacherBtn) {
     roleStudentBtn.onclick = () => {
