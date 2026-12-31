@@ -3512,10 +3512,18 @@ export function studentNotifications(): string {
     { id: 'academic', label: 'Academic' },
     { id: 'system', label: 'System' }
   ];
+  (window as any)._markAllNotificationsRead = () => {
+    NOTIFICATIONS.forEach(n => {
+      n.unread = false;
+    });
+    if (typeof (window as any).navigate === 'function') {
+      (window as any).navigate('student/notifications');
+    }
+  };
   const filtered = UI.notifFilter === 'all' ? NOTIFICATIONS : NOTIFICATIONS.filter(n => n.cat === UI.notifFilter);
   return `
   <div class="page">
-    ${pageHead('Notifications', 'Your notification center', 'Everything that needs your attention — learning, revision, assessments and milestone alerts.', '<button class="btn" onclick="toast(\'All marked as read\',\'You are up to date\',\'good\')">' + icon('check') + ' Mark all read</button>')}
+    ${pageHead('Notifications', 'Your notification center', 'Everything that needs your attention — learning, revision, assessments and milestone alerts.', '<button class="btn" id="btnMarkAllRead" onclick="if(window._markAllNotificationsRead)window._markAllNotificationsRead();toast(\'All marked as read\',\'You are up to date\',\'good\')">' + icon('check') + ' Mark all read</button>')}
 
     <div class="tabs mb-5">
       ${cats.map(c => `<button class="tab ${UI.notifFilter === c.id ? 'on' : ''}" onclick="UI.notifFilter='${c.id}';navigate('student/notifications')">${c.label}</button>`).join('')}
@@ -3675,9 +3683,11 @@ export function studentSettings(): string {
         <div class="card-h"><h3>Notifications</h3></div>
         <div class="card-b settings-card-b">
           ${(() => {
+            const uid = escapeHtml(String(u.id || 'anon'));
+            const notifKey = `edunavika_notif_prefs_${uid}`;
             let savedNotifs: Record<string, boolean> = {};
             try {
-              savedNotifs = JSON.parse(localStorage.getItem('edunavika_notif_prefs') || '{}');
+              savedNotifs = JSON.parse(localStorage.getItem(notifKey) || '{}');
             } catch {
               savedNotifs = {};
             }
@@ -3692,12 +3702,13 @@ export function studentSettings(): string {
             <label class="settings-toggle-row" for="notif_${key}">
               <span style="font-size:13px">${label}</span>
               <span class="settings-switch">
-                <input id="notif_${key}" type="checkbox" ${checked ? 'checked' : ''} onchange="try{const p=JSON.parse(localStorage.getItem('edunavika_notif_prefs')||'{}');p['${key}']=this.checked;localStorage.setItem('edunavika_notif_prefs',JSON.stringify(p));}catch{} toast('Notification preference saved','','good')">
+                <input id="notif_${key}" type="checkbox" ${checked ? 'checked' : ''} onchange="try{const p=JSON.parse(localStorage.getItem('${notifKey}')||'{}');p['${key}']=this.checked;localStorage.setItem('${notifKey}',JSON.stringify(p));}catch{} toast('Notification preference saved on this device','','good')">
                 <span class="settings-switch-track"></span>
               </span>
             </label>`;
             }).join('');
           })()}
+          <p class="tiny" style="color:var(--text-3);margin:4px 0 0">Saved locally on this device; server push and email delivery are not active yet.</p>
         </div>
       </div>
 
@@ -3705,11 +3716,14 @@ export function studentSettings(): string {
         <div class="card-h"><h3>Study &amp; Display Preferences</h3></div>
         <div class="card-b settings-card-b">
           ${(() => {
+            const uid = escapeHtml(String(u.id || 'anon'));
+            const studyKey = `edunavika_study_prefs_${uid}`;
+            const sizeKey = `edunavika_text_size_${uid}`;
             let studyPrefs: { time?: string; length?: string; goal?: number } = {};
             let textSize = 'standard';
             try {
-              studyPrefs = JSON.parse(localStorage.getItem('edunavika_study_prefs') || '{}');
-              textSize = localStorage.getItem('edunavika_text_size') || 'standard';
+              studyPrefs = JSON.parse(localStorage.getItem(studyKey) || '{}');
+              textSize = localStorage.getItem(sizeKey) || 'standard';
             } catch {
               studyPrefs = {};
             }
@@ -3748,7 +3762,7 @@ export function studentSettings(): string {
               </select>
             </div>
           </div>
-          <button type="button" class="btn btn-primary" id="btnSaveStudyPrefs" onclick="try{localStorage.setItem('edunavika_study_prefs',JSON.stringify({time:document.getElementById('settingsStudyTime')?.value,length:document.getElementById('settingsSessionLength')?.value,goal:Number(document.getElementById('settingsWeeklyGoal')?.value||5)}));const ts=document.getElementById('settingsTextSize')?.value||'standard';localStorage.setItem('edunavika_text_size',ts);document.documentElement.setAttribute('data-text-size',ts);}catch{} toast('Study preferences saved','','good')">Save preferences</button>`;
+          <button type="button" class="btn btn-primary" id="btnSaveStudyPrefs" onclick="try{localStorage.setItem('${studyKey}',JSON.stringify({time:document.getElementById('settingsStudyTime')?.value,length:document.getElementById('settingsSessionLength')?.value,goal:Number(document.getElementById('settingsWeeklyGoal')?.value||5)}));const ts=document.getElementById('settingsTextSize')?.value||'standard';localStorage.setItem('${sizeKey}',ts);document.documentElement.setAttribute('data-text-size',ts);}catch{} toast('Study preferences saved','','good')">Save preferences</button>`;
           })()}
         </div>
       </div>

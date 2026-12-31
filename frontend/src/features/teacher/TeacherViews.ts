@@ -764,7 +764,7 @@ export function teacherAssessments(): string {
               <td>${statusBadge(a.status)}</td>
               <td class="muted">${a.date}</td>
               <td class="right">
-                ${a.status === 'completed' ? `<button class="btn btn-sm" onclick="toast('Viewing results for ${a.title}','','good')">Results</button>` : a.status === 'draft' ? `<button class="btn btn-sm btn-primary" onclick="openBuilder()">Review</button>` : `<button class="btn btn-sm" onclick="toast('Viewing assessment ${a.title}','','good')">View</button>`}
+                ${a.status === 'completed' ? `<button class="btn btn-sm" data-go="teacher/analytics">Results</button>` : a.status === 'draft' ? `<button class="btn btn-sm btn-primary" onclick="openBuilder()">Review</button>` : `<button class="btn btn-sm" data-go="teacher/analytics">View</button>`}
               </td>
             </tr>`).join('')}
         </tbody>

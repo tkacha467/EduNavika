@@ -348,6 +348,18 @@ export function renderCurrentRoute(): void {
 }
 
 function bindShellInteractions(): void {
+  // Apply per-user text size preference on render
+  const activeUser = authService.getUser();
+  if (typeof document !== 'undefined' && activeUser) {
+    try {
+      const uid = String(activeUser.id || 'anon');
+      const ts = localStorage.getItem(`edunavika_text_size_${uid}`) || 'standard';
+      document.documentElement.setAttribute('data-text-size', ts);
+    } catch {
+      document.documentElement.setAttribute('data-text-size', 'standard');
+    }
+  }
+
   // Sidebar collapse toggle (persisted across route navigation)
   const btnToggle = document.getElementById('btnToggleSidebar');
   const sidebar = document.getElementById('sidebar');

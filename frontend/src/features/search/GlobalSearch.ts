@@ -1,7 +1,19 @@
 // Global Search & Command Palette Feature — EduNavika
 import { curriculumService, CurriculumHierarchyResponse, APPROVED_SUBJECTS } from '../../services/curriculumService';
 import { authService } from '../../services/authService';
-import { resolveActiveGrade } from '../../utils/productScope';
+import { resolveActiveGrade, EXAM_SUBJECT_ELIGIBILITY } from '../../utils/productScope';
+import { getSelectedExam } from '../../services/examService';
+
+function isSubjectEligibleForExam(subjectName: string): boolean {
+  try {
+    const allowed = EXAM_SUBJECT_ELIGIBILITY[getSelectedExam()];
+    if (!allowed || allowed.length === 0) return true;
+    const norm = String(subjectName || '').trim().toLowerCase();
+    return allowed.some(a => norm.includes(a.toLowerCase()) || a.toLowerCase().includes(norm));
+  } catch {
+    return true;
+  }
+}
 import { navigate } from '../../routes/router';
 import { icon } from '../../utils/icons';
 
@@ -373,6 +385,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   // 1. Search Subjects
   const allSubjects = APPROVED_SUBJECTS;
   for (const subj of allSubjects) {
+    if (!isSubjectEligibleForExam(subj.name)) continue;
     const aliases = SUBJECT_ALIASES[subj.id] || [];
     const nameMatch = subj.name.toLowerCase().includes(q) || subj.code.toLowerCase().includes(q);
     const aliasMatch = aliases.some(a => a.includes(q) || q.includes(a));
@@ -402,6 +415,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   // Also match backend hierarchy subjects if loaded
   if (cachedHierarchy && cachedHierarchy.subjects) {
     for (const hSubj of cachedHierarchy.subjects) {
+      if (!isSubjectEligibleForExam(hSubj.name)) continue;
       const alreadyInList = results.some(r => r.type === 'subject' && r.title.toLowerCase() === hSubj.name.toLowerCase());
       if (!alreadyInList && (hSubj.name.toLowerCase().includes(q) || hSubj.code.toLowerCase().includes(q))) {
         results.push({
@@ -427,6 +441,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   // From APPROVED_SUBJECTS
   for (const subj of APPROVED_SUBJECTS) {
     if (matchedTopicsCount >= maxTopicResults) break;
+    if (!isSubjectEligibleForExam(subj.name)) continue;
     const subjAliases = SUBJECT_ALIASES[subj.id] || [];
     const isSubjMatch = (subj.name.toLowerCase().includes(q) || subjAliases.some(a => a.includes(q) || q.includes(a))) && q.length >= 3;
 
@@ -473,6 +488,7 @@ export function getSearchResults(query: string): SearchResultItem[] {
   if (cachedHierarchy && cachedHierarchy.subjects && matchedTopicsCount < maxTopicResults) {
     for (const hSubj of cachedHierarchy.subjects) {
       if (matchedTopicsCount >= maxTopicResults) break;
+      if (!isSubjectEligibleForExam(hSubj.name)) continue;
       for (const hChap of hSubj.chapters || []) {
         if (matchedTopicsCount >= maxTopicResults) break;
         for (const hTop of hChap.topics || []) {
