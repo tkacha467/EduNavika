@@ -134,3 +134,29 @@ class ContentEligibilityPolicy:
             textbook_stage=meta.get("textbook_stage"),
             is_blank=bool(meta.get("is_blank", False)),
         )
+
+    @classmethod
+    def is_textbook_explanation_eligible(cls, content_metadata: Any) -> bool:
+        """
+        Stage 1.7.6 fail-closed gate for ordinary textbook explanation retrieval.
+        Requires classification_status == VERIFIED AND section_role == BODY.
+        """
+        from backend.app.ingestion.section_role_classifier import is_section_role_eligible_for_explanation
+
+        return is_section_role_eligible_for_explanation(content_metadata)
+
+    @classmethod
+    def is_candidate_explanation_eligible(cls, meta: Dict[str, Any]) -> bool:
+        """
+        Stage 1.7.7 shared candidate filter for BM25, Dense, Hybrid, and final RAG context.
+        - Non-textbook sources (explicit source_type outside TEXTBOOK/TEXTBOOK_PASSAGE) pass through.
+        - Textbook candidates fail closed unless classification_status == VERIFIED AND section_role == BODY.
+        """
+        if not isinstance(meta, dict):
+            return False
+        src_type = meta.get("source_type")
+        if src_type not in (None, "", "TEXTBOOK", "TEXTBOOK_PASSAGE"):
+            return True
+        if "content_metadata" in meta:
+            return cls.is_textbook_explanation_eligible(meta.get("content_metadata"))
+        return cls.is_textbook_explanation_eligible(meta)

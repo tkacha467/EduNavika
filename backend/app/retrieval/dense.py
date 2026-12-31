@@ -14,7 +14,22 @@ class DenseRetriever:
         embeddings = self.embedding_model.embed_documents(texts)
         self.vector_store.add(embeddings, metadata)
 
-    def search(self, query: str, top_k: int = 5, filters: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    def search(
+        self,
+        query: str,
+        top_k: int = 5,
+        filters: Optional[Dict[str, Any]] = None,
+        enforce_explanation_eligibility: bool = False,
+    ) -> List[Dict[str, Any]]:
         query_embedding = self.embedding_model.embed_query(query)
-        results = self.vector_store.search(query_embedding, top_k, filters)
-        return results
+        fetch_k = max(top_k * 3, 20) if enforce_explanation_eligibility else top_k
+        results = self.vector_store.search(query_embedding, fetch_k, filters)
+        if enforce_explanation_eligibility:
+            from backend.app.ingestion.content_eligibility import ContentEligibilityPolicy
+
+            results = [
+                r
+                for r in results
+                if ContentEligibilityPolicy.is_candidate_explanation_eligible(r.get("metadata", {}))
+            ]
+        return results[:top_k]

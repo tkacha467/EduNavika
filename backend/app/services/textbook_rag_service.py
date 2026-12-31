@@ -24,6 +24,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from backend.app.domain.enums import QuestionDifficulty, QuestionStatus
+from backend.app.ingestion.content_eligibility import ContentEligibilityPolicy
 from backend.app.models.assessment_models import MCQQuestion
 from backend.app.models.curriculum_models import LearningContent
 from backend.app.retrieval.lexical.bm25 import BM25Retriever
@@ -254,6 +255,8 @@ class TextbookChunk:
     topic_id: Optional[str] = None
     topic_title: Optional[str] = None
     language: str = "en"
+    textbook_id: Optional[str] = None
+    volume_part: Optional[str] = None
     textbook_title: Optional[str] = None
     edition: Optional[str] = None
     pdf_page_number: Optional[int] = None
@@ -264,13 +267,16 @@ class TextbookChunk:
     has_diagrams: bool = False
     has_math_regions: bool = False
     student_approved: bool = False
+    content_metadata: Optional[Any] = None
     extra_metadata: Dict[str, Any] = field(default_factory=dict)
 
     def to_citation(self) -> Dict[str, Any]:
         """Exact provenance citation; missing fields remain None (never fabricated)."""
-        return {
+        citation: Dict[str, Any] = {
             "chunk_id": self.chunk_id,
             "source_content_id": self.source_content_id,
+            "textbook_id": self.textbook_id,
+            "volume_part": self.volume_part,
             "textbook_title": self.textbook_title,
             "edition": self.edition,
             "standard_grade": self.standard_grade,
@@ -287,6 +293,34 @@ class TextbookChunk:
             "has_diagrams": self.has_diagrams,
             "has_math_regions": self.has_math_regions,
         }
+        # Propagate source provenance fields if present in extra_metadata
+        for k in ("source_document", "source_page", "source_reference"):
+            if k in self.extra_metadata:
+                citation[k] = self.extra_metadata[k]
+        # Preserve original content_metadata and expose section-role keys safely (never fabricated)
+        if self.content_metadata is not None:
+            citation["content_metadata"] = self.content_metadata
+            parsed: Optional[Dict[str, Any]] = None
+            if isinstance(self.content_metadata, dict):
+                parsed = self.content_metadata
+            elif isinstance(self.content_metadata, str):
+                try:
+                    raw = json.loads(self.content_metadata)
+                    if isinstance(raw, dict):
+                        parsed = raw
+                except (ValueError, TypeError):
+                    parsed = None
+            if parsed is not None:
+                for k in (
+                    "section_role",
+                    "classification_status",
+                    "classification_method",
+                    "classification_evidence",
+                    "classification_stage",
+                ):
+                    if k in parsed:
+                        citation[k] = parsed[k]
+        return citation
 
 
 def chunk_textbook_passage(
@@ -300,6 +334,8 @@ def chunk_textbook_passage(
     topic_id: Optional[str] = None,
     topic_title: Optional[str] = None,
     language: str = "en",
+    textbook_id: Optional[str] = None,
+    volume_part: Optional[str] = None,
     textbook_title: Optional[str] = None,
     edition: Optional[str] = None,
     pdf_page_number: Optional[int] = None,
@@ -309,6 +345,8 @@ def chunk_textbook_passage(
     has_diagrams: bool = False,
     has_math_regions: bool = False,
     student_approved: bool = False,
+    content_metadata: Optional[Any] = None,
+    extra_metadata: Optional[Dict[str, Any]] = None,
 ) -> List[TextbookChunk]:
     """
     Structure-aware chunker preserving paragraph/equation boundaries and source provenance.
@@ -349,6 +387,8 @@ def chunk_textbook_passage(
                 topic_id=topic_id,
                 topic_title=topic_title,
                 language=language,
+                textbook_id=textbook_id,
+                volume_part=volume_part,
                 textbook_title=textbook_title,
                 edition=edition,
                 pdf_page_number=pdf_page_number,
@@ -359,6 +399,8 @@ def chunk_textbook_passage(
                 has_diagrams=has_diagrams,
                 has_math_regions=has_math_regions,
                 student_approved=student_approved,
+                content_metadata=content_metadata,
+                extra_metadata=dict(extra_metadata or {}),
             )
         )
     return result
@@ -412,7 +454,17 @@ class TextbookRAGService:
 
         chunks: List[TextbookChunk] = []
         for lc, top, ch, subj, std in q.all():
-            meta = dict(lc.content_metadata or {})
+            raw_meta = lc.content_metadata
+            if isinstance(raw_meta, dict):
+                meta = dict(raw_meta)
+            elif isinstance(raw_meta, str):
+                try:
+                    parsed_meta = json.loads(raw_meta)
+                    meta = dict(parsed_meta) if isinstance(parsed_meta, dict) else {}
+                except (ValueError, TypeError):
+                    meta = {}
+            else:
+                meta = {}
             approved = CurriculumPromotionService.is_learning_content_approved(lc)
             rev = dict(meta.get("academic_review") or {})
             v_status = (
@@ -430,6 +482,8 @@ class TextbookRAGService:
                     topic_id=top.id,
                     topic_title=top.title,
                     language=str(meta.get("language") or language),
+                    textbook_id=meta.get("textbook_id"),
+                    volume_part=meta.get("volume_part"),
                     textbook_title=meta.get("textbook_title"),
                     edition=meta.get("edition"),
                     pdf_page_number=meta.get("pdf_page_number"),
@@ -439,6 +493,12 @@ class TextbookRAGService:
                     has_diagrams=bool(meta.get("has_diagrams", False)),
                     has_math_regions=bool(meta.get("has_math_regions", False)),
                     student_approved=approved,
+                    content_metadata=raw_meta,
+                    extra_metadata={
+                        "source_document": getattr(lc, "source_document", None),
+                        "source_page": getattr(lc, "source_page", None),
+                        "source_reference": getattr(lc, "source_reference", None),
+                    },
                 )
             )
         return cls(chunks)
@@ -455,8 +515,12 @@ class TextbookRAGService:
         topic_id: Optional[str] = None,
         language: Optional[str] = None,
         edition: Optional[str] = None,
+        textbook_id: Optional[str] = None,
+        volume_part: Optional[str] = None,
+        textbook_title: Optional[str] = None,
         require_academic_eligibility: bool = True,
         require_topic_mapping: bool = True,
+        enforce_section_role_eligibility: bool = False,
     ) -> Dict[str, Any]:
         """
         Strict metadata-filtered dual-policy retrieval.
@@ -482,6 +546,12 @@ class TextbookRAGService:
             if language is not None and c.language != language:
                 continue
             if edition is not None and c.edition != edition:
+                continue
+            if textbook_title is not None and c.textbook_title != textbook_title:
+                continue
+            if textbook_id is not None and c.textbook_id != textbook_id:
+                continue
+            if volume_part is not None and c.volume_part != volume_part:
                 continue
 
             if require_academic_eligibility:
@@ -514,7 +584,11 @@ class TextbookRAGService:
         metas = [{**c.to_citation(), "text": c.text} for c in eligible]
         retriever = BM25Retriever()
         retriever.add(texts, metas)
-        hits = retriever.search(query, top_k=top_k)
+        hits = retriever.search(
+            query,
+            top_k=top_k,
+            enforce_explanation_eligibility=enforce_section_role_eligibility,
+        )
 
         # BM25Okapi IDF collapses to <= 0 on tiny scoped corpora (N <= 2); use deterministic overlap fallback
         if not hits and len(eligible) <= 3:
@@ -535,6 +609,14 @@ class TextbookRAGService:
                         "retrieval_method": "scoped_token_overlap",
                     }
                 )
+
+        # Final defensive context validation before any hit becomes final RAG context
+        if enforce_section_role_eligibility:
+            hits = [
+                h
+                for h in hits
+                if ContentEligibilityPolicy.is_candidate_explanation_eligible(h.get("metadata", {}))
+            ]
 
         if not hits:
             return {
@@ -557,6 +639,34 @@ class TextbookRAGService:
             "citations": citations,
             "excluded_reasons": excluded_reasons,
         }
+
+    def retrieve_for_explanation(
+        self,
+        *,
+        query: str,
+        top_k: int = 5,
+        standard_grade: Optional[int] = None,
+        subject_code: Optional[str] = None,
+        chapter_id: Optional[str] = None,
+        topic_id: Optional[str] = None,
+        language: Optional[str] = None,
+        edition: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Dedicated student explanation retrieval enforcing section-role eligibility by default."""
+        return self.retrieve(
+            query=query,
+            policy="STUDENT_LEARNING",
+            top_k=top_k,
+            standard_grade=standard_grade,
+            subject_code=subject_code,
+            chapter_id=chapter_id,
+            topic_id=topic_id,
+            language=language,
+            edition=edition,
+            require_academic_eligibility=True,
+            require_topic_mapping=True,
+            enforce_section_role_eligibility=True,
+        )
 
 
 def _verify_sympy_equation(expr: Optional[str]) -> Dict[str, Any]:

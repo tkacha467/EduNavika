@@ -13,6 +13,11 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+from backend.app.ingestion.exam_asset_registry import (
+    is_macos_metadata_artifact,
+    normalize_sha256,
+    validate_pdf_signature,
+)
 from backend.app.services.pyq_manifest_service import PORTAL_URLS
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -67,7 +72,7 @@ def build_versioned_exam_asset_registry(
             "language": rec.get("language"),
             "booklet": rec.get("booklet"),
             "local_filename": rec.get("local_filename"),
-            "checksum_sha256": rec.get("checksum_sha256"),
+            "checksum_sha256": normalize_sha256(rec.get("checksum_sha256")),
             "source_url": rec.get("source_url") or registries[fam]["official_portal"],
             "official_answer_key_verified": bool(rec.get("official_answer_key_verified", False)),
             "rights_status": rec.get("content_use_status") or "UNVERIFIED",
@@ -81,10 +86,15 @@ def build_versioned_exam_asset_registry(
 
     # Reconcile any acquired 2026 PDFs not already in granular_records
     for acq in acquired_pdfs:
+        rel_path = str(acq.get("relative_path", "")).replace("\\", "/")
+        if is_macos_metadata_artifact(rel_path):
+            continue
         d = (acq.get("dir") or "").lower()
         fam = "JEE_MAIN" if "main" in d else ("JEE_ADVANCED" if "jee" in d else "NEET_UG")
         fname = acq.get("filename")
         if (fam, str(fname)) not in seen_keys:
+            disk_candidate = repo_root / rel_path if rel_path else None
+            pdf_valid = validate_pdf_signature(disk_candidate)[0] if (disk_candidate and disk_candidate.exists()) else None
             registries[fam]["assets"].append({
                 "record_id": f"{fam}_{acq.get('parsed_year')}_{fname}",
                 "year": acq.get("parsed_year"),
@@ -94,8 +104,9 @@ def build_versioned_exam_asset_registry(
                 "language": "EN",
                 "booklet": None,
                 "local_filename": fname,
-                "relative_path": str(acq.get("relative_path", "")).replace("\\", "/"),
-                "checksum_sha256": acq.get("sha256"),
+                "relative_path": rel_path,
+                "checksum_sha256": normalize_sha256(acq.get("sha256")),
+                "pdf_signature_valid": pdf_valid,
                 "source_url": registries[fam]["official_portal"],
                 "official_answer_key_verified": "key" in str(fname).lower(),
                 "rights_status": "LOCAL_PDF_KEY_UNVERIFIED",
