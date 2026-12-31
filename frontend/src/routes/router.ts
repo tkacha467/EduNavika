@@ -77,6 +77,7 @@ import {
 } from '../features/teacher/TeacherViews';
 import { startQuiz } from '../features/interactive/QuizRunner';
 let unsubscribeConnectivity: (() => void) | null = null;
+let activeAsyncRouteToken = 0;
 import { setLanguage, getLanguage } from '../utils/i18n';
 import { initGlobalSearch, resetGlobalSearchCache } from '../features/search/GlobalSearch';
 import {
@@ -262,12 +263,14 @@ export function renderCurrentRoute(): void {
   }
 
   if (currentRoute === 'review1') {
+    const asyncToken = ++activeAsyncRouteToken;
     root.innerHTML = `<div class="page"><div class="card pad">Loading showcase...</div></div>`;
     void Promise.all([
       // @ts-expect-error Vite CSS dynamic import
       import('../styles/review1.css'),
       import('../features/showcase/Review1Showcase'),
     ]).then(([, mod]) => {
+      if (asyncToken !== activeAsyncRouteToken || currentRoute !== 'review1') return;
       const html = mod.renderReview1Showcase();
       if (isAuthenticated()) {
         const user = getCurrentUser();
@@ -277,6 +280,10 @@ export function renderCurrentRoute(): void {
         root.innerHTML = html;
       }
       mod.bindReview1ShowcaseEvents();
+    }).catch(() => {
+      if (asyncToken === activeAsyncRouteToken) {
+        root.innerHTML = `<div class="page"><div class="card pad"><b>Unable to load showcase.</b> <button type="button" class="btn btn-sm btn-primary" onclick="window.navigate && window.navigate('review1')">Retry</button></div></div>`;
+      }
     });
     return;
   }
@@ -334,26 +341,38 @@ export function renderCurrentRoute(): void {
   }
 
   if (cleanRoute === 'teacher/review' && user && ['reviewer', 'admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    const asyncToken = ++activeAsyncRouteToken;
     const loadingHtml = ROUTES['teacher/review']();
     root.innerHTML = renderAppShell(user, cleanRoute, loadingHtml);
     bindShellInteractions();
     void import('../features/teacher/ReviewerView').then((mod) => {
-      if (currentRoute.split('?')[0] !== 'teacher/review') return;
+      if (asyncToken !== activeAsyncRouteToken || currentRoute.split('?')[0] !== 'teacher/review') return;
       root.innerHTML = renderAppShell(user, cleanRoute, mod.teacherReviewerView());
       bindShellInteractions();
       bindAcademicContentReviewEvents(() => renderCurrentRoute());
+    }).catch(() => {
+      if (asyncToken === activeAsyncRouteToken) {
+        root.innerHTML = renderAppShell(user, cleanRoute, `<div class="page"><div class="card pad"><b>Unable to load Question Review workspace.</b> <button type="button" class="btn btn-sm btn-primary" onclick="window.navigate && window.navigate('teacher/review')">Retry</button></div></div>`);
+        bindShellInteractions();
+      }
     });
     return;
   }
 
   if (cleanRoute === 'teacher/research-adaptive' && user && ['admin', 'teacher'].includes(String(user.role).toLowerCase())) {
+    const asyncToken = ++activeAsyncRouteToken;
     const loadingHtml = ROUTES['teacher/research-adaptive']();
     root.innerHTML = renderAppShell(user, cleanRoute, loadingHtml);
     bindShellInteractions();
     void import('../features/research/ResearchAdaptiveDashboard').then((mod) => {
-      if (currentRoute.split('?')[0] !== 'teacher/research-adaptive') return;
+      if (asyncToken !== activeAsyncRouteToken || currentRoute.split('?')[0] !== 'teacher/research-adaptive') return;
       root.innerHTML = renderAppShell(user, cleanRoute, mod.researchAdaptiveView());
       bindShellInteractions();
+    }).catch(() => {
+      if (asyncToken === activeAsyncRouteToken) {
+        root.innerHTML = renderAppShell(user, cleanRoute, `<div class="page"><div class="card pad"><b>Unable to load Research workspace.</b> <button type="button" class="btn btn-sm btn-primary" onclick="window.navigate && window.navigate('teacher/research-adaptive')">Retry</button></div></div>`);
+        bindShellInteractions();
+      }
     });
     return;
   }
