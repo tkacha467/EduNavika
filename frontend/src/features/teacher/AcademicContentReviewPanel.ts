@@ -250,7 +250,7 @@ export function renderAcademicContentReviewPanel(): string {
       }>Next</button>
     </div>
 
-    <div style="display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2fr);gap:16px;align-items:start">
+    <div class="review-split-grid">
       <div style="max-height:420px;overflow-y:auto;border:1px solid var(--border-2);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px">
         ${
           academicReviewState.loading && filtered.length === 0
@@ -417,7 +417,7 @@ export function renderAcademicContentReviewPanel(): string {
         ${
           pyqItems.length === 0
             ? '<div class="tiny" style="color:var(--text-3)">No quarantined or diagram PYQs in queue.</div>'
-            : `<div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:14px">
+            : `<div class="review-split-grid">
                 <div style="max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:6px">
                   ${pyqItems
                     .map(
@@ -500,7 +500,7 @@ export function renderAcademicContentReviewPanel(): string {
           </div>
           <span class="badge grey">${(((academicReviewState as any).mcqBatches as any[]) || []).length} batches</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">
+        <div class="review-batch-grid">
           <input id="batchGradeInput" type="number" class="inp" value="11" min="1" max="12" placeholder="Grade" />
           <input id="batchSubjectInput" class="inp" value="PHY11" placeholder="Subject code" />
           <input id="batchChapterInput" class="inp" placeholder="Chapter ID" />
@@ -616,7 +616,7 @@ export function renderAcademicContentReviewPanel(): string {
         ${
           mcqItems.length === 0
             ? `<div class="tiny" style="color:var(--text-3)">No pending DRAFT MCQ candidates matching filters.</div>`
-            : `<div style="display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,2fr);gap:12px">
+            : `<div class="review-split-grid">
                 <div style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto">
                   ${mcqItems
                     .map(
@@ -670,7 +670,7 @@ export function renderAcademicContentReviewPanel(): string {
                         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-2)">
                           <div class="tiny" style="font-weight:700;margin-bottom:6px">Inline Correction &amp; Revalidation (resets to DRAFT)</div>
                           <textarea id="mcqEditStem" class="inp mb-2" rows="2" style="width:100%" placeholder="Question stem">${escapeHtml(selMcq.question_text || '')}</textarea>
-                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+                          <div class="review-two-col" style="margin-bottom:6px">
                             <input id="mcqEditOptA" class="inp" value="${escapeHtml(selMcq.options?.A || '')}" placeholder="Option A" />
                             <input id="mcqEditOptB" class="inp" value="${escapeHtml(selMcq.options?.B || '')}" placeholder="Option B" />
                             <input id="mcqEditOptC" class="inp" value="${escapeHtml(selMcq.options?.C || '')}" placeholder="Option C" />
@@ -715,57 +715,6 @@ export function renderAcademicContentReviewPanel(): string {
                 }
               </div>`
         }
-      </div>
-      <div class="card pad mt-4" style="border:1px solid var(--border-2)" id="mcqBatchSection">
-        <div class="flex-b mb-3" style="flex-wrap:wrap;gap:8px">
-          <div>
-            <h4 class="h4" style="margin:0">Durable MCQ Generation Batches (EI-4C)</h4>
-            <div class="tiny" style="color:var(--text-3)">Live LLM execution is disabled by default; batches are queued safely with idempotency and cancellation support</div>
-          </div>
-          <span class="badge grey">${(((academicReviewState as any).mcqBatches as any[]) || []).length} batches</span>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px">
-          <input id="batchGradeInput" type="number" class="inp" value="11" min="1" max="12" placeholder="Grade" />
-          <input id="batchSubjectInput" class="inp" value="PHY11" placeholder="Subject code" />
-          <input id="batchChapterInput" class="inp" placeholder="Chapter ID" />
-          <input id="batchTopicInput" class="inp" placeholder="Topic ID" />
-          <select id="batchDifficultyInput" class="inp">
-            <option value="FOUNDATION">Foundation</option>
-            <option value="DEVELOPING" selected>Developing</option>
-            <option value="PROFICIENT">Proficient</option>
-            <option value="ADVANCED">Advanced</option>
-          </select>
-          <input id="batchCountInput" type="number" class="inp" value="3" min="1" max="25" placeholder="Count" />
-          <input id="batchIdemInput" class="inp" placeholder="Idempotency key (optional)" />
-          <button type="button" class="btn btn-sm btn-primary" id="btnCreateMcqBatch">Queue Batch</button>
-        </div>
-        ${(() => {
-          const batches = (((academicReviewState as any).mcqBatches as any[]) || []);
-          if (batches.length === 0) {
-            return `<div class="tiny" style="color:var(--text-3)">No durable MCQ generation batches queued yet.</div>`;
-          }
-          return `<div style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto">
-            ${batches
-              .map((b) => {
-                const st = String(b.status || 'QUEUED');
-                const cls = st === 'COMPLETED' ? 'green' : st === 'RUNNING' ? 'indigo' : st === 'CANCELLED' || st === 'FAILED' ? 'coral' : 'amber';
-                const canCancel = st === 'QUEUED' || st === 'RUNNING';
-                const canAuth = canCancel && !b.execution_authorized;
-                return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--border-2);border-radius:8px;font-size:12px">
-                  <div>
-                    <b>${escapeHtml(String(b.batch_id || ''))}</b> · ${escapeHtml(String(b.config?.subject_code || ''))} · ${escapeHtml(String(b.config?.intended_difficulty || ''))}
-                    <span class="badge ${cls}" style="font-size:10px;margin-left:4px">${escapeHtml(st)}</span>
-                    <span class="tiny muted" style="margin-left:6px">Persisted ${b.progress?.persisted_count ?? 0}/${b.progress?.requested_count ?? 0} (Pass ${b.progress?.validation_passed_count ?? 0} · Rev ${b.progress?.needs_review_count ?? 0} · Fail ${b.progress?.validation_failed_count ?? 0})</span>
-                  </div>
-                  <div style="display:flex;gap:6px">
-                    ${canAuth ? `<button type="button" class="btn btn-xs btn-outline" data-batch-authorize="${escapeHtml(String(b.batch_id))}">Authorize</button>` : ''}
-                    ${canCancel ? `<button type="button" class="btn btn-xs btn-outline" data-batch-cancel="${escapeHtml(String(b.batch_id))}">Cancel</button>` : ''}
-                  </div>
-                </div>`;
-              })
-              .join('')}
-          </div>`;
-        })()}
       </div>`;
     })()}
   </section>`;

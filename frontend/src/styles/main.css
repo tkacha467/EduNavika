@@ -1472,6 +1472,42 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
 }
 
+/* UI-11 Administration & Academic Verification Workspace */
+.review-split-grid{
+  display:grid;
+  grid-template-columns:minmax(260px,1fr) minmax(0,2fr);
+  gap:16px;
+  align-items:start;
+}
+.review-two-col{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:10px;
+}
+.review-batch-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  gap:8px;
+  margin-bottom:10px;
+}
+.review-filter-bar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  flex:1;
+}
+@media (max-width: 960px){
+  .review-split-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .review-filter-bar .input,
+  .review-filter-bar .inp{
+    width:100% !important;
+    max-width:100% !important;
+  }
+}
+
 /* Accessible animations & reduced motion preference */
 @media (prefers-reduced-motion: reduce){
   *, ::before, ::after{

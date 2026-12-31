@@ -134,8 +134,17 @@ export const CRUMBS: Record<string, string[]> = {
 };
 
 export function renderAppShell(user: User, currentRoute: string, pageHtml: string): string {
-  const role = user.role;
-  const groups = NAV[role] || NAV.student;
+  const rawRole = String(user.role || 'student').toLowerCase();
+  const role: 'student' | 'teacher' = rawRole === 'student' ? 'student' : 'teacher';
+  const groups =
+    rawRole === 'reviewer'
+      ? [{ group: 'Academic Review', items: [{ id: 'teacher/review', label: 'Question Review', icon: 'check' }] }]
+      : rawRole === 'admin'
+      ? [
+          ...NAV.teacher,
+          { group: 'System', items: [{ id: 'teacher/research-adaptive', label: 'Research & Diagnostics', icon: 'chart' }] },
+        ]
+      : NAV[role] || NAV.student;
   const crumbs = CRUMBS[currentRoute] || ['Dashboard'];
 
   const crumbHtml = crumbs.length

@@ -82,7 +82,7 @@ export function teacherReviewerView(): string {
     <!-- Filter Bar -->
     <div class="card mb-4" style="padding:14px 18px;background:var(--card);border:1px solid var(--border)">
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1">
+        <div class="review-filter-bar">
           <!-- Search -->
           <div style="position:relative;min-width:180px">
             <input type="text" id="reviewSearchInput" class="input" placeholder="Search Q# or stem..." 
@@ -130,8 +130,8 @@ export function teacherReviewerView(): string {
       </div>
     </div>
 
-    <!-- Main Review Workspace: Two-Column Split Layout -->
-    <div style="display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start">
+    <!-- Main Review Workspace: Responsive Split Layout -->
+    <div class="review-split-grid">
       
       <!-- Left Column: Question Queue -->
       <div class="card" style="padding:0;overflow:hidden;border:1px solid var(--border)">
@@ -165,6 +165,9 @@ export function teacherReviewerView(): string {
 }
 
 export async function initReviewerView(): Promise<void> {
+  if (typeof window !== 'undefined') {
+    window.selectReviewQuestion = selectReviewQuestion;
+  }
   await fetchQueue();
 }
 
@@ -193,7 +196,7 @@ async function fetchQueue(): Promise<void> {
 
     // Auto-select first item if none selected or current selection missing
     if (state.questions.length > 0 && !state.selectedQuestionId) {
-      window.selectReviewQuestion(state.questions[0].id);
+      selectReviewQuestion(state.questions[0].id);
     }
   } catch (err: any) {
     if (queueEl) {
