@@ -1,0 +1,66 @@
+{
+  "manifest_version": "1.0.0",
+  "generated_at": "2027-01-01T15:58:00+05:30",
+  "delivery_branch": "integration/tushar-final",
+  "consolidated_checkpoints": {
+    "engineering_freeze_01": "7cbf707bcd0823a6fc31396ea49215f688864363",
+    "macos_readiness_01": "2e1b3e75a42f3de9831350f2c84364a166241845",
+    "research_readiness_qa_01": "beafd7507f6529ba38356c03944f12678e921f1d"
+  },
+  "completed_stages": [
+    "MAC-01..MAC-03",
+    "MAC-SYNC-01..MAC-SYNC-03",
+    "CI-FIX-01..CI-FIX-02",
+    "KI-01..KI-09",
+    "UI-01..UI-12",
+    "UI-POLISH-01..UI-POLISH-02",
+    "FUNC-01",
+    "OFFLINE-01",
+    "PERF-01..PERF-02",
+    "SEC-01..SEC-02",
+    "FREEZE-01",
+    "TUSHAR-SYNC-01",
+    "MAC-READY-01",
+    "ML-READY-01",
+    "DATA-READY-01",
+    "RESEARCH-QA-01",
+    "TUSHAR-CONSOLIDATE-01",
+    "TUSHAR-CI-FIX-01"
+  ],
+  "runtime_safeguards": {
+    "knowledge_intelligence_mode": "HEURISTIC_ONLY",
+    "enable_research_adaptive_api": false,
+    "real_learner_research_collection_enabled": false,
+    "alembic_head": "n0c1d2e3f4a5"
+  },
+  "dependencies": {
+    "online_runtime": "requirements-runtime.txt (0 CVEs, excludes Pillow)",
+    "offline_ocr": "requirements-ocr.txt (contains pillow==13.0.0 CVE-2026-137940; isolated from runtime)",
+    "research_ml": "requirements-research.txt (.venv-research, Python 3.11)",
+    "frontend_runtime": "Node.js 20.x, npm audit --omit=dev (0 production vulnerabilities)"
+  },
+  "protected_databases_sha256": {
+    "edunavika.db": "aa32cc3f9ca793cb616a368821abf470e5f7ab7e25db20e23ab44abb53e9bdfb",
+    "data/edunavika_runtime.db": "d926b85f115ce0fd491a1e8469652b2fa1ac5e7fe57aeadae2cbaf7ce794b2fb",
+    "data/recovery/validated/nl03r/ce3b_staging_reconstructed.db": "8ed58431a8e3a0ee146aae558c39a7375f28161cb3e0bb86e72979fdd8d03ce2",
+    "data/recovery/validated/nl_validate/ce3b_staging_work.db": "815147ad5b17f5f916c73b4647404fe622714aac52782991eb19b4564ce6df5a"
+  },
+  "isha_integration_status": {
+    "observed_branch": "origin/integration/isha-tushar-sync",
+    "observed_head": "fd85fc2",
+    "int03_published": false
+  },
+  "remaining_limitations": [
+    "Isha INT-03 unified branch publication pending (fd85fc2 ends at SYNC-05)",
+    "Out-of-band WAL-checkpointed curriculum DB snapshot + SHA-256 manifest pending",
+    "0 consented longitudinal EduNavika Std 11-12 learner observations (LEVEL 5-7 pending)",
+    "Offline OCR pillow==13.0.0 CVE-2026-137940 unresolved upstream (isolated in requirements-ocr.txt)",
+    "Dense embedding weights (all-MiniLM-L6-v2) absent on macOS; BM25 lexical fallback active"
+  ],
+  "integration_instructions": [
+    "Verify Isha INT-03 branch includes 7cbf707 or merge integration/tushar-final into unified integration branch",
+    "Validate received curriculum DB snapshot with scripts/verify_curriculum_handoff_db.py before any staging promotion",
+    "Run scripts/macos_preflight.py --profile runtime --strict before launching ./run_edunavika.command",
+    "Reconcile Alembic head n0c1d2e3f4a5 with Isha persistent syllabus migration p1q2r3s4t5u6 on disposable SQLite and PostgreSQL"
+  ]
+}
