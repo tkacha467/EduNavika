@@ -102,6 +102,8 @@ def test_pseudonymized_export_connects_to_ml_ready_contracts() -> None:
         "stu_real_1": {
             "pseudonym_id": "pid_alpha_001",
             "consent_status": "CONSENTED",
+            "consent_version": "v1.0",
+            "institutional_approval_ref": "IRB-2027-01",
             "is_minor": True,
             "guardian_authorization_status": "AUTHORIZED",
             "minor_assent_status": "ASSENTED",
@@ -113,10 +115,14 @@ def test_pseudonymized_export_connects_to_ml_ready_contracts() -> None:
         "stu_real_2": {
             "pseudonym_id": "pid_beta_002",
             "consent_status": "CONSENTED",
+            "consent_version": "v1.0",
+            "institutional_approval_ref": "IRB-2027-01",
             "is_minor": True,
             "guardian_authorization_status": "AUTHORIZED",
             "minor_assent_status": "ASSENTED",
             "institutional_approval_verified": True,
+            "consent_expires_at": now + timedelta(days=90),
+            "approval_expires_at": now + timedelta(days=90),
             "is_synthetic": False,
         },
         "stu_withdrawn": {

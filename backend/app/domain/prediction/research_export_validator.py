@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hmac
 import hashlib
+import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
@@ -16,7 +18,42 @@ from backend.app.domain.prediction.prospective_validation import (
 )
 
 PII_FORBIDDEN_EXPORT_KEYS = frozenset(
-    {"student_id", "user_id", "email", "full_name", "name", "phone"}
+    {
+        "student_id",
+        "user_id",
+        "email",
+        "full_name",
+        "name",
+        "phone",
+        "address",
+        "dob",
+        "guardian_name",
+    }
+)
+
+EXPORT_ALLOWLIST_KEYS = frozenset(
+    {
+        "learner_research_id",
+        "topic_id",
+        "split",
+        "prediction_timestamp",
+        "assessment_timestamp",
+        "feature_timestamps",
+        "prior_skill_attempts",
+        "prior_skill_correct",
+        "prior_skill_accuracy",
+        "prior_mean_response_time_ms",
+        "prior_rt_is_missing",
+        "elapsed_hours_since_last_skill",
+        "log1p_elapsed_hours_since_last_skill",
+        "consented",
+        "is_synthetic",
+        "has_baseline_mastery",
+        "horizon_hours",
+        "censoring_status",
+        "intervening_practice_count",
+        "y_true",
+    }
 )
 
 PROSPECTIVE_EXPORT_FEATURE_NAMES: tuple[str, ...] = (
@@ -36,8 +73,41 @@ def _to_utc(dt: datetime) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
-def pseudonymize_student_id(student_id: str, salt: str = "edunavika_research_v1") -> str:
-    return hashlib.sha256(f"{salt}::{student_id}".encode("utf-8")).hexdigest()[:16]
+def pseudonymize_student_id(student_id: str, hmac_secret: str) -> str:
+    if not hmac_secret or len(hmac_secret) < 16 or hmac_secret == "edunavika_research_v1":
+        raise ValueError("A non-default HMAC secret of at least 16 characters is required")
+    digest = hmac.new(
+        hmac_secret.encode("utf-8"),
+        student_id.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return digest[:24]
+
+
+def contains_nested_pii(payload: Any) -> bool:
+    if isinstance(payload, Mapping):
+        for key, value in payload.items():
+            if str(key).lower() in PII_FORBIDDEN_EXPORT_KEYS:
+                return True
+            if contains_nested_pii(value):
+                return True
+    elif isinstance(payload, (list, tuple)):
+        for item in payload:
+            if contains_nested_pii(item):
+                return True
+    elif isinstance(payload, str):
+        lowered = payload.lower()
+        if "@" in lowered and "." in lowered:
+            return True
+    return False
+
+
+def validate_export_row_allowlist(row: Mapping[str, Any]) -> None:
+    unexpected = set(row.keys()) - EXPORT_ALLOWLIST_KEYS
+    if unexpected:
+        raise ValueError(f"Unexpected export keys outside allowlist: {sorted(unexpected)}")
+    if contains_nested_pii(row):
+        raise ValueError("Nested PII detected in research export row")
 
 
 @dataclass(frozen=True)
@@ -59,15 +129,23 @@ def validate_consent_and_minor_safeguards(
         reasons.append("MISSING_OR_REVOKED_CONSENT")
     if governance.get("withdrawn_at") is not None:
         reasons.append("CONSENT_WITHDRAWN")
+    if not governance.get("consent_version"):
+        reasons.append("MISSING_CONSENT_VERSION")
+    if not governance.get("institutional_approval_ref"):
+        reasons.append("MISSING_INSTITUTIONAL_APPROVAL_REF")
     if not governance.get("institutional_approval_verified", False):
         reasons.append("INSTITUTIONAL_APPROVAL_UNVERIFIED")
 
     consent_exp = governance.get("consent_expires_at")
-    if consent_exp is not None and _to_utc(consent_exp) <= ref_utc:
+    if consent_exp is None:
+        reasons.append("MISSING_CONSENT_EXPIRY")
+    elif _to_utc(consent_exp) <= ref_utc:
         reasons.append("CONSENT_EXPIRED")
 
     approval_exp = governance.get("approval_expires_at")
-    if approval_exp is not None and _to_utc(approval_exp) <= ref_utc:
+    if approval_exp is None:
+        reasons.append("MISSING_APPROVAL_EXPIRY")
+    elif _to_utc(approval_exp) <= ref_utc:
         reasons.append("APPROVAL_EXPIRED")
 
     if governance.get("is_minor", True):
@@ -159,6 +237,7 @@ def export_pseudonymized_prospective_records(
     governance_by_student: Mapping[str, Mapping[str, Any]],
     events: Sequence[Mapping[str, Any]],
     reference_time_utc: datetime,
+    hmac_secret: str | None = None,
     min_required_observations: int = 200,
 ) -> ResearchExportBundle:
     event_audit = validate_and_deduplicate_event_sequence(events, reference_time_utc)
@@ -198,6 +277,15 @@ def export_pseudonymized_prospective_records(
             excluded.append({"topic_id": topic_id, "reason_codes": ["TEMPORAL_CUTOFF_INVERSION"]})
             continue
 
+        raw_pid = gov.get("pseudonym_id")
+        if raw_pid:
+            pseudonym_id = str(raw_pid)
+        elif hmac_secret:
+            pseudonym_id = pseudonymize_student_id(student_id, hmac_secret=hmac_secret)
+        else:
+            excluded.append({"topic_id": topic_id, "reason_codes": ["MISSING_PSEUDONYM_OR_HMAC_SECRET"]})
+            continue
+
         history = [
             ev
             for ev in events_by_student_topic.get((student_id, topic_id), [])
@@ -207,7 +295,14 @@ def export_pseudonymized_prospective_records(
         correct = sum(1 for ev in history if ev["correctness"] is True)
         rts = [float(ev["response_time_ms"]) for ev in history if ev.get("response_time_ms") is not None]
 
-        pseudonym_id = str(gov.get("pseudonym_id") or pseudonymize_student_id(student_id))
+        intervening_count = 0
+        if assess_ts is not None:
+            intervening_count = sum(
+                1
+                for ev in events_by_student_topic.get((student_id, topic_id), [])
+                if pred_ts < ev["timestamp"] < assess_ts
+            )
+
         censoring = str(ep.get("censoring_status", "OBSERVED"))
         horizon_hours = float(ep.get("horizon_hours", 0.0))
 
@@ -226,14 +321,16 @@ def export_pseudonymized_prospective_records(
             "prior_mean_response_time_ms": (sum(rts) / len(rts)) if rts else 0.0,
             "prior_rt_is_missing": len(rts) == 0,
             "elapsed_hours_since_last_skill": horizon_hours,
-            "log1p_elapsed_hours_since_last_skill": 0.0 if horizon_hours <= 0 else __import__("math").log1p(horizon_hours),
+            "log1p_elapsed_hours_since_last_skill": 0.0 if horizon_hours <= 0 else math.log1p(horizon_hours),
             "consented": True,
             "is_synthetic": False,
             "has_baseline_mastery": bool(ep.get("has_baseline_mastery", False)),
             "horizon_hours": horizon_hours,
             "censoring_status": censoring,
+            "intervening_practice_count": intervening_count,
             "y_true": ep.get("y_true"),
         }
+        validate_export_row_allowlist(row)
         exported.append(row)
 
     integrity = audit_prospective_feature_integrity(

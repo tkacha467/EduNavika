@@ -21,6 +21,17 @@ VALID_CENSORING_STATES = frozenset(
     {"OBSERVED", "RIGHT_CENSORED", "DROPOUT", "INTERVENING_PRACTICE"}
 )
 
+TARGET_LEAKAGE_PREFIXES = (
+    "target_",
+    "y_",
+    "r4_",
+    "r5_",
+    "actual_r4_",
+    "actual_r5_",
+    "future_",
+    "post_",
+)
+
 
 @dataclass(frozen=True)
 class FeatureIntegrityResult:
@@ -45,6 +56,13 @@ class EligibilitySummary:
     sufficient_for_scientific_validation: bool
 
 
+def _has_target_leakage_name(name: str) -> bool:
+    lowered = name.lower()
+    if lowered in EXCLUDED_LEAKY_OR_PRECOMPUTED_COLUMNS:
+        return True
+    return any(lowered.startswith(prefix) for prefix in TARGET_LEAKAGE_PREFIXES)
+
+
 def audit_prospective_feature_integrity(
     feature_names: Iterable[str],
     records: Sequence[Mapping[str, Any]],
@@ -57,7 +75,7 @@ def audit_prospective_feature_integrity(
         if contract_type == PredictionContractType.PROSPECTIVE_HORIZON
         else ()
     )
-    leaky = tuple(sorted(supplied & EXCLUDED_LEAKY_OR_PRECOMPUTED_COLUMNS))
+    leaky = tuple(sorted(name for name in supplied if _has_target_leakage_name(name)))
 
     temporal_violations = 0
     learners_by_split: dict[str, set[str]] = defaultdict(set)
@@ -69,7 +87,9 @@ def audit_prospective_feature_integrity(
         if pred_ts is not None and assess_ts is not None and pred_ts > assess_ts:
             temporal_violations += 1
         for feat_ts in rec.get("feature_timestamps", {}).values():
-            if pred_ts is not None and feat_ts > pred_ts:
+            if feat_ts is None:
+                temporal_violations += 1
+            elif pred_ts is not None and feat_ts > pred_ts:
                 temporal_violations += 1
 
         split_name = rec.get("split")
@@ -86,11 +106,14 @@ def audit_prospective_feature_integrity(
             overlap_learners.update(learners_by_split[left] & learners_by_split[right])
 
     split_temporal_violations = 0
-    if enforce_temporal_split and split_timestamps.get("train") and split_timestamps.get("test"):
-        max_train = max(split_timestamps["train"])
-        for test_ts in split_timestamps["test"]:
-            if test_ts < max_train:
-                split_temporal_violations += 1
+    if enforce_temporal_split:
+        ordered_pairs = (("train", "val"), ("val", "test"), ("train", "test"))
+        for earlier, later in ordered_pairs:
+            if split_timestamps.get(earlier) and split_timestamps.get(later):
+                max_earlier = max(split_timestamps[earlier])
+                for later_ts in split_timestamps[later]:
+                    if later_ts < max_earlier:
+                        split_temporal_violations += 1
 
     errors: list[str] = []
     if disallowed:
@@ -136,14 +159,14 @@ def evaluate_dataset_eligibility(
             missing_baseline_excluded += 1
             continue
         horizon = rec.get("horizon_hours")
-        if horizon is None or not (min_h <= float(horizon) <= max_h):
+        if horizon is None or math.isnan(float(horizon)) or not (min_h <= float(horizon) <= max_h):
             invalid_horizon_excluded += 1
             continue
         censoring = str(rec.get("censoring_status", "OBSERVED"))
         if censoring not in VALID_CENSORING_STATES:
             right_censored += 1
             continue
-        if censoring == "INTERVENING_PRACTICE":
+        if censoring == "INTERVENING_PRACTICE" or int(rec.get("intervening_practice_count", 0)) > 0:
             intervening_excluded += 1
             continue
         if censoring in {"RIGHT_CENSORED", "DROPOUT"}:
@@ -164,6 +187,25 @@ def evaluate_dataset_eligibility(
         missing_baseline_excluded=missing_baseline_excluded,
         sufficient_for_scientific_validation=eligible_observed >= min_required_observations,
     )
+
+
+def _validate_binary_and_probs(y_true: Sequence[Any], y_prob: Sequence[Any]) -> tuple[list[int], list[float]]:
+    if len(y_true) != len(y_prob) or not y_true:
+        raise ValueError("y_true and y_prob must be non-empty and equal length")
+
+    clean_y: list[int] = []
+    clean_p: list[float] = []
+    for y_raw, p_raw in zip(y_true, y_prob, strict=True):
+        if y_raw not in {0, 1} or isinstance(y_raw, bool):
+            raise ValueError(f"Invalid binary label in y_true: {y_raw!r}")
+        if p_raw is None:
+            raise ValueError("Missing probability value in y_prob")
+        p_val = float(p_raw)
+        if math.isnan(p_val) or math.isinf(p_val):
+            raise ValueError(f"Non-finite probability value in y_prob: {p_raw!r}")
+        clean_y.append(int(y_raw))
+        clean_p.append(p_val)
+    return clean_y, clean_p
 
 
 def compute_roc_auc(y_true: Sequence[int], y_prob: Sequence[float]) -> float | None:
@@ -195,20 +237,20 @@ def compute_validation_metrics(
     y_prob: Sequence[float],
     n_bins: int = 10,
 ) -> dict[str, Any]:
-    if len(y_true) != len(y_prob) or not y_true:
-        raise ValueError("y_true and y_prob must be non-empty and equal length")
-
-    n = len(y_true)
+    clean_y, clean_p = _validate_binary_and_probs(y_true, y_prob)
+    n = len(clean_y)
+    positives = sum(clean_y)
+    negatives = n - positives
     eps = 1e-15
-    brier = sum((p - y) ** 2 for y, p in zip(y_true, y_prob, strict=True)) / n
+    brier = sum((p - y) ** 2 for y, p in zip(clean_y, clean_p, strict=True)) / n
     log_loss = -sum(
         y * math.log(min(max(p, eps), 1.0 - eps))
         + (1 - y) * math.log(min(max(1.0 - p, eps), 1.0 - eps))
-        for y, p in zip(y_true, y_prob, strict=True)
+        for y, p in zip(clean_y, clean_p, strict=True)
     ) / n
 
     bins: list[list[tuple[int, float]]] = [[] for _ in range(n_bins)]
-    for y, p in zip(y_true, y_prob, strict=True):
+    for y, p in zip(clean_y, clean_p, strict=True):
         clamped = min(max(p, 0.0), 1.0)
         bin_idx = min(int(clamped * n_bins), n_bins - 1)
         bins[bin_idx].append((y, clamped))
@@ -227,8 +269,10 @@ def compute_validation_metrics(
 
     return {
         "n": n,
-        "prevalence": round(sum(y_true) / n, 6),
-        "roc_auc": compute_roc_auc(y_true, y_prob),
+        "prevalence": round(positives / n, 6),
+        "single_class": positives == 0 or negatives == 0,
+        "minority_count": min(positives, negatives),
+        "roc_auc": compute_roc_auc(clean_y, clean_p),
         "brier": round(brier, 6),
         "log_loss": round(log_loss, 6),
         "ece10": round(ece, 6),
@@ -239,22 +283,29 @@ def compute_validation_metrics(
 def evaluate_subgroup_performance(
     records: Sequence[Mapping[str, Any]],
     group_key: str,
+    min_subgroup_n: int = 30,
 ) -> dict[str, dict[str, Any]]:
+    if not records:
+        return {}
+
     grouped: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for rec in records:
         grouped[str(rec.get(group_key, "UNKNOWN"))].append(rec)
 
     results: dict[str, dict[str, Any]] = {}
     for group_val, items in sorted(grouped.items()):
-        y_true = [int(r["y_true"]) for r in items]
-        y_prob = [float(r["y_prob"]) for r in items]
-        results[group_val] = compute_validation_metrics(y_true, y_prob)
+        y_true = [r["y_true"] for r in items]
+        y_prob = [r["y_prob"] for r in items]
+        metrics = compute_validation_metrics(y_true, y_prob)
+        metrics["insufficient_sample"] = len(items) < min_subgroup_n
+        results[group_val] = metrics
     return results
 
 
 def compare_revision_policies(
     baseline_records: Sequence[Mapping[str, Any]],
     candidate_records: Sequence[Mapping[str, Any]],
+    assignment_design: str = "OBSERVATIONAL",
 ) -> dict[str, Any]:
     def _summarize(items: Sequence[Mapping[str, Any]]) -> dict[str, float]:
         n = len(items)
@@ -269,7 +320,16 @@ def compare_revision_policies(
 
     base = _summarize(baseline_records)
     cand = _summarize(candidate_records)
+    is_causal = assignment_design == "RANDOMIZED_TRIAL"
+    warning = (
+        None
+        if is_causal
+        else "OBSERVATIONAL_COMPARISON_NOT_CAUSAL: Subject to selection and adherence confounding."
+    )
     return {
+        "assignment_design": assignment_design,
+        "is_causal_evidence": is_causal,
+        "methodological_warning": warning,
         "baseline": base,
         "candidate": cand,
         "failure_rate_delta": round(cand["failure_rate"] - base["failure_rate"], 6),
@@ -306,8 +366,11 @@ def evaluate_activation_gate(
         reasons.append(f"ECE10 ({ece10}) exceeds calibration bound ({max_ece10})")
 
     for group_name, group_stat in subgroup_metrics.items():
+        if group_stat.get("insufficient_sample"):
+            reasons.append(f"Subgroup {group_name} has insufficient sample size ({group_stat.get('n')})")
+            continue
         sub_auc = group_stat.get("roc_auc")
-        if sub_auc is not None and float(sub_auc) < min_subgroup_auc:
+        if sub_auc is None or float(sub_auc) < min_subgroup_auc:
             reasons.append(f"Subgroup {group_name} ROC-AUC ({sub_auc}) below {min_subgroup_auc}")
 
     return {
