@@ -6,7 +6,7 @@ and Student Visibility Restriction Tests.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import uuid
 
@@ -36,7 +36,7 @@ def _make_auth_headers(db_session, user: User) -> dict[str, str]:
             user_id=user.id,
             token_digest=f"dig-{sid}",
             family_id=sid,
-            expires_at=datetime.now(timezone.utc).replace(year=2027),
+            expires_at=datetime.now(timezone.utc) + timedelta(days=30),
         )
     )
     db_session.flush()

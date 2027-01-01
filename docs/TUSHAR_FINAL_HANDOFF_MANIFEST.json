@@ -1,6 +1,6 @@
 {
   "manifest_version": "1.0.0",
-  "generated_at": "2027-01-01T15:50:00+05:30",
+  "generated_at": "2027-01-01T15:58:00+05:30",
   "delivery_branch": "integration/tushar-final",
   "consolidated_checkpoints": {
     "engineering_freeze_01": "7cbf707bcd0823a6fc31396ea49215f688864363",
@@ -24,7 +24,8 @@
     "ML-READY-01",
     "DATA-READY-01",
     "RESEARCH-QA-01",
-    "TUSHAR-CONSOLIDATE-01"
+    "TUSHAR-CONSOLIDATE-01",
+    "TUSHAR-CI-FIX-01"
   ],
   "runtime_safeguards": {
     "knowledge_intelligence_mode": "HEURISTIC_ONLY",
