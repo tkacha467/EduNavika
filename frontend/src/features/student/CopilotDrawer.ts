@@ -27,6 +27,18 @@ export interface CopilotResponse {
   related_pyqs: Array<{ question_id: string; paper_question_number: number; question_type: string; question_text: string }>;
   eligible_practice_count: number;
   recommended_next_actions: Array<{ label: string; route: string }>;
+  answer_state?: string;
+  retrieval_mode_used?: string;
+  fallback_triggered?: boolean;
+  retry_eligible?: boolean;
+  question_route?: string;
+  exact_math_result?: string | null;
+  math_verification_state?: string;
+  math_steps?: string[];
+  math_units?: string | null;
+  math_assumptions?: string[];
+  formula_verification_status?: string | null;
+  llm_used?: boolean;
 }
 
 export interface CopilotContext {
@@ -131,10 +143,20 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" data-provider-status="${escapeHtml(
         resp?.provider_status || 'DETERMINISTIC_GROUNDED'
-      )}" data-model-status="${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}">
-        <span class="status-pill ${resp?.abstention ? 'pending' : 'ready'}">${
-          resp?.abstention ? 'Limited Evidence' : 'Textbook-Grounded'
-        }</span>
+      )}" data-model-status="${escapeHtml(resp?.model_status || 'MODEL_UNAVAILABLE')}" data-answer-state="${escapeHtml(
+        resp?.answer_state || ''
+      )}">
+        <span class="status-pill ${resp?.abstention || resp?.fallback_triggered ? 'pending' : 'ready'}">${escapeHtml(
+          resp?.answer_state === 'RESOURCE_LIMITED'
+            ? 'Resource Limited'
+            : resp?.answer_state === 'GENERATION_TIMEOUT'
+            ? 'Timed Out'
+            : resp?.abstention
+            ? 'Limited Evidence'
+            : resp?.fallback_triggered
+            ? 'Fallback Sources'
+            : 'Textbook-Grounded'
+        )}</span>
         <button type="button" class="btn btn-xs btn-outline" id="btnCloseCopilot" aria-expanded="true" aria-label="Close Copilot">Close (Esc)</button>
       </div>
     </div>
@@ -192,6 +214,30 @@ export function renderCopilotWidget(defaultContext: CopilotContext): string {
             <div style="font-size:13.5px;line-height:1.6;margin-bottom:10px">${formatSafeTutorMarkdown(
               resp.explanation
             )}</div>
+            ${
+              resp.exact_math_result
+                ? `<div class="tiny" style="padding:8px 10px;border-radius:8px;background:var(--surface-2, #f8fafc);border:1px solid var(--border, #e2e8f0);margin-bottom:10px">
+                    <div><strong>Verified Math Result:</strong> <code>${escapeHtml(resp.exact_math_result)}</code>${
+                      resp.math_units ? ` <span>${escapeHtml(resp.math_units)}</span>` : ''
+                    }</div>
+                    <div>Route: <strong>${escapeHtml(resp.question_route || '')}</strong> · Status: <strong>${escapeHtml(
+                      resp.math_verification_state || ''
+                    )}</strong> · LLM Used: <strong>${resp.llm_used ? 'Yes' : 'No (Deterministic)'}</strong></div>
+                    ${
+                      resp.formula_verification_status
+                        ? `<div>Formula Review: <strong>${escapeHtml(resp.formula_verification_status)}</strong></div>`
+                        : ''
+                    }
+                    ${
+                      resp.math_steps && resp.math_steps.length > 0
+                        ? `<ul style="margin:4px 0 0 16px;padding:0">${resp.math_steps
+                            .map((st) => `<li>${escapeHtml(st)}</li>`)
+                            .join('')}</ul>`
+                        : ''
+                    }
+                  </div>`
+                : ''
+            }
             ${
               resp.sources.length > 0
                 ? `<div class="tiny" style="margin-bottom:8px">

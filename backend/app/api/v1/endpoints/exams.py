@@ -150,6 +150,13 @@ def ask_learning_copilot(
         verify_curriculum_standard_access(current_user, db, chapter_id=t.chapter_id)
 
     try:
+        from backend.app.core.config import settings
+        if settings.ENABLE_GROUNDED_TUTOR_V2 or settings.ENABLE_NEURO_SYMBOLIC_MATH:
+            from backend.app.services.grounded_copilot_adapter import handle_grounded_copilot_ask
+            return handle_grounded_copilot_ask(
+                prompt=payload.prompt,
+                intent=payload.intent,
+            )
         return LearningCopilotService(db).ask(
             student_id=student_id,
             prompt=payload.prompt,

@@ -119,6 +119,18 @@ class Settings(BaseSettings):
         default=float(os.getenv("EDUNAVIKA_MIN_AVAILABLE_RAM_GB", "6.0")),
         description="Conservative minimum available physical RAM (GB) required before loading/invoking Gemma 3 4B"
     )
+    ENABLE_GROUNDED_TUTOR_V2: bool = Field(
+        default=os.getenv("ENABLE_GROUNDED_TUTOR_V2", "false").strip().lower() in {"1", "true", "yes"},
+        description="Feature flag enabling Stage 1.7.26A.4.2 grounded tutor pipeline on /exams/copilot/ask"
+    )
+    GROUNDED_TUTOR_RETRIEVAL_MODE: str = Field(
+        default=os.getenv("GROUNDED_TUTOR_RETRIEVAL_MODE", "bm25_chunk"),
+        description="Retrieval mode for grounded tutor v2 (default: bm25_chunk)"
+    )
+    ENABLE_NEURO_SYMBOLIC_MATH: bool = Field(
+        default=os.getenv("ENABLE_NEURO_SYMBOLIC_MATH", "false").strip().lower() in {"1", "true", "yes"},
+        description="Experimental feature flag for Stage 1.7.26A.5 deterministic neuro-symbolic math solver"
+    )
     ENABLE_RESEARCH_ADAPTIVE_API: bool = Field(
         default=False,
         description="Feature flag for gated research-only adaptive revision endpoints (disabled by default; never enabled for student production)."
